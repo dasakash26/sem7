@@ -1,0 +1,10 @@
+digraph G {
+graph [rankdir=TB, bgcolor="#ffffff", pad="0.26", nodesep="0.36", ranksep="0.55", splines=polyline, fontname="Arial", fontsize=17, labelloc=t, label="Star schema: one fact grain, several dimensions"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4ff", color="#7394c7", penwidth=1.25, fontname="Arial", fontsize=15, fontcolor="#172b4d", margin="0.18,0.12"];
+edge [color="#60738e", penwidth=1.4, arrowsize=0.8, fontname="Arial", fontsize=12, fontcolor="#334761"];
+
+F [label="Sales fact\nDate key | Product key | Store key\nMeasures: quantity, revenue",fillcolor="#fff3d8",color="#c69739"];
+D [label="Date dimension\nDay / month / year"]; P [label="Product dimension\nProduct / category"]; S [label="Store dimension\nStore / region"];
+F -> D [label="date key",dir=none]; F -> P [label="product key",dir=none]; F -> S [label="store key",dir=none];
+
+}

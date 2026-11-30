@@ -1,0 +1,11 @@
+digraph G {
+graph [rankdir=LR, bgcolor="#ffffff", pad="0.26", nodesep="0.36", ranksep="0.55", splines=polyline, fontname="Arial", fontsize=17, labelloc=t, label="Which send and receive events belong to the cut?"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4ff", color="#7394c7", penwidth=1.25, fontname="Arial", fontsize=15, fontcolor="#172b4d", margin="0.18,0.12"];
+edge [color="#60738e", penwidth=1.4, arrowsize=0.8, fontname="Arial", fontsize=12, fontcolor="#334761"];
+
+A [label="Both included\nMessage already received",fillcolor="#e2f5ed",color="#64a58e"];
+B [label="Send included; receive excluded\nRecord message in the channel",fillcolor="#fff3d8",color="#c69739"];
+C [label="Receive included; send excluded\nInconsistent cut",fillcolor="#fde9e5",color="#c87564"];
+A -> B [style=invis]; B -> C [style=invis];
+
+}

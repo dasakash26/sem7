@@ -2,6 +2,14 @@
 
 A **distributed system** is a collection of independent computers whose processes communicate over a network to provide a service or perform a common task. **Distributed computing** studies how those processes coordinate their work. A banking service, for example, may need to accept a withdrawal at one branch and make the new balance visible at another.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Models**](#communication-timing-and-failure-models) | Correctness depends on timing, communication and failure assumptions. | Asynchrony supplies no fixed message-delay bound. |
+| [**Transparency**](#transparency) | Hide selected aspects of distribution from users. | Transparency is a design choice with costs. |
+| [**Correctness**](#complexity-and-correctness) | Safety forbids bad states; liveness requires progress. | State the assumptions before claiming either property. |
+
 ## Why distribute computation?
 
 | Goal | What distribution provides | Example |
@@ -49,6 +57,19 @@ Growth can be in **size**, **geographic distance**, or **administrative domains*
 The Google File System (GFS) illustrates three ways to scale storage. Splitting files into chunks distributes storage and I/O. Replicating chunks tolerates individual machine failures. Keeping metadata separate from bulk data traffic limits the work of the central coordinator. These choices match large, streaming workloads, where aggregate throughput matters more than fast access to many small files.
 
 ## Communication, timing, and failure models
+
+```text
+Site A                     Site B                     Site C
++-------------+            +-------------+            +-------------+
+| local state |<--messages->| local state |<--messages->| local state |
+| process     |            | process     |            | process     |
++-------------+            +-------------+            +-------------+
+
+No process directly observes the complete global state.
+```
+
+*Read the diagram:* Reason from local state and delivered messages, under the declared timing and failure assumptions.
+
 
 | Dimension | Questions to state before analysing an algorithm |
 |---|---|

@@ -23,12 +23,12 @@ original_path,current_path,sha256
 04_ff_nn/crf-tutorial.pdf,04 - Feedforward and Graphical Models/Graphical Models/sources/05_Conditional_Random_Fields.pdf,df7bcaa035e7bf5fa410e9b8a6b2b8790140e146eeb4a29d93f625da69328118
 04_ff_nn/lec21.notes.pdf,04 - Feedforward and Graphical Models/Feedforward Networks/sources/06_Backpropagation_Derivation.pdf,67b79e23ba92b546159ff5b2d39242afb16294b325c5c39cf44f2bad9b73e124
 04_ff_nn/ml-1-hmm-basic.pdf,04 - Feedforward and Graphical Models/Graphical Models/sources/01_HMM_Foundations.pdf,7f3262723ad55f6098190fa4dc0af874c7f36e7ef4a91dc547fc011847dfc5af
-notes/Intro_to_ML.md,01 - ML Basics/ML Basics.md,2f90b83ed55cb9d567faf656746e9a974e598932be7d4e130bd30109f28781f9
-notes/Bayesian_Learning.md,02 - Evaluation and Bayes/Evaluation and Bayes.md,3ef98d8d0748c7479102f54be6257a7fb27ff748d744f0f9c6fe559cc2c5e821
-notes/Neural_Networks_Basics.md,03 - Neural Networks/Neural Networks.md,67fc18ad876e13d9cabeaf5c4edeb479969c8821599ff69e83a9b7e0db604847
-notes/Multilayer_Backpropagation.md,04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks.md,21ac64bc3ac6f2e8fad2441230890dd98781d2e13e5866163269c74a5e8dfe0f
-notes/Feedforward_NN_NLP.md,04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks.md,21ac64bc3ac6f2e8fad2441230890dd98781d2e13e5866163269c74a5e8dfe0f
-notes/Advanced_NN_Architectures.md,05 - Probabilistic Networks/Probabilistic Networks.md,c741a9085f403581702f3655fc289c71e6816c5b784cf4fc93ae02b4c88d00af
+notes/Intro_to_ML.md,01 - ML Basics/ML Basics.md,fc613c85469730918d3e36c9af5f5cdcb9c22896b455bd9dc599cea47592dc37
+notes/Bayesian_Learning.md,02 - Evaluation and Bayes/Evaluation and Bayes.md,e3923f0b52b1bd964327b93fd5d29b9c72cf8a4a46721374dce74a63edebd44f
+notes/Neural_Networks_Basics.md,03 - Neural Networks/Neural Networks.md,95a6b2ca8345ec2c6b07678d06cba804e6a6fd578c581811a8946ce1ca556aad
+notes/Multilayer_Backpropagation.md,04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks.md,ef8338c07b3d89ddaf3ad395787b2e6385f504efd21b3a7eb065649a9e655393
+notes/Feedforward_NN_NLP.md,04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks.md,ef8338c07b3d89ddaf3ad395787b2e6385f504efd21b3a7eb065649a9e655393
+notes/Advanced_NN_Architectures.md,05 - Probabilistic Networks/Probabilistic Networks.md,f9f46f4a7c1efd31fa92d3f09b2124654b22100e58dfffa42f2525d71a2609e8
 ../new_sources/14.1 Autoencoders.pdf,05 - Probabilistic Networks/sources/04_Autoencoders_Srihari.pdf,e516e1a9ffde97b26272426f0f38dcbd2de7ccc4af36fba300cbc16b9f8210b1
 ../new_sources/Lecture_Autoencoder_2019.pdf,05 - Probabilistic Networks/sources/03_Autoencoders_Salakhutdinov.pdf,0110ff2fdde34963daae73cf03f0e6f28920d2f00be6e29112e109910f985d8b
 ../new_sources/lec25.Hopfield.pdf,05 - Probabilistic Networks/sources/01_Hopfield_Networks.pdf,0064d9efbca6c7ec70534edef2851f40fc82a47a564052254cb542d7aec9dec2

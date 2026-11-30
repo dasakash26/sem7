@@ -2,6 +2,15 @@
 
 Chapter 5 learned known labels. Cluster analysis discovers groups of related objects when class labels are not supplied; outlier analysis then studies observations that do not fit the chosen description of ordinary behavior. It can organize documents by subject, group genes with similar behavior, summarize precipitation patterns, or identify stocks with similar price movements.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**K-means**](#3-k-means-clustering) | Alternate nearest-center assignment and mean updates. | SSE uses squared distances; local solutions depend on initialization. |
+| [**PAM**](#5-k-medoids-and-partitioning-around-medoids) | Represent each group by an actual data object. | A medoid is not the arithmetic mean. |
+| [**Hierarchy**](#6-hierarchical-clustering) | Repeated merges or splits produce nested groups. | Linkage defines cluster distance and changes the hierarchy. |
+| [**DBSCAN**](#7-density-based-clustering-and-dbscan) | Core neighborhoods connect dense regions. | Declare Eps, MinPts and whether the count includes the point itself. |
+
 ## 1. Clusters and Types of Clustering
 
 A **cluster** is a group whose members are relatively similar to one another and relatively dissimilar to members of other groups. **Intra-cluster distance** measures separation within a group; **inter-cluster distance** measures separation between groups. Good clustering seeks within-group cohesion and between-group separation according to a chosen definition of similarity.
@@ -128,6 +137,25 @@ If no attributes are comparable, the denominator is zero and the distance cannot
 
 ## 3. K-Means Clustering
 
+```text
+Choose K + initial centers
+             |
+             v
+   Assign points to nearest centers <----+
+             |                           |
+             v                           |
+   Recompute assigned means              |
+             |                           |
+             v                           |
+   Stopping rule met? ------ no ----------+
+             |
+            yes
+             v
+   Report centers, final labels and SSE
+```
+
+*Read the diagram:* Assignments use current centers; means use the new assignments. Declare empty-cluster and final-label handling.
+
 **K-means** partitions numerical data into $K$ clusters, each represented by its mean vector or centroid. Standard Euclidean k-means minimizes the **sum of squared errors (SSE)**:
 
 $$
@@ -204,6 +232,12 @@ K-means is sensitive to outliers, initialization, attribute scale, and the reque
 *The left panel shows curved groups; the right shows their k-means partition.*
 
 Using many small clusters can recover pieces of complex shapes, but a separate merging strategy is then needed. This changes the problem and is not an automatic cure.
+
+### Empty clusters and the meaning of the returned result
+
+Suppose one-dimensional points are $[0,1,9,10]$, initial centers are $[0,9,10]$, and all three centers are nonempty. The means are $[0.5,9,10]$. If instead duplicate seeds $[0,0,10]$ are allowed and ties go to the first center, the second cluster receives no points. Its mean is undefined.
+
+Declare a policy: retain the unused center, or reseed it using a selected high-error point and continue. Keep a center for every cluster ID; silently removing empty clusters changes the requested $K$. When an iteration limit stops the process after a center update, recompute assignments to those final centers before reporting labels and SSE.
 
 ### Bisecting K-Means and K-Modes
 
@@ -631,7 +665,7 @@ A **CF tree** stores leaf subcluster summaries and nonleaf sums of descendant su
 
 In one dimension with radius threshold 1.5, points 2 and 4 form CF=(2,6,20), mean 3, radius 1. Adding 5 gives CF=(3,11,45), mean $11/3$, radius $\sqrt{14/9}=1.247219$, so absorb it. Adding 20 would give CF=(4,31,445), radius $\sqrt{51.1875}=7.154544$, so it cannot join that entry; create another entry for 20. If leaf capacity is exceeded, split the leaf. The insertion phase ends after the scan; global clustering and optional refinement then produce the final groups.
 
-A larger compactness threshold allows larger subclusters and usually reduces the number of entries, trading detail for memory. A smaller threshold generally produces more entries. BIRCH can be incremental and efficient when summaries fit memory, but it depends on order, threshold, scale, and its numerical compactness model. It does not recover arbitrary irregular shapes merely by using a tree. 
+A larger compactness threshold allows larger subclusters and usually reduces the number of entries, trading detail for memory. A smaller threshold generally produces more entries. BIRCH can be incremental and efficient when summaries fit memory, but it depends on order, threshold, scale, and its numerical compactness model. It does not recover arbitrary irregular shapes merely by using a tree.
 
 ### Chameleon and Dynamic Graph Similarity
 
@@ -662,6 +696,10 @@ For equally sized groups with internal cut weights 4 and 6 and internal cut mean
 Unlike single linkage, a single close pair is not sufficient to prove strong connectivity between groups. The graph and partitioning stages still influence the answer; nearest-neighbor graphs and graph cuts also have computational costs. Chameleon's flexibility is a modeling advantage, not a guarantee of one correct hierarchy for every dataset.
 
 ## 7. Density-Based Clustering and DBSCAN
+
+![DBSCAN expands through core points](assets/dbscan-density.svg)
+
+*Read the diagram:* Only core points propagate expansion. A non-core point reached from a core can be border; a noise mark can change.
 
 A density-based cluster is a dense region separated from other dense regions by sparse areas. **DBSCAN** stands for Density-Based Spatial Clustering of Applications with Noise. Its parameters are a neighborhood radius $\varepsilon$ (Eps) and a minimum neighborhood size MinPts. It does not require the number of clusters in advance.
 

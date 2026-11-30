@@ -1,6 +1,6 @@
 # Past-Question Index
 
-Question-by-question links for the supplied 2025 and 2026 semester papers. Full answers and calculations are in the chapters.
+Question-by-question links for the supplied 2025 and 2026 papers. Full answers and calculations are in the chapters.
 
 ## 2025 Paper
 
@@ -36,8 +36,8 @@ Question-by-question links for the supplied 2025 and 2026 semester papers. Full 
 | Q1(c) | Separate warehouse and multi-tier architecture | [Separate warehouse](../03_Data_Warehousing/Data_Warehousing.md#2-why-maintain-a-separate-warehouse); [Architecture](../03_Data_Warehousing/Data_Warehousing.md#3-three-tier-warehouse-architecture) |
 | Q1(d) | Drill-up, roll-down, slice and dice | [OLAP operations](../03_Data_Warehousing/Data_Warehousing.md#7-olap-operations) |
 | Q2(a) | Integration issues; curse of dimensionality and reduction | [Integration](../02_Data_Preprocessing/Data_Preprocessing.md#6-data-integration); [Dimensionality and reduction](../02_Data_Preprocessing/Data_Preprocessing.md#8-data-reduction) |
-| Q2(b) | Entropy binning; 20-value bin-mean smoothing with depth 3 | [Entropy binning](../02_Data_Preprocessing/Data_Preprocessing.md#10-entropy-based-discretization); [Bin-mean numerical](../02_Data_Preprocessing/Data_Preprocessing.md#11-worked-semester-questions) |
-| Q2(c) | Noise, outliers, and 22-value boxplot analysis | [Boxplot numerical](../02_Data_Preprocessing/Data_Preprocessing.md#11-worked-semester-questions); [Outlier detection](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#9-outlier-detection) |
+| Q2(b) | Entropy binning; 20-value bin-mean smoothing with depth 3 | [Entropy binning](../02_Data_Preprocessing/Data_Preprocessing.md#10-entropy-based-discretization); [Bin-mean numerical](../02_Data_Preprocessing/Data_Preprocessing.md#11-worked-questions) |
+| Q2(c) | Noise, outliers, and 22-value boxplot analysis | [Boxplot numerical](../02_Data_Preprocessing/Data_Preprocessing.md#11-worked-questions); [Outlier detection](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#9-outlier-detection) |
 | Q3(a,b) | Market-basket analysis and confidence | [Market baskets](../04_Association_Rule_Mining/Association_Rule_Mining.md#1-market-basket-model); [Confidence](../04_Association_Rule_Mining/Association_Rule_Mining.md#2-support-confidence-and-strong-rules) |
 | Q3(c) | MONKEY/DONKEY/MAKE/MUCKY/COKIE Apriori; support 30%, confidence 40% | [Worked Apriori and strong rules](../04_Association_Rule_Mining/Association_Rule_Mining.md#18-worked-2026-apriori-question) |
 | Q3(d) | Apriori versus FP-growth | [Apriori versus FP-growth](../04_Association_Rule_Mining/Association_Rule_Mining.md#9-apriori-versus-fp-growth) |

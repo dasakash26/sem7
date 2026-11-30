@@ -2,6 +2,14 @@
 
 The course follows one question: how can recorded observations become reliable knowledge for decisions? A retailer records bills, customers, products, branches, and dates. Cleaning makes those records usable; a warehouse organizes their history; mining discovers relationships; evaluation decides whether the relationships deserve action.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**KDD**](#2-data-mining-and-kdd-are-not-identical) | Mining discovers patterns within a larger knowledge-discovery process. | Cleaning, evaluation and presentation are also required. |
+| [**Task selection**](#4-choosing-the-correct-mining-task) | Choose the output before the algorithm. | Known label → classification; unknown groups → clustering. |
+| [**Pattern meaning**](#14-probability-evidence-and-interpretation) | Frequent or predictive does not establish causation. | Check sampling, leakage, spurious relations and usefulness. |
+
 ## 1. Definition and scope
 
 Database systems store data and retrieve known facts. Data mining identifies patterns, relationships, and predictive regularities that are not explicitly stored in the database. For example, a database query may determine the number of customers who purchased a laptop in a given month, whereas a mining method may identify customers likely to purchase a laptop in a future period.
@@ -16,6 +24,15 @@ A result is valuable only when it is:
 - **Understandable:** a human can interpret or communicate it.
 
 ## 2. Data mining and KDD are not identical
+
+```text
+Records --> Select / clean --> Transform --> Mine --> Evaluate
+               ^                                       |
+               +------- revise if not useful -----------+
+```
+
+*Read the diagram:* Mining is one part of KDD. Evaluation can lead back to the data, representation or task definition.
+
 
 **Knowledge Discovery in Databases (KDD)** is the complete journey from raw data to usable knowledge. **Data mining** is the central algorithmic step in that journey.
 

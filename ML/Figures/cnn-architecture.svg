@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="340" viewBox="0 0 1000 340" role="img"><title>CNN: from pixels to a class</title><desc>A 5 by 5 image becomes two 3 by 3 feature maps, two pooled values, then class probabilities.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#475569"/></marker></defs>
+<rect width="1000" height="340" rx="16" fill="#f8fafc"/>
+<g font-family="Arial, sans-serif" fill="#172537">
+<text x="500" y="35" text-anchor="middle" font-size="24" font-weight="700" fill="#172537">CNN: from pixels to a class</text>
+<text x="90" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">Image</text>
+<text x="90" y="245" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">5 × 5 × 1</text>
+<text x="290" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">Convolution + ReLU</text>
+<text x="290" y="245" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">3 × 3 × 2</text>
+<text x="490" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">Max pooling</text>
+<text x="490" y="245" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">1 × 1 × 2</text>
+<text x="690" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">Flatten</text>
+<text x="690" y="245" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">2 values</text>
+<text x="900" y="76" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">Dense + Softmax</text>
+<text x="900" y="245" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">2 class probabilities</text>
+<path d="M155 155 L220 155" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<path d="M355 155 L420 155" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<path d="M555 155 L620 155" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<path d="M755 155 L830 155" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<rect x="40" y="105" width="18" height="18" fill="#e2e8f0"/>
+<rect x="60" y="105" width="18" height="18" fill="#e2e8f0"/>
+<rect x="80" y="105" width="18" height="18" fill="#2563eb"/>
+<rect x="100" y="105" width="18" height="18" fill="#e2e8f0"/>
+<rect x="120" y="105" width="18" height="18" fill="#e2e8f0"/>
+<rect x="40" y="125" width="18" height="18" fill="#e2e8f0"/>
+<rect x="60" y="125" width="18" height="18" fill="#e2e8f0"/>
+<rect x="80" y="125" width="18" height="18" fill="#2563eb"/>
+<rect x="100" y="125" width="18" height="18" fill="#e2e8f0"/>
+<rect x="120" y="125" width="18" height="18" fill="#e2e8f0"/>
+<rect x="40" y="145" width="18" height="18" fill="#2563eb"/>
+<rect x="60" y="145" width="18" height="18" fill="#2563eb"/>
+<rect x="80" y="145" width="18" height="18" fill="#2563eb"/>
+<rect x="100" y="145" width="18" height="18" fill="#2563eb"/>
+<rect x="120" y="145" width="18" height="18" fill="#2563eb"/>
+<rect x="40" y="165" width="18" height="18" fill="#e2e8f0"/>
+<rect x="60" y="165" width="18" height="18" fill="#e2e8f0"/>
+<rect x="80" y="165" width="18" height="18" fill="#2563eb"/>
+<rect x="100" y="165" width="18" height="18" fill="#e2e8f0"/>
+<rect x="120" y="165" width="18" height="18" fill="#e2e8f0"/>
+<rect x="40" y="185" width="18" height="18" fill="#e2e8f0"/>
+<rect x="60" y="185" width="18" height="18" fill="#e2e8f0"/>
+<rect x="80" y="185" width="18" height="18" fill="#2563eb"/>
+<rect x="100" y="185" width="18" height="18" fill="#e2e8f0"/>
+<rect x="120" y="185" width="18" height="18" fill="#e2e8f0"/>
+<rect x="266" y="99" width="75" height="75" rx="9" fill="#ddd6fe" stroke="#94a3b8"/>
+<rect x="271" y="104" width="19" height="19" fill="#c4b5fd"/>
+<rect x="294" y="104" width="19" height="19" fill="#c4b5fd"/>
+<rect x="317" y="104" width="19" height="19" fill="#c4b5fd"/>
+<rect x="271" y="127" width="19" height="19" fill="#c4b5fd"/>
+<rect x="294" y="127" width="19" height="19" fill="#c4b5fd"/>
+<rect x="317" y="127" width="19" height="19" fill="#c4b5fd"/>
+<rect x="271" y="150" width="19" height="19" fill="#c4b5fd"/>
+<rect x="294" y="150" width="19" height="19" fill="#c4b5fd"/>
+<rect x="317" y="150" width="19" height="19" fill="#c4b5fd"/>
+<rect x="250" y="115" width="75" height="75" rx="9" fill="#bfdbfe" stroke="#94a3b8"/>
+<rect x="255" y="120" width="19" height="19" fill="#93c5fd"/>
+<rect x="278" y="120" width="19" height="19" fill="#93c5fd"/>
+<rect x="301" y="120" width="19" height="19" fill="#93c5fd"/>
+<rect x="255" y="143" width="19" height="19" fill="#93c5fd"/>
+<rect x="278" y="143" width="19" height="19" fill="#93c5fd"/>
+<rect x="301" y="143" width="19" height="19" fill="#93c5fd"/>
+<rect x="255" y="166" width="19" height="19" fill="#93c5fd"/>
+<rect x="278" y="166" width="19" height="19" fill="#93c5fd"/>
+<rect x="301" y="166" width="19" height="19" fill="#93c5fd"/>
+<rect x="460" y="125" width="32" height="32" rx="9" fill="#dbeafe" stroke="#94a3b8"/>
+<rect x="495" y="165" width="32" height="32" rx="9" fill="#ddd6fe" stroke="#94a3b8"/>
+<rect x="665" y="135" width="50" height="30" rx="9" fill="#bfdbfe" stroke="#94a3b8"/>
+<rect x="665" y="175" width="50" height="30" rx="9" fill="#ddd6fe" stroke="#94a3b8"/>
+<rect x="845" y="107" width="110" height="38" rx="9" fill="#dcfce7" stroke="#94a3b8"/>
+<text x="900" y="132" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">A: 0.73</text>
+<rect x="845" y="157" width="110" height="38" rx="9" fill="#dcfce7" stroke="#94a3b8"/>
+<text x="900" y="182" text-anchor="middle" font-size="17" font-weight="700" fill="#172537">B: 0.27</text>
+<text x="500" y="286" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">Example: two 3 × 3 filters, stride 1, no padding; 3 × 3 pooling over each map.</text>
+<text x="500" y="314" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">Convolution learns local patterns; pooling reduces size; the classifier combines the features.</text>
+</g></svg>

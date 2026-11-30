@@ -2,6 +2,14 @@
 
 A distributed computation has terminated when **every process is passive and every application channel is empty**. Suppose $P_1$ sends work to $P_2$ and becomes idle. Until the message arrives, both processes may look idle. The in-transit message can still activate $P_2$.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Condition**](#model-and-detection-condition) | All processes passive AND all application channels empty. | Local idleness alone cannot establish termination. |
+| [**Snapshot**](#detecting-termination-with-a-snapshot) | Check both kinds of recorded state. | Do not combine unrelated local observations into a claimed cut. |
+| [**Acknowledgements**](#dijkstrascholten-signalling) | Outstanding work remains accounted for back to the root. | A passive root waits while its outstanding count is nonzero. |
+
 ## Model and detection condition
 
 | Term | Meaning |
@@ -14,6 +22,20 @@ A distributed computation has terminated when **every process is passive and eve
 Under this closed-computation model, termination is a **stable property**. Once the condition holds, the computation cannot restart by itself. The detector is **safe** if it never announces termination too early and **live** if it eventually announces a computation that has terminated, given its delivery and failure assumptions.
 
 ## Detecting termination with a snapshot
+
+```text
+ONE CONSISTENT SNAPSHOT
+|
++-- All processes passive? ------+
+|                                +-- BOTH yes --> Terminated
++-- All application channels     |
+    empty? ----------------------+
+
+If either is false: do not declare termination.
+```
+
+*Read the diagram:* Local idleness is insufficient because an in-transit application message can reactivate a passive process.
+
 
 Take a consistent snapshot. Check that every stored local state is passive and every stored channel state is empty.
 

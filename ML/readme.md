@@ -1,6 +1,8 @@
 # Machine Learning
 
-**Semester Study Notes · IT/PC/B/T/411**
+[Visual index](../Visual%20Index.md#machine-learning)
+
+**Study Notes · IT/PC/B/T/411**
 
 ## Contents
 
@@ -17,11 +19,11 @@ Open a chapter below or jump to the [chapter sources](#chapter-sources).
 
 For a written answer, define the model and state its assumptions. Draw the architecture or boundary if it helps. Write the governing equation, show one complete calculation, and interpret the result.
 
-[CT2 topic outline and guide](CT2%20Guide.md) · [CT2 study plan](plan.md) · [Semester practice](Semester%20Practice.md) · [References](References/README.md)
+[Study guide](Study%20Guide.md) · [Study plan](Study%20Plan.md) · [Practice](Practice.md) · [References](References/README.md)
 
 ## Past questions
 
-[CT1 Set B paper](pyq/ml_26ct1_b.png) · 30 marks, 1 hour. The worked answers are in the relevant chapters.
+[Past paper — Set B](pyq/ml_26ct1_b.png) · 30 marks, 1 hour. The worked answers are in the relevant chapters.
 
 | Question | Where to read the answer |
 |---|---|

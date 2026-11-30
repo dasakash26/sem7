@@ -2,7 +2,27 @@
 
 The earlier chapters developed a common process: define the question, represent observations, prepare data, apply a method, and evaluate the result. Text, biological data, and time series follow this process, but their representations must preserve different kinds of structure. A document has language and context; a DNA sequence has ordered symbols; a time series has temporal dependence. Flattening all three into arbitrary columns can destroy the information being mined.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Text**](#2-text-mining) | Represent language before measuring similarity. | Bag of words discards token order. |
+| [**Biology**](#3-biological-data-mining) | Preserve sequence or measurement structure. | Alignment, motifs and class prediction answer different questions. |
+| [**Time series**](#4-time-series-mining) | Temporal order is part of the information. | Evaluate forward in time; avoid future-data leakage. |
+| [**Sequences**](#5-sequential-patterns-and-association-rules) | Find ordered frequent behavior across sequences. | An ordered pattern is not an unordered basket rule. |
+
 ## 1. A Common Framework for Specialized Data
+
+```text
+Domain data --> Preserve useful structure --> Choose method
+                  |
+                  +-- Text: terms / weights / token order
+                  +-- Biology: sequences / measurements
+                  +-- Time series: values + temporal order
+```
+
+*Read the diagram:* The representation determines which similarities and patterns remain visible.
+
 
 | Domain | Typical observation | Useful representation | Typical tasks | Main evaluation concern |
 |---|---|---|---|---|

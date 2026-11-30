@@ -8,6 +8,14 @@ A neural network transforms numbers using adjustable connection strengths called
 
 A pattern such as $x=(1,0,1,0)$ can represent four black/white pixels. Weights control how neurons influence one another; biases shift their activation tendencies. Training changes these parameters, while recall or inference uses them to compute outputs.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Hopfield**](#51-hopfield-networks-and-associative-recall) | Recall changes states under fixed learned weights. | Energy descent needs the stated symmetry and update assumptions. |
+| [**BM and RBM**](#52-boltzmann-machines-and-restricted-boltzmann-machines) | Energy defines probabilities; learning changes correlations. | Include temperature and the partition function. |
+| [**Autoencoders**](#53-sigmoid-networks-and-autoencoders) | Encode → latent representation → reconstruct. | Reconstruction is the target; recall and training are different operations. |
+
 ## 5.1 Hopfield networks and associative recall
 
 A **Hopfield network** retrieves a complete pattern from a damaged version, like recognizing a familiar symbol despite a missing stroke. This is **associative memory**: the input's content acts as the cue.
@@ -37,7 +45,9 @@ h_i&=\sum_{j\ne i}w_{ij}s_j+b_i.
 \end{aligned}
 $$
 
-The pattern index $\mu$ distinguishes stored memories $p^{(\mu)}$ from the current recall state $s$. The **local field** $h_i$ combines the other neurons' weighted influences: a positive field favors $+1$, and a negative field favors $-1$.
+The value $p_i^{(\mu)}$ is neuron $i$'s stored sign in memory $\mu$; the superscript labels a memory, not a power. Current recall states are written $s$. The **local field** $h_i$ combines the other neurons' weighted influences: a positive field favors $+1$, and a negative field favors $-1$.
+
+**One local-field calculation:** if a neuron receives states $(+1,-1)$ through weights $(2,1)$ with zero bias, its field is $2(+1)+1(-1)=1$. The net influence favors $+1$; update the neuron's state to that sign.
 
 **Recall procedure**
 
@@ -73,6 +83,16 @@ $$
 **Limits.** Simultaneous updates do not have this same single-bit convergence argument. Discrete models may use binary or bipolar states; continuous Hopfield models use continuous activations.
 
 ### Worked example Pattern storage and recall
+
+> **Question**
+>
+> Store $p=(1,1,-1,1,-1)^T$ using unscaled Hebbian weights, no self-connections and zero biases.
+>
+> 1. Construct $W$.
+> 2. Recall from $(1,-1,-1,1,-1)$ by updating neuron 2; calculate the energy change.
+> 3. Recall from $(1,-1,1,1,-1)$ by updating neurons 2 then 3.
+
+**Solution**
 
 For the single stored pattern $p=(1,1,-1,1,-1)^T$, the **outer product** $pp^T$ lists every product $p_ip_j$ in a matrix. Replacing the diagonal by zero removes self-connections:
 
@@ -148,6 +168,12 @@ The result still depends on the cooling schedule and energy landscape.
 
 ### Worked example Configuration probabilities
 
+> **Question**
+>
+> Three binary $0/1$ units have $w_{12}=2$, $w_{13}=w_{23}=-1$, zero biases and $T=1$. Find each configuration’s energy and probability, the partition function $Z$, and the most probable state. With $x_1=1,x_3=0$, sample unit 2 using uniform draws 0.72 and 0.95.
+
+**Solution**
+
 For $0/1$ units, zero biases and weights $w_{12}=2,w_{13}=-1,w_{23}=-1$:
 
 $$
@@ -191,7 +217,15 @@ Training increases the probability of observed data. For binary units, $x_ix_j=1
 
 This gives the **data average minus model average** rule. The learning rate $\eta$ sets the update size.
 
-**Worked update.** Suppose the data consist of pattern 110, with all three units observed. Data pair correlations are $(1,0,0)$ for pairs $(12,13,23)$. Under the current model:
+**Worked update.**
+
+> **Question**
+>
+> Using the preceding three-unit model, train on the fully observed pattern 110. With $\eta=0.1$, calculate the data and model pair averages, then update $(w_{12},w_{13},w_{23})$.
+
+**Solution**
+
+Suppose the data consist of pattern 110, with all three units observed. Data pair correlations are $(1,0,0)$ for pairs $(12,13,23)$. Under the current model:
 
 $$
 \langle x_1x_2\rangle_{\rm model}=P(110)+P(111)\approx0.63918,
@@ -208,14 +242,16 @@ $$
 w_{ij}'=w_{ij}+\eta\left(\langle x_ix_j\rangle_{\rm data}-\langle x_ix_j\rangle_{\rm model}\right).
 $$
 
-At $\eta=0.1$, the three weights become approximately $(2.03608,-1.01042,-1.01042)$, using expectations from the old parameters.
+**Result:** at $\eta=0.1$, the three weights become approximately $(2.03608,-1.01042,-1.01042)$, using expectations from the old parameters.
 
 - **Bias update:** $\Delta b_i=\eta(\langle x_i\rangle_{\rm data}-\langle x_i\rangle_{\rm model})$.
 - **Hidden units:** positive-phase averages include their distribution conditioned on visible data.
 
 ### Restricted Boltzmann machines
 
-Fully connected hidden units make the probability calculations expensive. An RBM simplifies the connections so each layer can be updated in parallel once the other layer is known. Its hidden activations provide a learned representation of the visible pattern; reconstructing the visible layer tests which patterns those features tend to generate.
+The original lecture figure below shows the restricted visible–hidden connections.
+
+**Why restrict a Boltzmann machine?** Removing within-layer connections makes units conditionally independent given the opposite layer. This simplifies alternating sampling and learning. Hidden activations encode features; sampling back to the visible layer reconstructs a pattern.
 
 An **RBM** has visible units $v$ and hidden units $h$ with connections only across the layers. Given one layer, the other layer's units can be sampled independently. At unit temperature, with visible bias $a$, hidden bias $b$, and $W$ shaped visible by hidden, use
 
@@ -252,7 +288,13 @@ $$
 
 These are one-sample estimates; averages over a batch or hidden probabilities can also estimate the terms. Positive-phase associations come from the data; negative-phase associations come from reconstruction. Learning changes the parameters, whereas a Gibbs reconstruction step alone samples states.
 
-**Worked CD-1 update.** Use two visible bits and one hidden bit, weights $(1,1)$, zero biases, and training pattern $v^0=(1,0)$.
+**Worked CD-1 update.**
+
+> **Question**
+>
+> An RBM has two visible bits, one hidden bit, weights $(1,1)$ and zero biases. Start at $v^0=(1,0)$. Use draws 0.6 for $h^0$, $(0.3,0.4)$ for $v^1$, and 0.8 for $h^1$. Find the sampled states and update the second weight using sampled CD-1 with $\eta=0.1$.
+
+**Solution**
 
 1. Compute $P(h^0=1\mid v^0)=\sigma(1)\approx0.731$. A draw of $0.6$ gives $h^0=1$.
 2. Both visible probabilities are now $\sigma(1)$. Draws $0.3,0.4$ give a reconstruction $v^1=(1,1)$.
@@ -269,7 +311,13 @@ A hard threshold changes abruptly from off to on. The **sigmoid** $\sigma(z)=1/(
 
 A sigmoid network applies $h^{(l)}=\sigma(W^{(l)}h^{(l-1)}+b^{(l)})$ layer by layer. Sigmoid is bounded, nonlinear and differentiable, with $\sigma'(z)=\sigma(z)[1-\sigma(z)]$. Its continuous output differs from a hard-threshold perceptron's state. Sampling a binary state from that output is a separate stochastic operation.
 
-**Worked forward pass.** For $x=(1,0)$,
+**Worked forward pass.**
+
+> **Question**
+>
+> For $x=(1,0)$, the hidden scores are $2x_1-x_2-0.5$ and $-x_1+2x_2$. The output score is $2h_1-h_2-0.5$. Apply sigmoid at both layers; find the hidden activations and prediction.
+
+**Solution**
 
 $$
 \begin{aligned}
@@ -286,9 +334,27 @@ $$
 - **Update:** $w\leftarrow w-\eta\,\partial L/\partial w$.
 - **Backpropagation:** the chain rule multiplies sensitivities along each path and adds contributions from different paths.
 
-For target 1 and loss $\frac12(\hat y-1)^2$, the output-score gradient is $(\hat y-1)\hat y(1-\hat y)\approx-0.0617$. The gradient of the weight from $h_1$ is approximately $-0.0504$; learning rate 0.1 increases that weight from 2 to about 2.0050.
+**Worked output-weight update.**
+
+> **Question**
+>
+> For the preceding network, use target 1, loss $\frac12(\hat y-1)^2$ and learning rate 0.1. Find the gradient and updated value of the output weight attached to $h_1$ (initially 2).
+
+**Solution**
+
+For loss $\frac12(\hat y-1)^2$, the output-score gradient is $(\hat y-1)\hat y(1-\hat y)\approx-0.0617$. The gradient of the weight from $h_1$ is approximately $-0.0504$; learning rate 0.1 increases that weight from 2 to about 2.0050.
 
 ### Autoencoders
+
+```text
+Input x --> Encoder --> Latent code z --> Decoder --> Reconstruction
+   |                                                       |
+   +-------------- compare with original ------------------+
+                            |
+                    Reconstruction loss
+```
+
+*Read the diagram:* The reconstruction target is the original input. The reconstruction loss trains both sides of the model.
 
 An **autoencoder** learns to reproduce its input through a code that retains useful structure.
 
@@ -304,16 +370,25 @@ An **autoencoder** learns to reproduce its input through a code that retains use
 
 **Training target.** The input itself supplies the target; no separate class labels are needed. MSE averages squared reconstruction errors, preventing positive and negative errors from cancelling. Binary cross-entropy is another choice for Bernoulli targets with sigmoid outputs.
 
-**Worked reconstruction.** For input $x=(1,0,1,0)$, encoder pre-activations $(1,0.6)$ give $z\approx(0.7311,0.6457)$. Apply sigmoid to each decoder score.
+**Worked reconstruction.**
 
-The complete encoder is
+> **Question**
+>
+> For input $x=(1,0,1,0)$, use sigmoid in the encoder and decoder with the parameters below. Find the latent code, reconstructed output and mean squared reconstruction error.
+
+**Given parameters**
 
 $$
 W_e=\begin{bmatrix}0.5&0.2&0.4&0.1\\0.1&0.6&0.3&0.5\end{bmatrix},\quad
-b_e=\begin{bmatrix}0.1\\0.2\end{bmatrix},\quad z=\sigma(W_ex+b_e).
+b_e=\begin{bmatrix}0.1\\0.2\end{bmatrix},\quad
+W_d=\begin{bmatrix}0.8&0.2\\0.1&0.7\\0.6&0.4\\0.2&0.9\end{bmatrix},\quad
+b_d=\begin{bmatrix}0.1\\-0.1\\0\\-0.2\end{bmatrix}.
 $$
 
-Its scores are $0.5+0.4+0.1=1$ and $0.1+0.3+0.2=0.6$. These are illustrative starting parameters, not weights inferred from the single input. The decoder parameters are the coefficients and biases in the following table.
+**Solution**
+
+1. **Encode:** $W_ex+b_e=(1,0.6)^T$, so $z=\sigma(W_ex+b_e)\approx(0.7311,0.6457)^T$.
+2. **Decode:** calculate $W_dz+b_d$ and apply sigmoid to each score:
 
 | Output | Decoder score | Activation |
 |---|---|---:|
@@ -326,13 +401,21 @@ The decoder predicts four values from a two-value code:
 
 ![An autoencoder compresses four input values into a two-value code, then reconstructs four outputs.](../Figures/autoencoder-architecture.svg)
 
-The reconstruction loss is
+**Result — reconstruction loss:**
 
 $$
 \operatorname{MSE}\approx\frac{(-0.3070)^2+0.6047^2+(-0.3325)^2+0.6289^2}{4}\approx0.2415.
 $$
 
-**Reconstruction gradient.** Let $\delta_i$ be the loss derivative with respect to decoder score $i$. The chain rule separates into:
+**Reconstruction gradient.**
+
+> **Question**
+>
+> For the preceding reconstruction, find $\partial L/\partial W_{d,11}$ and update $W_{d,11}=0.8$ with learning rate 0.1, using the mean squared error over four outputs.
+
+**Solution**
+
+Let $\delta_i$ be the loss derivative with respect to decoder score $i$. The chain rule separates into:
 
 | Factor | Source |
 |---|---|
@@ -347,18 +430,16 @@ $$
 \frac{\partial L}{\partial W_{d,ij}}=\delta_i z_j.
 $$
 
-**One weight update:** $\delta_1\approx-0.03266$, so $\partial L/\partial W_{d,11}\approx-0.02388$. At learning rate 0.1, $W_{d,11}$ changes from 0.8 to approximately 0.80239.
+**One weight update:**  $\delta_1\approx-0.03266$, so $\partial L/\partial W_{d,11}\approx-0.02388$. At learning rate 0.1, $W_{d,11}$ changes from 0.8 to approximately 0.80239.
 
 **Encoder gradient:** $\delta_{e,j}=z_j(1-z_j)\sum_iW_{d,ij}\delta_i$; its weight gradients are $\delta_{e,j}x_k$. The sum combines contributions from all decoder outputs. Evaluate both sets of gradients before applying the joint update.
 
-| Variant | Constraint |
-|---|---|
-| Undercomplete | Fewer latent coordinates than input coordinates |
-| Sparse | Penalty encourages few active latent units |
-| Denoising | Encode a corrupted input and reconstruct the clean input |
-| Contractive | Penalize sensitivity of the encoder to small input changes |
-
-Denoising reconstructs the clean input from a corrupted version, such as a vector with randomly masked entries. A contractive autoencoder instead adds $\lambda\|\partial f_\theta(x)/\partial x\|_F^2$, penalizing changes in the code under small changes in the input. A sparse autoencoder can add a penalty on latent activations. These constraints have different effects even if the same reconstruction loss is used.
+| Variant | How it is trained or constrained | Purpose |
+|---|---|---|
+| Undercomplete | Force the code to have fewer coordinates than the input. | Compress through a bottleneck. |
+| Sparse | Penalize excessive latent activity, even if the code is wide. | Represent an input using relatively few active units. |
+| Denoising | Corrupt the encoder input but use the clean input as the target. | Learn structure robust to the chosen corruption. |
+| Contractive | Add $\lambda\|\partial f_\theta(x)/\partial x\|_F^2$ to reconstruction loss. | Discourage large code changes under small input perturbations. |
 
 ![Original denoising autoencoder slide tracing clean input through corruption, encoding and reconstruction.](../Figures/slides/denoising-autoencoder-p020.png)
 
@@ -410,8 +491,6 @@ BAM recalls paired patterns, such as a noisy code and its associated symbol. Com
 | 5C | The reconstruction becomes $(1,0)$. The final hidden draw $0.8$ gives 0 since $\sigma(1)\approx0.731$. Both second-bit products are zero, so the sampled update is zero. |
 | 5D | $Z=13.1248$, $P(110)=0.56298$; updated weights $(2.03608,-1.01042,-1.01042)$, approximately. |
 | 5E | Code $(0.73106,0.64566)$, MSE $0.24149$, gradient $-0.02388$ and updated weight $0.80239$. |
-
-[Chapter sources](../readme.md#5-probabilistic-neural-networks)
 
 ---
 

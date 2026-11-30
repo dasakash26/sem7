@@ -2,6 +2,15 @@
 
 A **distributed snapshot** records what each process is doing and which messages are in transit, while the system continues running.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Global state**](#global-state) | Record process states and channel states. | A local-state-only picture can omit in-transit work. |
+| [**Consistent cut**](#consistent-cuts) | An included receive must have its send included. | An included send with excluded receive is allowed. |
+| [**FIFO snapshot**](#chandylamport-on-fifo-channels) | Markers delimit which incoming messages to record. | Record local state before sending outgoing markers. |
+| [**Applications**](#applications-of-snapshots) | Test a global predicate on a consistent recorded state. | A recorded cut can precede the time the report arrives. |
+
 ## Global state
 
 Processes communicate by sending messages. Each process has its own memory and runs at its own pace. The snapshot must work without a shared clock that tells everyone when to record.
@@ -40,6 +49,11 @@ Delivery rules matter because they determine what a process can infer from the o
 | Causal | If the send of one message happened before the send of another, a process that delivers both delivers the first one first. |
 
 ## Consistent cuts
+
+![Which send and receive events belong to the cut?](assets/cut-message-cases.svg)
+
+*Read the diagram:* A cut may contain an in-transit message. It must never include an effect while excluding that effect’s send event.
+
 
 - A **cut** picks a prefix from each process history.
 - The **frontier** contains the last event of each nonempty prefix. If the cut takes two events from $P_1$ and one from $P_2$, the frontier contains the second event at $P_1$ and the first at $P_2$.

@@ -1,2 +1,6 @@
+# macOS metadata and local Obsidian configuration
 .DS_Store
 .obsidian/
+
+# Temporary PDF extraction, rendering, and download artifacts
+/tmp/

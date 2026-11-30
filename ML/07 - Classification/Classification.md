@@ -8,6 +8,15 @@ Examples are represented by **features**, such as study hours and attendance. In
 
 A linear score $w^Tx+b$ combines the features using learned weights and a bias. For example, $w=(1,0.5)$, $x=(2,3)$ and $b=-2$ give score $2+1.5-2=1.5$. Training learns weights from examples; prediction applies the learned rule to new inputs.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Logistic models**](#71-linear-classification-and-logistic-regression) | A linear score becomes a probability through sigmoid/softmax. | Probability threshold and score boundary must agree. |
+| [**LDA**](#72-fisher-lda-and-gaussian-lda) | Separate class means relative to within-class scatter. | Projection scale changes the threshold too. |
+| [**SVM**](#73-support-vector-machines) | Maximize margin while controlling violations. | Use canonical scaling; distinguish slack from a classification error. |
+| [**Neighbors and groups**](#74-k-nearest-neighbors) | KNN votes with labels; K-means updates unlabeled centers. | Feature scaling and the chosen distance affect the result. |
+
 ## 7.1 Linear classification and logistic regression
 
 A **decision boundary** separates predicted classes. A weighted sum changes sign at $w^Tx+b=0$: this is a point in one dimension, a line in two, a plane in three and a **hyperplane** in higher dimensions. The vector $w$ points perpendicular to that boundary. Its length, or norm, is $\|w\|=\sqrt{\sum_jw_j^2}$. Data are linearly separable when some such boundary separates the classes without mistakes.
@@ -32,13 +41,43 @@ $$
 \ell=-y\ln p-(1-y)\ln(1-p).
 $$
 
+**Training logistic regression**
+
+1. Calculate $p=\sigma(w^Tx+b)$ for each example.
+2. For binary log loss, calculate gradients $(p-y)x$ and $p-y$.
+3. Average within the batch and subtract the learning rate times each gradient; repeat.
+
+**Why these gradients?** The log-loss derivative is $(p-y)/[p(1-p)]$. Multiplying by sigmoid's derivative $p(1-p)$ leaves $p-y$; differentiating the linear score supplies $x$ for the weights.
+
 ### Worked example Logistic learning
 
-For one logistic example, differentiating sigmoid and log loss gives $(p-y)x$ for $w$ and $p-y$ for $b$. Gradient descent subtracts the gradient times a positive learning rate $\eta$. The optimizer fits both parameters and thereby learns the boundary. At $x=2,y=1,w=b=0$, $p=0.5$ and the gradients are $(-1,-0.5)$. One step at $\eta=0.1$ gives $(w,b)=(0.1,0.05)$ and shifts the one-dimensional boundary to $x=-0.5$.
+> **Question**
+>
+> Use logistic regression $p=\sigma(wx+b)$ and binary log loss. For $x=2,y=1,w=b=0$ and learning rate 0.1, calculate $p$, both gradients, the updated parameters and the new decision boundary at probability 0.5.
+
+**Solution**
+
+For binary log loss, the gradients are $(p-y)x$ for $w$ and $p-y$ for $b$. Subtract the learning rate times each gradient:
+
+| Step | Calculation |
+|---|---|
+| Predict | $p=\sigma(0)=0.5$ |
+| Weight gradient | $(0.5-1)2=-1$ |
+| Bias gradient | $0.5-1=-0.5$ |
+| Update | $w'=0-0.1(-1)=0.1$, $b'=0-0.1(-0.5)=0.05$ |
+| Boundary | $0.1x+0.05=0$, so $x=-0.5$ |
+
+**Result:** $(w',b')=(0.1,0.05)$; the new boundary is $x=-0.5$.
 
 At $w=b=0$, every point has score zero. The first update produces a boundary but need not separate the full dataset. Batch training averages both parameter gradients over the current batch. A model $z=2x-7$ has boundary $x=3.5$; at $x=4.5$, $p=\sigma(2)=0.8808$. A linear regressor predicting marks might instead use $\hat m=10x+20$, giving 65 marks at 4.5 hours. The targets differ.
 
 **Log loss**
+
+> **Question**
+>
+> For target–probability pairs $(1,0.9)$, $(0,0.2)$ and $(1,0.3)$, calculate each binary log loss and their mean. Use natural logarithms.
+
+**Solution**
 
 | Target $y$ | Predicted probability $p$ | Loss |
 |---:|---:|---:|
@@ -46,7 +85,7 @@ At $w=b=0$, every point has score zero. The first update produces a boundary but
 | 0 | 0.2 | 0.2231 |
 | 1 | 0.3 | 1.2040 |
 
-Mean loss is **0.5108**. The last prediction contributes most because it assigns the lowest probability to the correct class.
+**Result:** mean loss is **0.5108**. The last prediction contributes most because it assigns the lowest probability to the correct class.
 
 ### Thresholds, features, and model selection
 
@@ -56,7 +95,31 @@ A threshold $\tau$ predicts positive when $p\ge\tau$, equivalent to a score thre
 - **Regularization:** Tune penalty strength using validation or cross-validation. Scale inputs where the penalty or optimizer is sensitive to their units.
 - **Multiple classes:** Softmax regression estimates one probability distribution over mutually exclusive classes. One-versus-rest fits separate binary classifiers.
 
+### Softmax regression and a complete multiclass loss check
+
+For mutually exclusive classes, let $z_k=w_k^Tx+b_k$ be class logits. Define
+
+$$
+p_k=\frac{e^{z_k}}{\sum_je^{z_j}},\qquad
+L=-\ln p_y,\qquad
+\frac{\partial L}{\partial z_k}=p_k-\mathbf1[k=y].
+$$
+
+With logits $(\ln3,\ln2,0)$, probabilities are $(1/2,1/3,1/6)$. If the true class is 2, the loss is $\ln3\approx1.0986$ and the logit gradients are $(1/2,-2/3,1/6)$. Descent increases the target logit relative to its competitors. For a weight gradient, multiply the corresponding logit derivative by the input vector.
+
+Subtracting the same maximum logit from every $z_k$ leaves the probabilities unchanged and avoids unnecessarily large exponentials. Softmax couples the classes into one distribution. Separate sigmoid outputs suit a **multilabel** task where several labels can be true at once; those probabilities need not sum to one.
+
 ## 7.2 Fisher LDA and Gaussian LDA
+
+```text
+Same labeled feature vectors
+|
++-- Logistic regression --> probability / log loss
++-- Fisher LDA -----------> between-class / within-class scatter
++-- SVM ------------------> margin / violation cost
+```
+
+*Read the diagram:* Different objectives can select different boundaries even when all separate the training data.
 
 Two classes may overlap when viewed along one feature but separate when features are combined. **Projection** replaces a point $x$ by one number $z=w^Tx$: for $w=(1,1)$, point $(2,3)$ becomes 5. LDA chooses a direction that keeps class centers far apart while keeping each class's projected points tightly grouped.
 
@@ -94,7 +157,15 @@ $$
 
 Thus $(w^Td)d=\lambda S_Ww$, so a nondegenerate solution has $w\propto S_W^{-1}d$ when $S_W$ is invertible. Large within-class variation reduces a direction's usefulness. For $S_W=\operatorname{diag}(100,1)$ and $d=(1,1)^T$, $w\propto(0.01,1)^T$: the noisy first coordinate receives less weight.
 
-**Worked Fisher projection.** Take $A=\{(1,1),(2,1),(1,2)\}$ and $B=\{(4,4),(5,4),(4,5)\}$. The means are $(4/3,4/3)$ and $(13/3,13/3)$. Each class scatter has diagonal $2/3$ and off-diagonal $-1/3$. For class A the deviations are $(-1,-1)/3$, $(2,-1)/3$, and $(-1,2)/3$. Sum their outer products to obtain $S_A$.
+**Worked Fisher projection.**
+
+> **Question**
+>
+> Let $A=\{(1,1),(2,1),(1,2)\}$ and $B=\{(4,4),(5,4),(4,5)\}$. Find both means, within-class scatter and Fisher direction. Using equal priors and equal projected variances, find a midpoint threshold and classify $(2,3)$.
+
+**Solution**
+
+The means are $(4/3,4/3)$ and $(13/3,13/3)$. Each class scatter has diagonal $2/3$ and off-diagonal $-1/3$. For class A the deviations are $(-1,-1)/3$, $(2,-1)/3$, and $(-1,2)/3$. Sum their outer products to obtain $S_A$.
 
 $$
 S_A=\frac19\left[
@@ -167,7 +238,15 @@ To derive the width, move a distance $d$ along the unit normal $w/\lVert w\rVert
 
 For soft margin, the smallest feasible slack is $\xi_i=\max(0,1-y_if(x_i))$, the hinge loss. If $y_if(x_i)=0.4$, the point is correctly classified but incurs slack $0.6$. If $y_if(x_i)=-0.4$, the point is misclassified and incurs slack $1.4$. Larger $C$ penalizes violations more strongly.
 
-**Worked maximum-margin boundary.** Two apples lie at $(1,2)$ and $(2,1)$, and the nearest orange is at $(4,4)$. The apple hull touches the margin on the segment joining those apples. The nearest point on that segment to the orange is $(1.5,1.5)$. The line between these two hull points has direction $(1,1)$, so write $w=(a,a)$. The margin equations are $3a+b=-1$ and $8a+b=1$. Subtracting gives $a=0.4$ and then $b=-2.2$.
+**Worked maximum-margin boundary.**
+
+> **Question**
+>
+> Apples (class $-1$) lie at $(1,2),(2,1)$ and an orange (class $+1$) lies at $(4,4)$. Find the canonical hard-margin SVM weights and bias, decision boundary, margin lines and total margin width.
+
+**Solution**
+
+Two apples lie at $(1,2)$ and $(2,1)$, and the nearest orange is at $(4,4)$. The apple hull touches the margin on the segment joining those apples. The nearest point on that segment to the orange is $(1.5,1.5)$. The line between these two hull points has direction $(1,1)$, so write $w=(a,a)$. The margin equations are $3a+b=-1$ and $8a+b=1$. Subtracting gives $a=0.4$ and then $b=-2.2$.
 
 The center line is $x_1+x_2=5.5$. The margin lines are $x_1+x_2=3$ and $x_1+x_2=8$, and their separation is $2/\sqrt{0.32}\approx3.54$. In general, solve the constrained optimization. In the dual solution, points with positive multipliers $\alpha_i$ are support vectors and contribute to $w=\sum_i\alpha_i y_ix_i$.
 
@@ -184,6 +263,12 @@ A kernel evaluates a feature-space inner product without explicitly constructing
 *This separate example uses z₁ = x₁² and z₂ = x₁x₂. Its transformed coordinates allow a linear separator; the XOR example below uses a different map.*
 
 ### Worked example Mapped XOR
+
+> **Question**
+>
+> The points $(0,0),(0,1),(1,0),(1,1)$ have labels $(-1,+1,+1,-1)$. Map them to $(x_1,x_2,x_1x_2)$. Derive the hard-margin constraints and solve for the minimum-norm weights, bias, dual multipliers and margin width.
+
+**Solution**
 
 Take $(0,0),(0,1),(1,0),(1,1)$ with labels $(-1,+1,+1,-1)$ and map to $z=(x_1,x_2,x_1x_2)$. Hard-margin feasibility gives
 
@@ -242,6 +327,12 @@ These KKT conditions certify the optimum of the convex hard-margin problem. The 
 
 **Kernel prediction example**
 
+> **Question**
+>
+> Use support points $(x_1,y_1)=(0,-1)$ and $(x_2,y_2)=(2,+1)$, coefficients $\alpha_1=\alpha_2=1$, bias 0 and RBF $\gamma=1$. Find the decision score and predicted class for $x=1.5$.
+
+**Solution**
+
 - **Support points:** $x_1=0,y_1=-1$ and $x_2=2,y_2=+1$.
 - **Supplied parameters:** $\alpha_1=\alpha_2=1$, bias 0, RBF $\gamma=1$.
 - **Query:** $x=1.5$.
@@ -289,7 +380,23 @@ $$
 
 Minkowski with $p=1$ is Manhattan and $p=2$ is Euclidean. Hamming counts mismatched categorical/binary coordinates. Odd K avoids an unweighted two-class vote tie; multiclass votes and boundary distances may still require a tie rule.
 
-**Worked KNN prediction.** Query $q=(1,1)$, with training points:
+| KNN variant | How the neighbors determine the answer |
+|---|---|
+| Classification | Majority vote of their labels. |
+| Distance-weighted classification | Give closer neighbors more voting weight; define how exact matches and ties are handled. |
+| Regression | Average neighboring targets, optionally using distance weights. |
+
+Scaling matters because a large-unit feature can dominate distance even when it is less informative.
+
+**Worked KNN prediction.**
+
+> **Question**
+>
+> Class A contains $(0,0),(0,2),(2,0)$; class B contains $(5,5),(6,5),(5,6)$. For query $q=(1,1)$, calculate Euclidean distances and predict with K=3. What happens with K=6?
+
+**Solution**
+
+Query $q=(1,1)$, with training points:
 
 | Point | Label | Squared Euclidean distance to q |
 |---|---|---:|
@@ -300,7 +407,7 @@ Minkowski with $p=1$ is Manhattan and $p=2$ is Euclidean. Hamming counts mismatc
 | $(6,5)$ | B | 41 |
 | $(5,6)$ | B | 41 |
 
-Taking square roots does not change distance order. At K=3 all neighbors vote A. At K=6 the vote ties 3–3, so another rule is required.
+**Result:** taking square roots does not change distance order. At K=3 all neighbors vote A. At K=6 the vote ties 3–3, so another rule is required.
 
 ## 7.5 K means clustering
 
@@ -327,7 +434,15 @@ $$
 
 K counts clusters here; in KNN it counts neighbors.
 
-**Worked two-iteration calculation.** Use the six points from the KNN example without labels. Start at $\mu_1=(0,0)$, $\mu_2=(5,5)$. Distances in both tables are squared:
+**Worked two-iteration calculation.**
+
+> **Question**
+>
+> Cluster $(0,0),(0,2),(2,0),(5,5),(6,5),(5,6)$ with K-means, starting at $\mu_1=(0,0)$ and $\mu_2=(5,5)$. Show two assignment/update passes, check stability and calculate final WCSS.
+
+**Solution**
+
+Calculate squared distances to each center:
 
 | Point | To initial center 1 | To initial center 2 | Cluster |
 |---|---:|---:|---|
@@ -349,9 +464,15 @@ Update to $\mu_1=(2/3,2/3)$ and $\mu_2=(16/3,16/3)$. In the next assignment pass
 | $(6,5)$ | $425/9$ | $5/9$ | 2 |
 | $(5,6)$ | $425/9$ | $5/9$ | 2 |
 
-Assignments are unchanged, so the next mean update leaves both centers unchanged. Final WCSS is $(8+20+20)/9+(2+5+5)/9=20/3\approx6.6667$. Initial WCSS was $4+4+1+1=10$. WCSS uses squared distances.
+**Result:** assignments are unchanged, so the next mean update leaves both centers unchanged. Final WCSS is $(8+20+20)/9+(2+5+5)/9=20/3\approx6.6667$. Initial WCSS was $4+4+1+1=10$. WCSS uses squared distances.
 
 ![Two K-means clusters with data assignments and final centroids.](../Figures/kmeans-centroids.svg)
+
+### Read the elbow as a tradeoff
+
+Suppose the best WCSS found for $K=1,2,3,4$ is $100,40,32,27$. The successive improvements are $60,8,5$, making $K=2$ a candidate elbow. It is a useful compression tradeoff, not proof that exactly two natural groups exist. Compare seeds, scaling, interpretability and another quality criterion before choosing.
+
+With exact Euclidean assignments and nonempty mean updates, each step cannot increase the squared-error objective. This explains stopping at a local solution; it does not prove the global optimum was found. Finite-precision implementations need a tolerance or assignment-based stopping rule and a maximum iteration limit.
 
 ## 7.6 Decision trees
 
@@ -364,6 +485,15 @@ A decision tree classifies through questions such as “attendance above 75%?”
 | Leaf | Predicted class |
 
 Training selects questions that improve class purity; prediction follows the tests from root to leaf.
+
+**Grow a tree**
+
+1. At the current node, compare candidate feature tests on only the records reaching it.
+2. Choose a split that improves class purity, and partition those records among its children.
+3. Repeat for each child until it is pure or a stopping rule is met; assign a leaf prediction.
+4. Predict by following the learned tests from root to leaf.
+
+Numeric features can use threshold tests such as $x_j\le t$; categorical features can split by category. Pruning or stopping limits prevent memorizing small groups.
 
 **ID3 split selection.** Choose the attribute with the largest information gain.
 
@@ -382,14 +512,22 @@ $$
 
 Treat $0\log_2 0$ as zero. Pure nodes have entropy zero. Use base-2 logs for entropy, and weight child entropies by child sizes.
 
-**Worked root selection.** Ten examples have seven Yes and three No labels, so $H(S)=-0.7\log_2 0.7-0.3\log_2 0.3=0.88129$ bits.
+**Worked root selection.**
+
+> **Question**
+>
+> Ten records have seven Yes and three No labels. Split A gives children $(4Y,0N)$ and $(3Y,3N)$; split B gives $(5Y,0N)$ and $(2Y,3N)$. Calculate parent entropy, weighted child entropies and information gains. Which split should ID3 choose?
+
+**Solution**
+
+Ten examples have seven Yes and three No labels, so $H(S)=-0.7\log_2 0.7-0.3\log_2 0.3=0.88129$ bits.
 
 | Candidate | Child label counts | Weighted child entropy | Information gain |
 |---|---|---:|---:|
 | A | $(4Y,0N)$ and $(3Y,3N)$ | $(4/10)0+(6/10)1=0.6$ | 0.28129 |
 | B | $(5Y,0N)$ and $(2Y,3N)$ | $(5/10)0+(5/10)0.97095=0.48548$ | 0.39582 |
 
-B has the higher information gain, so it becomes the root. Its first branch is pure Yes; the second remains mixed. Suppose feature C separates that mixed subset into $(2Y,0N)$ for C=1 and $(0Y,3N)$ for C=0. These additional counts produce the tree:
+**Result:** B has the higher information gain, so it becomes the root. Its first branch is pure Yes; the second remains mixed. Suppose feature C separates that mixed subset into $(2Y,0N)$ for C=1 and $(0Y,3N)$ for C=0. These additional counts produce the tree:
 
 ![Feature B selects a pure Yes branch or a mixed branch split by C.](../Figures/decision-tree-splits.svg)
 
@@ -444,8 +582,6 @@ Without such controls, a deep tree can memorize training records.
 | 7D | KNN predicts B; K-means is unchanged because its input data and centers are unchanged. Final WCSS is $20/3$. |
 | 7E | Choose B, then C=1 predicts Yes in the illustrative continuation. |
 | 7F | The XOR example gives $w=(2,2,-4),b=-1$, multipliers $(8,6,6,4)$; all margins equal 1 and KKT holds. |
-
-[Chapter sources](../readme.md#7-classification-and-clustering)
 
 ---
 

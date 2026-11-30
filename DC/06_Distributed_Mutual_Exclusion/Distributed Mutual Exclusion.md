@@ -2,6 +2,15 @@
 
 A **critical section** (CS) is the part of a program that needs exclusive access to a resource. Suppose two booking servers both read that seat 12 is free and then each sells it. Put the check and update in one critical section. The first server checks and reserves the seat. When the second server enters, it sees the reservation and rejects the booking.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Requirements**](#requirements-and-performance) | Mutual exclusion is safety; progress and fairness are separate. | Give message cost, delay and failure assumptions. |
+| [**All-peer permission**](#ricart-agrawala) | Requests and deferred replies replace a release broadcast. | Order requests by timestamp and process ID. |
+| [**Quorums**](#maekawa-quorum-algorithm) | Intersecting voting sets support exclusion. | Basic partial grants can deadlock. |
+| [**Token**](#suzuki-kasami-broadcast-token-algorithm) | Only the token holder can enter. | Update request numbers, last-served numbers and the token queue. |
+
 ## Requirements and performance
 
 ```text
@@ -282,6 +291,17 @@ On receiving a request, a holder that is idle can transfer the token directly to
 For example, take $T=2$ ms and $E=5$ ms. A requester with the idle token finishes in 5 ms. A new remote request to an idle holder finishes in about 9 ms. Now suppose a process has just entered and another process is ahead of the requester in the token queue. From that point, the requester needs two earlier critical sections, two handoffs, and its own critical section, or $2(5+2)+5=19$ ms. The synchronization delay at each handoff is still 2 ms.
 
 ## Comparison
+
+```text
+Request critical section
+|
++-- All peers grant permission --> Lamport / Ricart-Agrawala
++-- Intersecting voting sets ---> Maekawa
++-- Possess the unique token ---> Suzuki-Kasami
+```
+
+*Read the diagram:* Compare the authorization rule, then message cost, delay, fairness, deadlock and failure behavior.
+
 
 | Algorithm | Entry condition | Messages per CS | Handoff to a waiting successor |
 |---|---|---:|---|

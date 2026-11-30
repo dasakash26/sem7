@@ -1,0 +1,12 @@
+digraph G {
+graph [rankdir=TB, bgcolor="#ffffff", pad="0.26", nodesep="0.36", ranksep="0.55", splines=polyline, fontname="Arial", fontsize=17, labelloc=t, label="DBSCAN expands through core points"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4ff", color="#7394c7", penwidth=1.25, fontname="Arial", fontsize=15, fontcolor="#172b4d", margin="0.18,0.12"];
+edge [color="#60738e", penwidth=1.4, arrowsize=0.8, fontname="Arial", fontsize=12, fontcolor="#334761"];
+
+P [label="An unvisited point"]; Q [label="Enough neighbors\nwithin Eps?",shape=diamond,fillcolor="#fff3d8",color="#c69739"];
+C [label="Core point\nExpand its neighborhood",fillcolor="#e2f5ed",color="#64a58e"];
+N [label="Provisional noise\nMay later become border"];
+B [label="Reachable non-core point\nAdd as border; do not expand"];
+P -> Q; Q -> C [label="yes"]; Q -> N [label="no"]; C -> B [label="if reached"];
+
+}

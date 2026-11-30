@@ -2,9 +2,25 @@
 
 A clock can answer two different questions. A physical clock estimates when an event occurred. A logical clock captures ordering constraints between events. Replicas need an ordering rule when applying the same updates in different orders could leave them in different states.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Causality**](#happened-before-and-concurrency) | Local order and message edges generate a partial order. | Concurrent events have neither happened-before direction. |
+| [**Lamport**](#lamport-scalar-clocks) | Causality implies increasing timestamps. | A smaller scalar timestamp does not prove causality. |
+| [**Vector time**](#vector-clocks) | Componentwise comparison can capture exact causality. | Incomparable vectors indicate concurrency under the stated model. |
+| [**Physical time**](#physical-clocks-and-synchronization) | Estimate real time with delay and drift uncertainty. | Clock synchronization is not the same as causal ordering. |
+
+
 ![Replicas applying concurrent updates in different orders](assets/replica-clock-inconsistency.png)
 
+
 ## Happened-before and concurrency
+
+![A message creates a causal edge between local histories](assets/causal-partial-order.svg)
+
+*Read the diagram:* Local arrows and send→receive arrows generate happened-before by transitivity. C and Y are concurrent in this pictured execution.
+
 
 Lamport's relation $\rightarrow$ is the smallest relation satisfying:
 

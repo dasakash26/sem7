@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="370" viewBox="0 0 1000 370" role="img"><title>RNN: carry context through a sequence</title><desc>Three time steps share one recurrent rule. Inputs enter hidden states, states pass context forward, and outputs leave each step.</desc>
+<defs><marker id="a" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0 0L8 4L0 8" fill="none" stroke="#475569"/></marker></defs>
+<rect width="1000" height="370" rx="16" fill="#f8fafc"/>
+<g font-family="Arial, sans-serif" fill="#172537">
+<text x="500" y="35" text-anchor="middle" font-size="24" font-weight="700" fill="#172537">RNN: carry context through a sequence</text>
+<rect x="205" y="66" width="90" height="37" rx="9" fill="#dcfce7" stroke="#94a3b8"/>
+<text x="250" y="91" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">output 1</text>
+<path d="M250 146 L250 107" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<rect x="190" y="150" width="120" height="65" rx="9" fill="#dbeafe" stroke="#94a3b8"/>
+<text x="250" y="178" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">hidden state</text>
+<text x="250" y="201" text-anchor="middle" font-size="19" font-weight="700" fill="#172537">h1</text>
+<rect x="205" y="267" width="90" height="37" rx="9" fill="#ede9fe" stroke="#94a3b8"/>
+<text x="250" y="292" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">input x1</text>
+<path d="M250 263 L250 219" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<text x="280" y="244" text-anchor="middle" font-size="15" font-weight="400" fill="#172537">Wₓ</text>
+<rect x="455" y="66" width="90" height="37" rx="9" fill="#dcfce7" stroke="#94a3b8"/>
+<text x="500" y="91" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">output 2</text>
+<path d="M500 146 L500 107" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<rect x="440" y="150" width="120" height="65" rx="9" fill="#dbeafe" stroke="#94a3b8"/>
+<text x="500" y="178" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">hidden state</text>
+<text x="500" y="201" text-anchor="middle" font-size="19" font-weight="700" fill="#172537">h2</text>
+<rect x="455" y="267" width="90" height="37" rx="9" fill="#ede9fe" stroke="#94a3b8"/>
+<text x="500" y="292" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">input x2</text>
+<path d="M500 263 L500 219" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<text x="530" y="244" text-anchor="middle" font-size="15" font-weight="400" fill="#172537">Wₓ</text>
+<rect x="705" y="66" width="90" height="37" rx="9" fill="#dcfce7" stroke="#94a3b8"/>
+<text x="750" y="91" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">output 3</text>
+<path d="M750 146 L750 107" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<rect x="690" y="150" width="120" height="65" rx="9" fill="#dbeafe" stroke="#94a3b8"/>
+<text x="750" y="178" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">hidden state</text>
+<text x="750" y="201" text-anchor="middle" font-size="19" font-weight="700" fill="#172537">h3</text>
+<rect x="705" y="267" width="90" height="37" rx="9" fill="#ede9fe" stroke="#94a3b8"/>
+<text x="750" y="292" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">input x3</text>
+<path d="M750 263 L750 219" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<text x="780" y="244" text-anchor="middle" font-size="15" font-weight="400" fill="#172537">Wₓ</text>
+<text x="80" y="190" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">initial h₀</text>
+<path d="M128 183 L186 183" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<path d="M314 183 L435 183" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<text x="375" y="169" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">Wₕ</text>
+<path d="M564 183 L685 183" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<text x="625" y="169" text-anchor="middle" font-size="16" font-weight="400" fill="#172537">Wₕ</text>
+<path d="M814 183 L910 183" fill="none" stroke="#475569" stroke-width="2" marker-end="url(#a)"/>
+<text x="883" y="216" text-anchor="middle" font-size="15" font-weight="400" fill="#172537">next step</text>
+<text x="500" y="337" text-anchor="middle" font-size="17" font-weight="400" fill="#172537">Same cell and weights at every step. Each hidden state combines current input + previous context.</text>
+</g></svg>

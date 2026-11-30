@@ -1,0 +1,11 @@
+digraph G {
+graph [rankdir=LR, bgcolor="#ffffff", pad="0.26", nodesep="0.36", ranksep="0.55", splines=polyline, fontname="Arial", fontsize=17, labelloc=t, label="GFS separates metadata lookup from file-data transfer"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4ff", color="#7394c7", penwidth=1.25, fontname="Arial", fontsize=15, fontcolor="#172b4d", margin="0.18,0.12"];
+edge [color="#60738e", penwidth=1.4, arrowsize=0.8, fontname="Arial", fontsize=12, fontcolor="#334761"];
+
+C [label="Client"]; M [label="Master\nMetadata and placement",fillcolor="#fff3d8",color="#c69739"];
+A [label="Chunkserver A\nChunk data",fillcolor="#e2f5ed",color="#64a58e"]; B [label="Chunkserver B\nReplica data",fillcolor="#e2f5ed",color="#64a58e"];
+C -> M [label="1. lookup"]; M -> C [label="2. handle and locations"];
+C -> A [label="3. read data"]; A -> C [label="data response"]; A -> B [style=dashed,dir=none,label="replicated chunk"];
+
+}

@@ -1,0 +1,10 @@
+digraph G {
+graph [rankdir=LR, bgcolor="#ffffff", pad="0.26", nodesep="0.36", ranksep="0.55", splines=polyline, fontname="Arial", fontsize=17, labelloc=t, label="An OR-wait cycle can have an escape"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4ff", color="#7394c7", penwidth=1.25, fontname="Arial", fontsize=15, fontcolor="#172b4d", margin="0.18,0.12"];
+edge [color="#60738e", penwidth=1.4, arrowsize=0.8, fontname="Arial", fontsize=12, fontcolor="#334761"];
+
+P1 [label="P1 blocked\nNeeds P2 OR P3"]; P2 [label="P2 blocked\nNeeds P1"];
+P3 [label="P3 active\nCan satisfy P1",fillcolor="#e2f5ed",color="#64a58e"];
+P1 -> P2 [label="wait"]; P2 -> P1 [label="wait"]; P1 -> P3 [label="alternative",color="#4b987f",fontcolor="#28725b"];
+
+}

@@ -2,6 +2,15 @@
 
 A **distributed file system** lets applications name and access files across machines. Its design determines which details of placement the client sees, how quickly it sees another client's changes, and what happens when a server fails. NFS extends ordinary file access over a network. The original Google File System (GFS) was designed around large, data-intensive jobs and frequent commodity failures.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Semantics**](#file-sharing-semantics) | Specify when another client sees a write. | Caching and replication need a consistency policy. |
+| [**NFS**](#network-file-system-nfs) | Remote file operations integrate with client file interfaces. | Version-specific state and caching rules matter. |
+| [**GFS**](#google-file-system-gfs) | Master manages metadata; chunkservers carry file data. | The original design targets large streaming and append workloads. |
+| [**Replication**](#why-replicate-files) | Improve availability and read capacity with extra copies. | More replicas also require coordination and repair. |
+
 ## Naming and transparency
 
 Naming maps logical names to file-system objects and physical locations. A good DFS separates:
@@ -162,20 +171,11 @@ These assumptions justify design choices that would be poor for a general deskto
 
 ### GFS architecture
 
-```text
-                    metadata request
-GFS client  ------------------------------>  Master
-    |                                           |
-    |  chunk handle + replica locations         | namespace, mapping,
-    <--------------------------------------------| leases, placement
-    |
-    | data directly to/from replicas
-    +------------------> Chunkserver A
-    +------------------> Chunkserver B
-    +------------------> Chunkserver C
-```
-
 One master manages metadata; clients transfer file data directly with chunkservers, preventing the master from becoming the data path.
+
+![Original GFS architecture showing control and data paths](assets/gfs-architecture-lecture.png)
+
+*Thin arrows carry metadata/control; the thick arrow carries file data directly between client and chunkserver.*
 
 ### Chunks and metadata
 
@@ -189,19 +189,42 @@ The master maintains:
 - Replica locations
 - Lease/primary information
 
-Metadata is kept in memory for speed. Namespace and file-to-chunk mapping are durably represented by an operation log/checkpoints replicated on multiple machines. Chunk locations are learned from chunkservers at startup rather than relied on as permanently logged truth.
-
 Large chunks reduce metadata and client–master interaction, allow long sequential transfers, and reduce connection setup. The original design uses lazy allocation to avoid reserving a full chunk on disk for a small file. A small file with many readers can still make its few chunk replicas hot spots.
+
+### Metadata, caching, and recovery
+
+The master keeps three principal metadata structures in memory: the file/chunk namespaces, the file-to-chunk mapping, and current replica locations. Namespace and mapping changes are persisted in a replicated **operation log**. Replica locations are reconstructed by querying chunkservers at startup and refreshed through heartbeats, because servers' actual disks determine which chunks survive.
+
+A metadata operation becomes visible after its log record is flushed locally and to the log replicas. Compact per-chunk records and prefix-compressed pathnames keep metadata small. The master periodically checkpoints its metadata; restart loads the latest complete checkpoint and replays later records. This is a metadata recovery checkpoint, distinct from a distributed computation snapshot and from logging each ordinary file-data write.
+
+Clients cache chunk handles and replica locations, often fetching several locations together. The original GFS client does not cache file contents. Chunkservers rely on the operating system's buffer cache for their local chunk files rather than a separate GFS data cache. These choices suit streaming workloads and avoid a client file-data cache-coherence protocol. The API resembles ordinary file operations but does not promise full POSIX semantics.
 
 ### GFS read
 
-1. Client translates file offset to chunk index.
-2. Client asks master for the chunk handle and replica locations; it caches the answer.
-3. Client selects a nearby replica.
-4. Client sends `(chunk-handle, byte-range)` directly to that chunkserver.
-5. Chunkserver returns data and verifies checksums.
+![GFS separates metadata lookup from file-data transfer](assets/gfs-data-path.svg)
 
-The master handles location lookups. The client caches this metadata but does not maintain a GFS file-data cache. Chunkservers use the operating system’s buffer cache for frequently accessed disk blocks. An offset of 130 MiB, for example, is 2 MiB into chunk index 2 when chunks are 64 MiB and indexing starts at zero.
+*Read the diagram:* The master returns chunk metadata. The client then reads the chunk from a chunkserver; file bytes do not flow through the master.
+
+For a byte offset $b$ and chunk size $C$, the client computes
+
+$$
+\text{chunk index}=\left\lfloor b/C\right\rfloor,\qquad
+\text{offset within chunk}=b\bmod C.
+$$
+
+The quotient counts complete chunks before the byte; the remainder locates it inside the chosen chunk.
+
+1. Compute the chunk index and ask the master for its handle and replicas, unless already cached.
+2. Cache the answer and select a nearby replica.
+3. Send `(chunk-handle, byte-range)` directly to that chunkserver.
+4. The chunkserver verifies the relevant checksums before returning data.
+5. Repeat for later chunks if the read crosses a boundary. On an unavailable or corrupt replica, try another and refresh metadata when needed.
+
+**Question.** Using 64 MiB chunks ($1\text{ MiB}=2^{20}$ bytes), locate a read starting at offset 130 MiB and spanning 2 MiB. Chunk indices start at zero.
+
+**Solution.** $130=2\times64+2$, so the read starts 2 MiB into chunk index 2. Its ending position is 4 MiB into that chunk, below the 64 MiB boundary.
+
+**Result.** Request 2 MiB from chunk index 2 at within-chunk offset 2 MiB. This read touches one chunk.
 
 ### GFS write/mutation
 
@@ -215,7 +238,11 @@ The master grants one replica a lease, making it **primary**; other replicas are
 6. Secondaries apply in that same order and acknowledge primary.
 7. The primary reports success if every current replica completes the write. If only some apply it, the region may be inconsistent. The client retries. Version checks and checksums address stale replicas and corrupt blocks respectively. They do not make a failed write appear atomic.
 
-The lease gives one authority for mutation order without sending file data through the master.
+![GFS write control and data flow](assets/gfs-write-flow-lecture.png)
+
+*Follow the numbered control steps separately from the thick data pipeline; data may reach a secondary before the primary.*
+
+The lease gives one authority for mutation order without sending file data through the master. In the original design a lease initially lasts 60 seconds and can be extended through heartbeat exchanges. A replacement primary must not receive an overlapping lease. Mutation order is per chunk, not one total order for all file-data writes across the cluster. The master log orders critical metadata operations; the primary does not ask the master to log and approve each ordinary write.
 
 ### Atomic record append
 
@@ -238,11 +265,12 @@ The master uses chunk-version numbers to identify stale replicas. Checksums dete
 
 ### Master operations and fault tolerance
 
-- Heartbeats collect chunkserver state and send commands.
-- Re-replication prioritizes under-replicated/lost chunks.
-- Rebalancing distributes storage and load.
-- Garbage collection removes orphaned chunks lazily.
-- Shadow masters/log replicas improve read availability and recovery, but the original single-master authority simplifies metadata decisions.
+- **Placement:** spread replicas across machines and racks to survive a machine/rack failure and use bandwidth from several racks. Placement balances reliability, disk utilization, and network cost.
+- **Heartbeats and re-replication:** collect server state and issue instructions. When valid replica count falls below the target, copy from a surviving valid replica. Replication cannot recover a chunk if every usable copy is lost.
+- **Rebalancing and hot spots:** move chunks from highly utilized servers toward less utilized ones. A heavily read chunk may need more replicas; moving unrelated chunks alone does not remove its read bottleneck.
+- **Checksums:** each 64 KB data block has a 32-bit checksum in the original design. Verify blocks before serving them; on mismatch, read another replica and arrange replacement of the corrupt copy. Checksums detect damage; replicas supply recovery data.
+- **Lazy garbage collection:** a deleted file is renamed/hidden and retained for a configurable grace period, originally three days. Later scans remove its metadata; heartbeat exchanges identify orphaned chunks for deletion. This batches cleanup and gives a chance to recover accidental deletions.
+- **Master recovery:** replicated logs/checkpoints allow a replacement master to reconstruct metadata. External monitoring starts the replacement and updates its canonical DNS name. Read-only shadow masters may lag in metadata; they improve read availability without becoming competing write masters.
 
 ## Why replicate files?
 
@@ -264,6 +292,8 @@ The **Andrew File System (AFS)** is another distributed file system. Its early d
 | Fault strategy | RPC retry, server recovery, protocol state rules | Replication, checksums, versioning, re-replication |
 
 ## Course material
+
+- [Supplied GFS lecture](sources/01_Google_File_System.pdf)
 
 - [GFS design constraints in the introduction, pp. 37–39](../01_Fundamental_Concepts/sources/01_Introduction-DC.pdf#page=37)
 - [NFSv3 specification](https://www.rfc-editor.org/rfc/rfc1813) and [NFSv4.0 specification](https://www.rfc-editor.org/rfc/rfc7530)

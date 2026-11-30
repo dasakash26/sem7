@@ -1,8 +1,8 @@
 # Past-question index
 
-For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practice-within-scope).
+Use the [revision plan](REVISION_PLAN.md) to cover all chapters. The longer papers provide mixed practice; shorter papers provide additional topic drills.
 
-## 2021 semester - 100 marks
+## 2021 paper - 100 marks
 
 [Original scan](../10_Past_Questions/sources/Distributed%20ComputingSemester2021.pdf)
 
@@ -17,7 +17,7 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | 5(a) | 6 | 2PC coordinator recovery before/after durable commit record |
 | 5(b) | 14 | Prove 2PL sufficient but not necessary for serializability |
 
-## 2022 CT2 - 30 marks
+## 2022 topic practice - 30 marks
 
 [Original scan](../10_Past_Questions/sources/DC%20CT%202%202022.pdf)
 
@@ -26,18 +26,18 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | 1 | 15 | Kshemkalyani-Singhal assumptions, algorithm, and termination |
 | 2 | 15 | Types of asynchronous shared memory, mutual exclusion, progress |
 
-## 2022 CT re-test - 30-mark variants
+## 2022 additional practice - 30-mark variants
 
 [Original scan](../10_Past_Questions/sources/DC%20CT%20Re-Test%202022.pdf)
 
 | Variant | Question | Marks | Topic |
 |---|---|---:|---|
-| CT1 | Complete graph of five nodes: synchronous leader election and rounds | 22 | Leader election |
-| CT1 | Global and local clock for a graph | 8 | Clocks |
-| CT2 | Kshemkalyani algorithm on four degree-2 nodes; analysis | 23 | Generalized deadlock |
-| CT2 | Applications of mutual exclusion | 7 | Mutual exclusion |
+| A | Complete graph of five nodes: synchronous leader election and rounds | 22 | Leader election |
+| A | Global and local clock for a graph | 8 | Clocks |
+| B | Kshemkalyani algorithm on four degree-2 nodes; analysis | 23 | Generalized deadlock |
+| B | Applications of mutual exclusion | 7 | Mutual exclusion |
 
-## 2023 semester - supplied as `DC SEM 2022.pdf`
+## 2023 paper
 
 [Original scan](../10_Past_Questions/sources/DC%20SEM%202022.pdf)
 
@@ -52,7 +52,7 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | CO4 | 22 | Kshemkalyani(-Singhal) deadlock algorithm |
 | Final section | 15 | DFS and mutual-exclusion MCQs |
 
-## Undated CT1 - 30 marks
+## Undated topic practice - 30 marks
 
 [Original scan](../10_Past_Questions/sources/Distributed%20Computing%20CT1.pdf)
 
@@ -62,7 +62,7 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | 2 | 10 | Chandy-Lamport definition, assumptions, and recording channel state |
 | 3 | 10 | Ricart-Agrawala message-complexity optimization in a synchronous system |
 
-## 2024 CT1 - 30 marks
+## 2024 topic practice A - 30 marks
 
 [Original scan](../10_Past_Questions/sources/DC_CT1_2024.pdf)
 
@@ -80,7 +80,7 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | 3(c) | 3 | Ring election best/worst cases and message complexity |
 | 3(d) | 2 | ZooKeeper leader-election failure handling |
 
-## 2024 CT2 - 30 marks
+## 2024 topic practice B - 30 marks
 
 [Original scan](../10_Past_Questions/sources/DC_CT2_2024.pdf)
 
@@ -93,7 +93,7 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | 2(d) | 2 | Probe-based vs WFG-based detection |
 | 3 | 10 | CMH probe trace, release race, correctness/no false positive |
 
-## 2024 semester - 100 marks
+## 2024 paper - 100 marks
 
 [Original scan](../10_Past_Questions/sources/Semester%20paper.pdf)
 
@@ -110,7 +110,7 @@ For this sitting, use the [CT2 practice list](REVISION_PLAN.md#past-paper-practi
 | CO6 | 8+7 | Serializable concurrency control and atomic commit |
 | CO6 option | 7+8 | Atomic-commit challenges and consensus agreement |
 
-## 2025 semester - 100 marks
+## 2025 paper - 100 marks
 
 [Original scan](../10_Past_Questions/sources/Distributed%20Computing%20sem%20paper.pdf)
 

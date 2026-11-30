@@ -1,5 +1,7 @@
 # Data Warehousing and Data Mining
 
+[Visual index](../Visual%20Index.md#data-mining)
+
 | Chapter | Notes |
 |---|---|
 | 1 | [Data Mining Foundations](01_Data_Mining_Foundations/Data_Mining_Foundations.md) |
@@ -10,9 +12,9 @@
 | 6 | [Clustering and Outlier Analysis](06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md) |
 | 7 | [Application-Oriented Mining](07_Application_Oriented_Mining/Application_Oriented_Mining.md) |
 
-**CT 2 covers Chapters 3, 5, and 6.** For one-day preparation, use the [10-hour CT 2 guide with YouTube lectures](00_Course_Guide/CT2_10_HOUR_GUIDE.md). Read Chapters 1–7 in order for the full course.
+Read Chapters 1–7 in order, then use the [revision guide](00_Course_Guide/REVISION_GUIDE.md) for mixed theory and numerical practice.
 
-[Important topics](00_Course_Guide/IMPORTANT_TOPICS.md) · [Past-question index](00_Course_Guide/PYQ_TOPIC_INDEX.md) · [Syllabus map](00_Course_Guide/SYLLABUS_MAP.md)
+[Past-question index](00_Course_Guide/PYQ_TOPIC_INDEX.md) · [Syllabus map](00_Course_Guide/SYLLABUS_MAP.md)
 
 Original lectures are in each chapter's `sources/` folder; used figures are in `assets/`. Each chapter ends with a short source note.
 

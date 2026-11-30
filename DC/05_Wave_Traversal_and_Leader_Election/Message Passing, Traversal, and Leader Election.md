@@ -2,6 +2,15 @@
 
 Flooding reaches the network, a wave confirms participation, and an election chooses a coordinator.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Wave**](#wave-and-traversal-algorithms) | A decision depends on participation across the network. | Distinguish reaching nodes from confirming completion. |
+| [**Election**](#leader-election-specification) | Choose one process and establish the required agreement. | State IDs, ring orientation, timing and failure assumptions. |
+| [**Ring methods**](#ring-election) | Forward and compare IDs under the chosen protocol. | Count messages and rounds separately. |
+| [**Beyond election**](#distributed-minimum-spanning-tree) | Select weighted connecting edges, not merely any spanning tree. | An MST is different from a maximal independent set. |
+
 ## Message-passing executions
 
 For $G=(V,E)$, let $n=|V|$ processes and $m=|E|$ links. A **configuration** contains each process’s local state and input buffer, plus messages in transit. Each process acts on its own state and buffer.
@@ -22,6 +31,11 @@ Synchrony gives known bounds on computation and delivery. In fair asynchronous e
 A rooted spanning tree contains all $n$ processes, has $n-1$ edges, and gives every non-root process one parent.
 
 ### Broadcast and convergecast
+
+![Broadcast spreads out; convergecast gathers back](assets/tree-wave.svg)
+
+*Read the diagram:* A node forwards work to children, then aggregates their replies before acknowledging its parent.
+
 
 In a **broadcast**, the root sends a value to its children and each non-root forwards it to its children. It uses $n-1$ messages and has causal depth equal to the tree height $h$.
 

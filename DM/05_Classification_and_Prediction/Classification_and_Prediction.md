@@ -2,6 +2,15 @@
 
 The preceding chapter discovered relationships without designating one target attribute. Classification instead learns from examples whose correct categories are already known. The learned relationship is then used to label previously unseen objects. A bank can learn from transactions labeled legitimate or fraudulent; a news service can learn to assign stories to sports, finance, or weather.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Trees and KNN**](#3-decision-trees-and-recursive-partitioning) | Choose tests recursively or vote among nearby labeled cases. | Weight child impurities by their sample counts. |
+| [**Bayes**](#8-bayesian-classification) | Combine priors and class-conditional likelihoods. | Check smoothing and the conditional-independence assumption. |
+| [**Evaluation**](#13-confusion-matrices-and-evaluation-measures) | Count TP, FP, TN and FN before calculating metrics. | Accuracy can hide minority-class failure. |
+| [**ROC**](#15-roc-curves-and-auc) | Sweep a score threshold to trade TPR against FPR. | Move tied scores together; ROC axes are FPR then TPR. |
+
 ## 1. The Classification Problem
 
 A **training record** contains predictor attributes and a known **class label**. A classifier learns a model $f$ that maps an attribute vector $x$ to a class:
@@ -96,6 +105,10 @@ With brute-force distance computation, one query needs $O(nd)$ arithmetic work. 
 
 ## 3. Decision Trees and Recursive Partitioning
 
+![Lecture figure: training rows and a learned classification tree](assets/decision-tree-lecture-p018.png)
+
+*Read the diagram:* Trace Refund, marital status and income from the root to a leaf. This is the source example; use the notes below for split calculations and boundary conventions. [Source slide: PDF page 18](sources/5_Classification.pdf#page=18).
+
 A **decision tree** predicts by applying tests from a root to a leaf. Internal nodes test attributes, edges represent test outcomes, and leaves supply class labels. Each root-to-leaf path can be expressed as a rule.
 
 For example, the following small model predicts house ownership from monthly income in thousands of rupees and age in years:
@@ -158,6 +171,14 @@ For an order-preserving ordinal threshold, Small/Large versus Medium is inapprop
 For $r$ distinct sorted numerical values, there are $r-1$ meaningful internal boundaries. Midpoints between consecutive distinct values provide convenient thresholds. Equal values must stay on the same side. The inequality pair must cover every value exactly once.
 
 Static discretization creates intervals before induction. Node-specific threshold selection adapts splits to the subset at the current node. The choice of test condition and the choice of best split are separate decisions.
+
+### Explain the tree's geometry before calculating gain
+
+An ordinary numerical split $x_j\le t$ cuts perpendicular to one feature axis. Several splits form rectangular regions: the path $x_1\le3$ followed by $x_2>5$ describes their intersection. A leaf gives the same class prediction throughout its region, so a deeper tree can approximate a curved boundary with many small regions.
+
+A strictly increasing transformation preserves each feature's order and therefore the set of attainable partitions for an ordinary threshold tree; the numerical thresholds change. Trees generally need no scaling for this reason, whereas KNN distances can change substantially. This argument assumes ordinary threshold splits and ignores finite-precision or implementation-specific binning effects.
+
+Deeper trees can fit training labels more closely but create tiny leaves with unstable estimates. Discuss depth, minimum leaf size and pruning alongside split impurity; choosing the largest training gain alone does not control generalization.
 
 ## 4. Impurity and Split Selection
 
@@ -570,6 +591,16 @@ $$
 
 On independent test targets $[10,20]$ and predictions $[12,17]$, absolute errors are 2,3: MAE = 2.5, MSE = 6.5, and RMSE = 2.549510. RMSE emphasizes large errors more strongly. Percentage errors require care when actual values are zero or near zero. Classification accuracy is not a regression metric.
 
+**Compare a regressor with a baseline.** For nonconstant evaluation targets,
+
+$$
+R^2=1-\frac{\sum_i(y_i-\hat y_i)^2}{\sum_i(y_i-\bar y)^2}.
+$$
+
+On targets $[0,1,2]$ and predictions $[0,0,0]$, SSE is 5 and the denominator is 2, so $R^2=-1.5$. A negative score means worse squared error than predicting the evaluation-set mean; $R^2$ is not bounded below by zero. Constant targets make the mathematical denominator zero and need explicit handling.
+
+For ordinary least squares with an intercept, adding features cannot worsen the optimized **training** SSE; that is not a guarantee about held-out $R^2$. Adjusted $R^2$ penalizes predictor count under its stated regression assumptions and does not replace validation.
+
 ## 12. Improving Models, Multiclass Learning, and Unlabeled Data
 
 Improve accuracy by fixing data quality, selecting meaningful features, tuning model settings using validation, regularizing or pruning, addressing imbalance appropriately, and considering ensembles. A technique can improve one dataset while harming another; compare under a fixed protocol.
@@ -581,6 +612,16 @@ Improve accuracy by fixing data quality, selecting meaningful features, tuning m
 **Bagging** draws bootstrap training samples, fits one model per sample, and combines predictions by majority vote or numerical averaging. Bootstrap samples contain replacement duplicates. For three class predictions Yes,No,Yes, the combined vote is Yes. Bagging can reduce variance, especially for unstable learners; heavily correlated model errors reduce the benefit.
 
 **Random forests** add random feature-subset selection at tree splits to the bootstrap/ensemble idea, encouraging diversity among trees. They combine many trees' predictions while reducing dependence on one unstable tree.
+
+**Why diversity matters.** If $B$ base predictions have equal variance $\sigma^2$ and equal pairwise correlation $\rho$, their simple average has variance
+
+$$
+\operatorname{Var}(\bar f)=\sigma^2\left(\rho+\frac{1-\rho}{B}\right).
+$$
+
+For $B=10,\rho=0.2$, the factor is 0.28; perfectly correlated predictions give no reduction. This is an illustrative equal-covariance calculation, not an exact model of every forest. Random feature selection can reduce correlation, but averaging does not guarantee that both bias and variance improve on every dataset.
+
+**Out-of-bag evaluation.** Drawing $n$ times with replacement from $n$ records leaves a particular record out with probability $(1-1/n)^n\to e^{-1}\approx36.8\%$. For each record, aggregate predictions **only from trees whose bootstrap sample omitted that record**. A row can train some trees and evaluate others; it need not be absent from the entire forest. OOB estimates do not turn repeated tuning into an untouched final test.
 
 **Boosting** trains learners sequentially so that later learners emphasize cases poorly handled by earlier ones. In binary AdaBoost with labels $y_i\in\{-1,+1\}$, normalized sample weights $D_i$, and classifier $h_t$:
 
@@ -596,6 +637,18 @@ $$
 Initialize $D_i=1/n$, train a weighted learner, compute its error, update and normalize the weights, and repeat for a fixed number of rounds or a stopping criterion. Predict the sign of $\sum_t\alpha_th_t(x)$. Require a better-than-chance learner under these binary formulas; error 0 or at least 0.5 needs explicit stopping or handling.
 
 With four equal-weight records and one mistake, $\epsilon=0.25$ and $\alpha=\frac12\ln3$. After reweighting, the mistaken record has normalized weight 0.5 and each correct record has weight $1/6$. The next learner therefore pays more attention to that error. Boosting can fit mislabeled outliers aggressively; it does not guarantee better accuracy.
+
+### Gradient boosting fits a correction to the current prediction
+
+For mean half-squared error, the negative loss derivative with respect to the current prediction is the residual $r_i=y_i-F(x_i)$. Fit a weak regressor $h_m$ to those residuals, then update
+
+$$
+F_m(x)=F_{m-1}(x)+\eta h_m(x),\qquad 0<\eta\le1.
+$$
+
+**One checked round.** For $x=(1,2,3)$ and targets $(1,3,5)$, start with the mean prediction $F_0=3$. Residuals are $(-2,0,2)$. A stump split at $x=1.5$ predicts the mean residual in each leaf: $h=(-2,1,1)$. With $\eta=0.5$, the new predictions are $(2,3.5,3.5)$; SSE falls from 8 to 3.5.
+
+For other differentiable losses, fit the corresponding negative gradients rather than assuming the residual is always $y-F(x)$. Shrinkage controls each correction's size; more rounds can still overfit, so select the learning rate and number of learners using validation.
 
 ### Multiclass Classification
 

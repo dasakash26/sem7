@@ -2,6 +2,15 @@
 
 Chapters 2 and 3 explain how to prepare transactions and organize their history. Association rule mining now identifies item combinations that occur frequently and evaluates whether the occurrence of one itemset is meaningfully associated with the occurrence of another.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Rule measures**](#2-support-confidence-and-strong-rules) | Support counts baskets; confidence conditions on the antecedent. | Use the union itemset in the rule-support numerator. |
+| [**Apriori**](#5-apriori-algorithm) | Generate candidates and prune infrequent subsets. | Join/prune before the next support-counting pass. |
+| [**FP-growth**](#7-fp-growth-algorithm) | Compress ordered transactions and mine conditional patterns. | Use one consistent frequency order and retain path counts. |
+| [**Interpretation**](#15-lift-and-interest-factor) | Lift compares confidence with the consequent baseline. | High confidence alone can reflect a common consequent. |
+
 ## 1. Market-basket model
 
 Let
@@ -116,6 +125,23 @@ This gives two equivalent pruning rules:
 If $\{A,B\}$ is infrequent, there is no reason to count $\{A,B,C\}$, $\{A,B,D\}$, or any larger itemset containing it. Apriori uses this fact to avoid much of the $2^n$ search space.
 
 ## 5. Apriori algorithm
+
+```text
+Frequent itemsets L_k
+        |
+        v
+Join --> candidate (k+1)-itemsets
+        |
+        v
+Prune if ANY k-subset is infrequent
+        |
+        v
+Count support --> retain L_(k+1) --> repeat at the next level
+                                     stop when empty
+```
+
+*Read the diagram:* An infrequent subset rules out every superset; count only candidates that survive the subset test.
+
 
 Let $C_k$ be the candidate $k$-itemsets and $L_k$ be the frequent $k$-itemsets.
 
@@ -235,6 +261,11 @@ This reduces candidate lookup, but it does not solve Apriori's two main problems
 - the database is scanned again for each itemset size.
 
 ## 7. FP-growth algorithm
+
+![Lecture figure: counted FP-tree, header links and conditional pattern bases](assets/fp-tree-lecture-p033.png)
+
+*Read the diagram:* Read node counts along prefixes and follow dashed header links for each suffix item. Prefix-path multiplicities are carried into its conditional base. [Source slide: PDF page 33](sources/4_Association_Rules.pdf#page=33).
+
 
 FP-growth avoids explicit candidate generation. It compresses transactions with common prefixes into a **frequent-pattern tree (FP-tree)**.
 
@@ -680,4 +711,4 @@ This denotes **200 strong rules**: $14(2)+12(6)+5(14)+1(30)=200$. It is an exhau
 
 ## 19. Sources
 
-Primary source: `sources/4_Association_Rules.pdf`. Vertical, multilevel, multidimensional, and constrained mining also use the shared textbook, Chapter 5. Worked questions use the 2025 and 2026 semester papers. The lecture's maximal-pattern list omits singleton b; the corrected FP-growth example includes it.
+Primary source: `sources/4_Association_Rules.pdf`. Vertical, multilevel, multidimensional, and constrained mining also use the shared textbook, Chapter 5. Worked questions use the 2025 and 2026 papers. The lecture's maximal-pattern list omits singleton b; the corrected FP-growth example includes it.

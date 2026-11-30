@@ -1,0 +1,11 @@
+digraph G {
+graph [rankdir=TB, bgcolor="#ffffff", pad="0.26", nodesep="0.36", ranksep="0.55", splines=polyline, fontname="Arial", fontsize=17, labelloc=t, label="CRF: score a label path given the observed input"];
+node [shape=box, style="rounded,filled", fillcolor="#edf4ff", color="#7394c7", penwidth=1.25, fontname="Arial", fontsize=15, fontcolor="#172b4d", margin="0.18,0.12"];
+edge [color="#60738e", penwidth=1.4, arrowsize=0.8, fontname="Arial", fontsize=12, fontcolor="#334761"];
+
+X [label="Observed input sequence x",fillcolor="#e2f5ed",color="#64a58e"];
+{rank=same; Y1 [label="Label y1"]; Y2 [label="Label y2"]; Y3 [label="Label y3"];}
+Y1 -> Y2 [dir=none,label="transition factor"]; Y2 -> Y3 [dir=none,label="transition factor"];
+X -> Y1 [style=dashed,arrowhead=none]; X -> Y2 [style=dashed,arrowhead=none]; X -> Y3 [style=dashed,arrowhead=none];
+
+}

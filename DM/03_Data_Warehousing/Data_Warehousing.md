@@ -2,6 +2,15 @@
 
 A business records individual events to operate: a purchase, a payment, a shipment, or a change in stock. Management needs a different view: how sales changed over five years, which regions are growing, and which products contribute most to revenue. A data warehouse prepares integrated historical data for these questions.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Purpose**](#1-data-warehouse-concepts) | Integrated historical data support analytical decisions. | Warehouses and transaction systems optimize different workloads. |
+| [**Architecture**](#3-three-tier-warehouse-architecture) | Sources → preparation/storage → OLAP → user tools. | Operational sources feed the bottom tier. |
+| [**Schemas**](#5-multidimensional-data-models) | Facts record measurements at a declared grain. | Choose grain before dimensions, keys and measures. |
+| [**OLAP**](#7-olap-operations) | Navigate aggregation levels and selected cube regions. | Roll-up changes detail; slice fixes a dimension value. |
+
 ## 1. Data Warehouse Concepts
 
 A **data warehouse** is a subject-oriented, integrated, time-variant, nonvolatile collection of data used to support management decisions. **Data warehousing** is the process of constructing, maintaining, and using this collection.
@@ -141,6 +150,11 @@ An incremental development approach starts with a high-level corporate data mode
 
 ## 5. Multidimensional Data Models
 
+![Star schema: one fact grain, several dimensions](assets/star-schema-grain.svg)
+
+*Read the diagram:* Declare the fact-table grain first, for example one product line of one sale. Dimension keys attach the descriptive context.
+
+
 A **dimension** is a perspective along which facts are analyzed, such as product, location, or time. A **measure** is a value to be analyzed, such as sales amount or units sold. A **fact table** stores measures and the keys linking each fact to dimension members.
 
 For a daily sales warehouse, define the grain before defining tables:
@@ -164,6 +178,11 @@ Branch(branch_key, branch_name, city, state, country)
 The word “cube” does not restrict the data to three dimensions. A data cube can have any number of analytical dimensions. Each cell contains measures for a combination of dimension values.
 
 ### Concept Hierarchies and Granularity
+
+![Lecture figure showing office, city, country, region and all levels](assets/location-hierarchy-lecture-p038.png)
+
+*Read the diagram:* Move upward to aggregate detail and downward to inspect finer levels. Each branch describes a hierarchy, not a sequence of processing steps. [Source slide: PDF page 38](sources/3_Data_Warehouse.pdf#page=38).
+
 
 A **concept hierarchy** connects detailed dimension values to more general values:
 

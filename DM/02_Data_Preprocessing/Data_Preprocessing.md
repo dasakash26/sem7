@@ -2,6 +2,15 @@
 
 Chapter 1 defined the intended knowledge. Data preprocessing now converts unreliable, incompatible, or unnecessarily large raw observations into a representation suitable for discovering it. The same cleaned retail records can later support warehouse summaries, basket rules, customer models, or customer clusters; the preparation choices depend on which task is intended.
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Cleaning**](#5-data-cleaning) | Repair or account for missing, noisy and inconsistent values. | Deletion and imputation change the observed distribution. |
+| [**Transformation**](#7-data-transformation) | Change scale or representation to suit the task. | Fit data-dependent rules on training data. |
+| [**Reduction**](#8-data-reduction) | Use fewer dimensions or records while preserving useful information. | High variance need not mean predictive relevance. |
+| [**Discretization**](#9-discretization) | Replace a numeric range with declared intervals. | State bin boundaries, endpoint rules and treatment of a remainder. |
+
 ## 1. Begin with the data model
 
 A **data object** is an entity such as a customer, product, patient, or student. In a table, one row normally represents one object and each column represents an **attribute**.
@@ -176,6 +185,10 @@ LOESS fits low-degree local polynomials to neighboring observations with distanc
 
 ## 5. Data cleaning
 
+![Lecture figure: cleaning, integration, reduction and transformation](assets/preprocessing-lecture-p012.png)
+
+*Read the diagram:* Each row illustrates a different operation. Choose the operation from the data problem; fitting and evaluation still require separate partitions. [Source slide: PDF page 12](sources/2_DM_preprocessing.pdf#page=12).
+
 Cleaning handles missing values, noise, outliers, inconsistencies, and duplicates. The appropriate treatment depends on the underlying cause; no universally optimal replacement method exists.
 
 ### Missing values
@@ -188,10 +201,30 @@ Values may be missing because of equipment failure, misunderstanding, omission d
 | Fill manually | Dataset is tiny and the value is important | Slow and not scalable |
 | Use a global constant | Missingness is itself informative | Creates an artificial category |
 | Use mean or median | Numeric attribute needs a simple estimate | Reduces natural variation |
-| Use class-specific mean | Classes have different distributions | Requires trustworthy class labels |
+| Use class-specific mean | Classes have different distributions in a labeled analysis | The true class is unavailable for an unlabeled prediction; never use held-out target labels to fill inputs |
 | Predict the value | Other attributes contain strong information | The prediction may add model bias |
 
 For strongly skewed data or data containing extreme values, the median is generally preferable to the mean.
+
+### Deletion and imputation change the evidence
+
+Missing completely at random means that the chance of absence does not depend on observed or unobserved values. Dropping complete rows can be defensible under appropriate sampling assumptions, but it still reduces sample size. A small missing fraction, such as 5%, does not establish those assumptions. If a sensor fails mainly at high temperatures, deleting its missing records can remove precisely the cases of interest.
+
+Mean imputation also changes variation. Observed values $[1,3]$ have mean 2 and population variance 1. Filling one missing value with 2 produces $[1,3,2]$, still with mean 2 but population variance $2/3$. Repeated replacements create a concentration at the mean and can distort correlations. A missingness indicator can preserve the fact that the measurement was absent.
+
+Fit replacement statistics on the training partition. Decide how to handle a future incomplete record; deleting incomplete training rows does not make missing values impossible at prediction time.
+
+### KNN and chained-equation imputation
+
+KNN imputation finds similar training rows using the features observed in both rows. One missing-aware Euclidean convention, with $p$ total features and $m$ shared observed features, is
+
+$$
+d(x,z)=\sqrt{\frac{p}{m}\sum_{j\text{ observed in both}}(x_j-z_j)^2}.
+$$
+
+For $Q=(1,?,3)$, $A=(2,10,5)$ and $B=(3,20,3)$, there are two shared features out of three. Hence $d(Q,A)=\sqrt{7.5}$ and $d(Q,B)=\sqrt6$. With $K=1$, use B's second value, 20; with $K=2$ and uniform weighting, use 15. Declare feature scaling, weighting and a fallback when no shared feature is observed.
+
+Chained equations first initialize missing entries, then cycle through incomplete columns: predict one from the other columns using rows where its value is observed, update its missing entries, and repeat. A deterministic iterative fill gives one completed dataset. Multiple imputation additionally generates multiple plausible completions so uncertainty can be assessed; the two ideas should not be conflated.
 
 ### Noise and smoothing
 
@@ -250,7 +283,7 @@ Outliers should not be removed automatically. In anomaly and fraud detection, an
 
 ## 6. Data integration
 
-Integration combines several sources into one consistent dataset. 
+Integration combines several sources into one consistent dataset.
 
 ### Are these fields describing the same concept?
 
@@ -336,6 +369,24 @@ The result means that $70$ lies two standard deviations above the mean.
 
 **Use when:** the range is unknown or attributes need to be compared relative to their distributions.
 
+### Worked scaling with an unseen value
+
+Fit on training values $[10,20,30]$ and transform a held-out value $50$. The training mean is $20$ and the population standard deviation is
+
+$$
+\sigma=\sqrt{\frac{(10-20)^2+(20-20)^2+(30-20)^2}{3}}
+=\sqrt{200/3}\approx8.165.
+$$
+
+| Rule fitted on training data | Transformed training values | Transformed held-out value |
+|---|---|---:|
+| Min-max to $[0,1]$ | $[0,0.5,1]$ | $(50-10)/(30-10)=2$ |
+| Standardization | $[-1.225,0,1.225]$ | $(50-20)/\sqrt{200/3}\approx3.674$ |
+
+The held-out value need not lie in $[0,1]$ after min-max scaling. Standardization sets training mean and variance; it does not force a Gaussian shape or bound future values. State whether a numerical uses population or sample standard deviation. A constant feature needs a declared zero-denominator policy.
+
+For Euclidean distance, a feature measured in thousands can dominate another measured in units. Scaling changes that geometry and can change KNN neighbors or K-means assignments. Robust scaling uses the training median and IQR to reduce the influence of extremes on the fitted scale; it does not delete outliers.
+
 ### Decimal scaling
 
 $$
@@ -406,6 +457,15 @@ Reduce irrelevant/redundant features, construct useful lower-dimensional represe
 6. Apply the fitted centering, scaling, and directions unchanged to new data.
 
 For $(1,1),(2,2),(3,3)$, the mean is $(2,2)$ and the sample covariance matrix is $[[1,1],[1,1]]$. Its eigenvalues are 2 and 0. Keeping direction $(1,1)/\sqrt2$ gives scores $-\sqrt2,0,\sqrt2$ and retains all sample variance in one dimension. Generally, discarded components lose information. High variance need not mean high predictive relevance, and PCA changes feature interpretation.
+
+**Why an eigenvector?** For centered data with covariance $S$, the variance of the projection $z=u^Tx$ is $u^TSu$. Require $u^Tu=1$ so increasing vector length cannot increase the objective artificially. A Lagrange multiplier gives
+
+$$
+\nabla_u\bigl(u^TSu-\lambda(u^Tu-1)\bigr)=0
+\quad\Longrightarrow\quad Su=\lambda u.
+$$
+
+The leading eigenvector maximizes projected variance; its eigenvalue is that variance. For $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$, eigenvalues are 3 and 1. Keeping $u=(1,1)/\sqrt2$ retains $3/(3+1)=75\%$ of total variance. Centered point $x=(2,0)$ projects to $z=\sqrt2$ and reconstructs as $uz=(1,1)$, giving squared reconstruction error 2. Changing $u$ to $-u$ flips scores but leaves the retained subspace unchanged.
 
 A simple Haar-style transform replaces pairs by their averages and half-differences. For $[2,4,6,8]$, pair averages are 3,7 and details are -1,-1; transforming the averages gives overall average 5 and detail -2. The four coefficients $[5,-2,-1,-1]$ reconstruct the original values exactly under this convention. Dropping small details gives compression with approximation error. Orthonormal wavelet conventions use different scaling; state the convention used.
 
@@ -557,7 +617,7 @@ The best first split is 14. Recursive discretization repeats the search inside m
 
 For categorical hierarchies, domain/schema knowledge can specify street-city-state-country. Ordering attributes by their numbers of distinct values can suggest this hierarchy, but counts alone do not prove valid containment: cities can share names and postal regions need not nest cleanly in administrative regions.
 
-## 11. Worked Semester Questions
+## 11. Worked Questions
 
 ### 2026 Q2(b): Bin-Mean Smoothing
 

@@ -2,7 +2,35 @@
 
 A **deadlock** occurs when a group of processes remains blocked because each needs an action that the group cannot produce. If $P_1$ holds a lock needed by $P_2$ and $P_2$ holds a lock needed by $P_1$, neither can proceed and release its lock. The detector must infer such dependencies across sites while grants, releases, and detection messages are in flight. A correct detector needs **safety** (a reported deadlock is real) and **progress** (a persistent deadlock is eventually reported under the delivery assumptions).
 
+## At a glance
+
+| Focus | Core idea | Check before solving |
+|---|---|---|
+| [**Wait model**](#wait-for-graphs-and-request-models) | AND needs every required grant; OR needs an alternative. | A cycle alone is insufficient for OR deadlock. |
+| [**AND probes**](#chandymisrahaas-for-the-and-model) | Chase current dependencies with tagged probes. | Validate that the wait still exists on receipt. |
+| [**OR detection**](#chandymisrahaas-for-the-or-model) | Account for all alternatives through queries and replies. | Look for closed blocked dependency, not just a returned cycle. |
+| [**Consistency**](#phantom-deadlocks-and-resolution) | Stale observations can manufacture a false global dependency. | Separate detection from victim selection and resolution. |
+
+## Resource assumptions and deadlock handling
+
+In the resource model used here, resources are reusable, exclusively held, and normally have one instance each. A process is **active** when it can execute and **blocked** when it must wait for a grant. Processes communicate by messages rather than shared memory; a site's local view does not instantly reveal remote waits or releases. Individual detection algorithms need their own delivery and failure assumptions, even if the surrounding system can suffer loss or crashes.
+
+Three approaches address different stages of the problem:
+
+| Approach | How it works | Main limitation |
+|---|---|---|
+| Prevention | Break a necessary condition, for example by acquiring resources in one global order or requesting all needed resources together. | Can restrict concurrency or leave resources unused. |
+| Avoidance | Grant a request only if some completion order remains possible, using maximum future resource claims. | Needs claims and sufficiently current allocation information. |
+| Detection and recovery | Allow waits, detect a closed dependency, then roll back a victim. | Detection messages and lost work during rollback. |
+
+Detection itself requires both maintaining dependency information and searching it. Resolving a detected deadlock is a separate operation.
+
 ## Wait-for graphs and request models
+
+![An OR-wait cycle can have an escape](assets/or-cycle-escape.svg)
+
+*Read the diagram:* Arrows point from a waiter to a process it depends on. The P1↔P2 cycle is not an OR deadlock while P3 can satisfy P1.
+
 
 A **wait-for graph** (WFG) has one vertex per process. An edge $P_i\to P_j$ means that $P_i$ is waiting for a resource or action controlled by $P_j$. The request model determines when those outgoing edges keep a process blocked.
 
@@ -11,9 +39,25 @@ A **wait-for graph** (WFG) has one vertex per process. An edge $P_i\to P_j$ mean
 | Single resource | Its one outstanding request is satisfied. | A directed cycle. |
 | AND | Every required request is satisfied. | A directed cycle under the standard exclusive-resource model. |
 | OR | Any one of its alternative requests is satisfied. | A closed strongly connected set of blocked processes, called a knot. |
+| AND–OR | A Boolean combination such as $R_a\land(R_b\lor R_c)$ becomes true. | Evaluate the actual expression while reducing satisfiable waits. |
 | P-out-of-Q | At least $P$ of its $Q$ outstanding requests are satisfied. | Nodes that remain blocked after recursively reducing all satisfiable waits. |
+| Unrestricted | An application-specific unblocking condition becomes true. | Use the condition itself; no single cycle test covers every case. |
 
 In the OR model, a cycle can have an escape. If $P_1$ waits for either $P_2$ or active $P_3$, and $P_2$ waits for $P_1$, then $P_3$ can release $P_1$. With the alternative edge removed, $\{P_1,P_2\}$ is a knot. Processes outside a knot can also remain blocked if all their alternatives ultimately depend on deadlocked processes.
+
+A P-out-of-Q request is AND when $P=Q$ and OR when $P=1$. A single threshold over the original resources does not express every AND–OR formula: requiring $R_a$ and either $R_b$ or $R_c$ differs from simply requiring any two of the three. General reductions must preserve such groupings. The unrestricted model assumes a stable deadlock predicate: without an external intervention, the deadlock cannot disappear just because the computation continues.
+
+### Reading a distributed wait-for graph #class
+
+![Wait dependencies within and between four sites](assets/wait-for-graph-lecture.png)
+
+*Arrows point from the waiting process to the process it needs; site boundaries show which dependencies require network coordination.*
+
+**Question.** In the graph above, treat $P_{33}$ as active. Determine whether the cycle $P_{11}\to P_{21}\to P_{24}\to P_{54}\to P_{11}$ traps $P_{11}$ under AND waits and under OR waits.
+
+**Solution.** Under AND waits, every edge on the cycle is required, so the extra dependency $P_{11}\to P_{32}$ cannot free the cycle. Under OR waits, active $P_{33}$ can satisfy $P_{32}$, which can then satisfy $P_{11}$. That releases $P_{54}$, then $P_{24}$, then $P_{21}$. The edge $P_{44}\to P_{24}$ is a further dependent, not an escape route from the cycle.
+
+**Result.** The cycle is deadlocked under AND waits. Under OR waits it has an escape through $P_{32}\to P_{33}$ and is not a knot.
 
 ### Why a resource-allocation cycle can be harmless
 
@@ -49,6 +93,23 @@ Each blocked process has at most one outgoing WFG edge. It carries a unique nond
 
 For a persistent cycle $A\to B\to C\to A$, suppose $C$ owns its maximum label, 9. First $B$ copies 9 from $C$, then $A$ copies it from $B$. Now $C$ sees 9 at $A$ and detects the cycle after two transmissions. Only the owner of the maximum can detect this persistent cycle. A priority variant chooses the lowest-priority victim. If waits can be removed independently by timeouts, crashes, or resolution, validate an apparent cycle before aborting. [Mitchell and Merritt's original paper](https://groups.csail.mit.edu/tds/papers/Merritt/podc84.pdf)
 
+### Worked public/private-label trace #class
+
+**Question.** Initially $P_1,P_3,P_5$ have public and private labels $(1,1),(3,3),(5,5)$ respectively. A label is an ordered pair `(counter, origin ID)`, compared lexicographically to break ties. The waits are created in order $P_1\to P_3$, $P_5\to P_1$, and $P_3\to P_5$. Apply Block and Transmit and identify the detector.
+
+**Solution.** Block chooses a counter greater than the process's old counter and the holder's public counter. Transmit copies the entire public pair; it leaves the private pair unchanged.
+
+| Event | Process | Public label afterward | Private label afterward |
+|---|---|---|---|
+| Block on $P_3$ | $P_1$ | $(4,1)$ | $(4,1)$ |
+| Block on $P_1$ | $P_5$ | $(6,5)$ | $(6,5)$ |
+| Block on $P_5$ | $P_3$ | $(7,3)$ | $(7,3)$ |
+| Read $P_3$'s public label | $P_1$ | $(7,3)$ | $(4,1)$ |
+| Read $P_1$'s public label | $P_5$ | $(7,3)$ | $(6,5)$ |
+| Read $P_5$'s public label | $P_3$ | $(7,3)$ | $(7,3)$ |
+
+**Result.** $P_3$ detects the cycle because its own private label returns. Equal public labels at the other nodes are not sufficient: neither equals that node's private label. The wait cycle is $P_1\to P_3\to P_5\to P_1$; label information travels in the reverse direction.
+
 ## Chandy–Misra–Haas for the AND model
 
 The detector chases wait edges using `PROBE(initiator, sender, receiver)`. In a process-level trace, a blocked initiator sends a probe on each outgoing edge. A blocked receiver forwards the probe on its outgoing wait edges once per detection instance. An active receiver discards it. If every dependency on the probe path is valid under the algorithm’s checks, a probe returning to its still-blocked initiator reports a cycle.
@@ -69,9 +130,28 @@ In the site-controller algorithm, a probe is accepted if its receiver is still b
 
 Each reached edge carries at most one probe in the process-level model, so one run takes $O(e)$ messages for $e$ reached wait edges. Detection delay is proportional to the probe path length in message hops. The three-process example uses three probes and three hops when each process is on a separate site. A probe carries three identifiers, whereas path pushing may send entire wait paths or graph fragments. This reduces message payload and avoids collecting the whole WFG at a site. It does not imply fewer messages for every workload. [Chandy, Misra, and Haas, resource model](https://www.cs.utexas.edu/~misra/scannedPdf.dir/DistrDeadlockDetection.pdf)
 
+### Branched probe trace #class
+
+**Question.** All seven processes are blocked with AND waits. The dependencies are $P_1\to P_2$, $P_2\to P_3$, $P_2\to P_4$, $P_4\to P_5$, $P_5\to P_6$, $P_6\to P_7$, and $P_7\to P_1$. Processes $P_1,P_2$ are at site 1, $P_3,P_4,P_5$ at site 2, and $P_6,P_7$ at site 3. Start detection at $P_1$ and trace the probes.
+
+**Solution.** A process-level trace labels every traversed edge:
+
+```text
+1 -> 2: (1,1,2)
+2 -> 3: (1,2,3)    2 -> 4: (1,2,4)
+4 -> 5: (1,4,5)
+5 -> 6: (1,5,6)
+6 -> 7: (1,6,7)
+7 -> 1: (1,7,1)
+```
+
+The branch to $P_3$ does not return to the initiator. The other branch closes a required-wait cycle. With site controllers, traverse within-site paths locally: only `(1,2,3)`, `(1,2,4)`, `(1,5,6)`, and `(1,7,1)` need network messages.
+
+**Result.** $P_1$ detects the cycle $P_1\to P_2\to P_4\to P_5\to P_6\to P_7\to P_1$. There are seven process-level probe steps but four intersite probe messages. Message counts must specify which representation is being counted.
+
 ### Worked trace across two site controllers
 
-In the [2025 semester paper, p. 3](../10_Past_Questions/sources/Distributed%20Computing%20sem%20paper.pdf#page=3), name the left site's top, bottom-right, and bottom-left processes $P_1,P_2,P_3$. Name the right site's left and right processes $P_4,P_5$. The arrows are:
+In the [2025 paper, p. 3](../10_Past_Questions/sources/Distributed%20Computing%20sem%20paper.pdf#page=3), name the left site's top, bottom-right, and bottom-left processes $P_1,P_2,P_3$. Name the right site's left and right processes $P_4,P_5$. The arrows are:
 
 | Edge location | Waits |
 |---|---|
@@ -149,5 +229,7 @@ The cycle never existed simultaneously. Consistent snapshots, dependency epochs,
 A Banker-style avoidance scheme requires future maximum claims and a timely view of distributed allocations before granting requests. Acquiring that information adds coordination cost and applications may not know their claims in advance. Ordered acquisition is a prevention strategy. Detection and rollback are useful where neither arrangement is practical.
 
 ## Course material
+
+Supplied lecture deck: [Distributed deadlock](sources/01_Distributed_Deadlock.pptx).
 
 The algorithms follow the [syllabus, p. 41](../01_Fundamental_Concepts/sources/01_Introduction-DC.pdf#page=41). See the [past-question index](../00_Course_Guide/PYQ_TOPIC_INDEX.md) for practice.

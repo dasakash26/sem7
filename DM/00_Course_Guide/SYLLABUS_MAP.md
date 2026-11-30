@@ -11,7 +11,7 @@ Read Chapters 1–7 in order. University module numbers follow a different seque
 | 5. Clustering and Outliers       | [Chapter 6](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#1-clusters-and-types-of-clustering)                                                                 | Data types and distances; k-means, PAM, CLARA/CLARANS; hierarchies, BIRCH, Chameleon; DBSCAN, OPTICS, DENCLUE; STING, CLIQUE; outlier types, challenges, statistical, proximity, and high-dimensional methods      |
 | 6. Applications                  | [Chapter 7](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#1-a-common-framework-for-specialized-data)                                                                  | Overview of text, biological, and time-series mining; sequential patterns for the past-paper short note                                                                                                            |
 
-**CT 2 covers Chapters 3, 5, and 6.** Latest exam guidance: warehouse slide theory; all classification algorithms and numericals/metrics; k-means modifications/numericals plus short clustering theory. **PAM is excluded from CT 2** but remains in the full-course syllabus. Follow the [updated 10-hour guide](CT2_10_HOUR_GUIDE.md).
+Cover every module, including association mining, PAM and other clustering methods, outlier analysis, and applications. Use the [revision guide](REVISION_GUIDE.md) to organize recall and numerical practice across the course.
 
 ## Lecture Sources
 
