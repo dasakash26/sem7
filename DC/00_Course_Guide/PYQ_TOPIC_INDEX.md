@@ -123,3 +123,16 @@ Use the [revision plan](REVISION_PLAN.md) to cover all chapters. The longer pape
 | CO4 | 10 | Knot and probe-based deadlock pseudocode, or CMH trace and cycle proof |
 | CO5 | 15 | GFS design, scale/faults, metadata, replication, chunk size, write path |
 | CO6 | 15 | Global/local transaction plan and 2PC failures/limits |
+
+## 2026 additional papers from the supplied notes
+
+The supplied folder contains full scans for the re-test and CT2, and question crops for CT1. The worked calculations are integrated into the chapters below.
+
+| Paper | Questions | Where to study |
+|---|---|---|
+| CT1 2026 ([Q1](../10_Past_Questions/sources/2026-ct1-q1.png), [Q2](../10_Past_Questions/sources/2026-ct1-q2.png)) | Q1 Cristian/Berkeley; Q2 Lamport/concurrency | [Clocks and event ordering](../02_Clocks_and_Event_Ordering/Clocks%20and%20Event%20Ordering.md) |
+| CT1 2026 ([Q3](../05_Wave_Traversal_and_Leader_Election/assets/2026-ct1-q3.png), [Q4](../05_Wave_Traversal_and_Leader_Election/assets/2026-ct1-q4.png)) | Q3 sensor convergecast; Q4 eight-ID LCR trace | [Message passing and election](../05_Wave_Traversal_and_Leader_Election/Message%20Passing,%20Traversal,%20and%20Leader%20Election.md) |
+| [CT1 re-test 2026](../10_Past_Questions/sources/DC_CT1_Retest_2026.png) | Q1 concurrency, scalar/physical clocks and ten-event scalar/vector trace | [Clocks and event ordering](../02_Clocks_and_Event_Ordering/Clocks%20and%20Event%20Ordering.md) |
+| CT1 re-test 2026 | Q2 election liveness, ring terminology, best/worst counts and ZooKeeper failure handling | [Message passing and election](../05_Wave_Traversal_and_Leader_Election/Message%20Passing,%20Traversal,%20and%20Leader%20Election.md) |
+| [CT2 2026](../10_Past_Questions/sources/DC_CT2_2026.png) | Q1 message selection and consistent snapshot | [Global state and snapshots](../03_Global_State_and_Snapshots/Global%20State%20and%20Snapshots.md) |
+| CT2 2026 | Q2 equal request timestamps/delayed release; Q3 algorithm selection for 100 sites | [Distributed mutual exclusion](../06_Distributed_Mutual_Exclusion/Distributed%20Mutual%20Exclusion.md) |

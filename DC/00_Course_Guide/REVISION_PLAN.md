@@ -1,6 +1,6 @@
 # Revision Plan
 
-Read all nine chapters, then practise traces, proofs and comparisons without notes. Use the [past-question index](PYQ_TOPIC_INDEX.md) to vary the problems across the course.
+Use the [syllabus map](SYLLABUS_MAP.md) to check every named topic and the [CT question-style guide](CT_QUESTION_STYLE.md) for multipart practice, answer structure and counterexamples. Read all nine chapters, then practise traces, proofs and comparisons without notes. Use the [past-question index](PYQ_TOPIC_INDEX.md) to vary the problems across the course.
 
 | Session | Read | Complete without notes |
 |---|---|---|

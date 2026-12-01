@@ -4,7 +4,7 @@ A **deadlock** occurs when a group of processes remains blocked because each nee
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Wait model**](#wait-for-graphs-and-request-models) | AND needs every required grant; OR needs an alternative. | A cycle alone is insufficient for OR deadlock. |
 | [**AND probes**](#chandymisrahaas-for-the-and-model) | Chase current dependencies with tagged probes. | Validate that the wait still exists on receipt. |
@@ -29,7 +29,7 @@ Detection itself requires both maintaining dependency information and searching 
 
 ![An OR-wait cycle can have an escape](assets/or-cycle-escape.svg)
 
-*Read the diagram:* Arrows point from a waiter to a process it depends on. The P1↔P2 cycle is not an OR deadlock while P3 can satisfy P1.
+*Arrows point from a waiter to a process it depends on. The P1↔P2 cycle is not an OR deadlock while P3 can satisfy P1.
 
 
 A **wait-for graph** (WFG) has one vertex per process. An edge $P_i\to P_j$ means that $P_i$ is waiting for a resource or action controlled by $P_j$. The request model determines when those outgoing edges keep a process blocked.
@@ -159,7 +159,11 @@ In the [2025 paper, p. 3](../10_Past_Questions/sources/Distributed%20Computing%2
 | Within the right site | $P_4\to P_5$ |
 | Between sites | $P_1\to P_4$ and $P_4\to P_2$ |
 
-Start detection at $P_2$. Its controller follows $P_2\to P_1$ locally and sends $\operatorname{probe}(2,1,4)$ to the right site. There $P_4$ has a valid intersite wait on $P_2$, so its controller sends $\operatorname{probe}(2,4,2)$ back. The first field stays 2 even though the probe's sending process changes. The return detects the AND cycle $P_2\to P_1\to P_4\to P_2$. The side waits on $P_3$ and $P_5$ do not require network probes and cannot break a cycle of required waits.
+**Question.** Treat the listed waits as valid AND dependencies, keep the blocked processes blocked during detection, and initiate at $P_2$. Trace the intersite probes and identify the detected cycle.
+
+**Solution.** Its controller follows $P_2\to P_1$ locally and sends $\operatorname{probe}(2,1,4)$ to the right site. There $P_4$ has a valid intersite wait on $P_2$, so its controller sends $\operatorname{probe}(2,4,2)$ back. The first field stays 2 even though the probe's sending process changes. The returning probe establishes the required-wait cycle.
+
+**Result.** $P_2$ detects **$P_2\to P_1\to P_4\to P_2$** after two intersite probes. The side waits on $P_3$ and $P_5$ do not require network probes and cannot break an AND cycle.
 
 ## Chandy–Misra–Haas for the OR model
 
@@ -173,7 +177,15 @@ A returning probe only proves that one dependency path closed. An OR detector mu
 | An engaged process receives all its replies and has remained blocked. | Send the delayed reply to its engager. The initiator declares when its own count reaches zero. |
 | A process becomes active. | Invalidate its blocked status for existing runs. Active processes discard detection messages. |
 
-For $A$ waiting on $B$ or $C$, and both $B$ and $C$ waiting on $A$, queries from $B$ and $C$ back to the already engaged $A$ get immediate replies. Both branches then reply to $A$. All alternatives stayed inside the blocked set. If $C$ can run, its branch gives no valid completion and $A$ cannot declare. One run sends $O(e)$ queries and replies over the reached wait edges. [Chandy, Misra, and Haas, communication model](https://www.cs.mcgill.ca/~carl/distdeadcmh.pdf)
+One run sends $O(e)$ queries and replies over the reached wait edges. [Chandy, Misra, and Haas, communication model](https://www.cs.mcgill.ca/~carl/distdeadcmh.pdf)
+
+### Accounting for every OR alternative
+
+**Question.** A is blocked waiting for B or C; B and C are each blocked waiting for A. Start an OR-model detection at A. Explain query/reply completion, then change C to active and reconsider the conclusion. Assume no wait changes during the first run.
+
+**Solution.** A queries B and C and counts two outstanding replies. Each records A as engager and queries A. A is already engaged in this run and continuously blocked, so it replies immediately to both cross queries. B and C then have no unanswered query and each sends its delayed reply to A. A's counter decreases from 2 to 1 to 0.
+
+**Result.** With all three blocked, both alternatives close within the blocked set and A detects deadlock; the run uses **4 queries and 4 replies**. With C active, C discards the detection query, leaving a branch incomplete. A cannot certify deadlock and C may provide the application reply that releases A. A cycle through B alone would not justify an OR deadlock.
 
 ## Kshemkalyani–Singhal for P-out-of-Q waits
 
@@ -192,7 +204,9 @@ A threshold can require more than one alternative but fewer than all of them. Th
 
 ### Worked trace with two outgoing waits at each site
 
-Let $A$ wait on $B,C$, $B$ on $C,D$, $C$ on $D,A$, and $D$ on $A,B$. All are blocked and each needs at least one of its two replies. Start at $A$ and deliver the two initial FLOODs first, then deliver $B$'s FLOOD to $D$ before $C$'s.
+**Question.** Let $A$ wait on $B,C$, $B$ on $C,D$, $C$ on $D,A$, and $D$ on $A,B$. All are blocked and each needs at least one of its two replies. No grant or wait changes during detection. Start at $A$ and deliver the two initial FLOODs first, then deliver $B$'s FLOOD to $D$ before $C$'s. Trace the weight and messages, and decide whether A is deadlocked.
+
+**Solution.** A first valid FLOOD records and expands a blocked site; later ones on recorded valid dependencies return accounting weight without repeating the expansion.
 
 | Messages | Weight and effect |
 |---|---|
@@ -201,9 +215,11 @@ Let $A$ wait on $B,C$, $B$ on $C,D$, $C$ on $D,A$, and $D$ on $A,B$. All are blo
 | $B\to C$, $C\to D$, $C\to A$ | $1/4$ each. Each reaches a recorded blocked site, so each weight returns as a SHORT. |
 | $D\to A$ and $D\to B$ | $1/8$ each. These also return as SHORTs. |
 
-Eight FLOODs and five SHORTs account for this run. The return is $3/4+2/8=1$. With no ECHO to remove an edge, $A$ is still blocked and detects deadlock.
+**Result.** **8 FLOODs and 5 SHORTs** account for this run. The returned weight is $3/4+2/8=1$. With no ECHO to remove an edge, A remains blocked and detects deadlock.
 
 ### How a single available site can start reduction
+
+**Question.** Use the following thresholds and alternatives. Determine which processes can reduce starting from active D. Then change B to require both C and D and repeat.
 
 | Process | Needs this many replies | Alternatives |
 |---|---:|---|
@@ -212,7 +228,9 @@ Eight FLOODs and five SHORTs account for this run. The return is $3/4+2/8=1$. Wi
 | $C$ | 2 | $A,B$ |
 | $D$ | 0 | Active |
 
-Start with $D$ ready. Its availability reduces $B$, which needs only one reply. Now $A$ has $B$ and $D$, so it reduces. With $A$ and $B$ available, $C$ also reduces. If $B$ instead needs both $C$ and $D$, the first step fails and the other three remain blocked. The same edges give different outcomes because the thresholds changed.
+**Solution.** Start with D available. Its availability reduces B, which needs one reply. A then has both B and D and reduces; C then has A and B and reduces. If B needs both C and D, D supplies only one required grant, so B cannot reduce and no later step becomes enabled.
+
+**Result.** With B requiring one reply, all processes reduce in order **D, B, A, C**. With B requiring two, **A, B and C remain blocked**. Identical graph edges can give different outcomes under different thresholds.
 
 In the original one-phase algorithm, recording and reduction overlap. With $e$ edges, $n$ nodes, $l$ leaves, and diameter $d$ in the recorded graph, the reported worst case is $4e-2n+2l$ messages and $2d$ hops under the paper's unit-hop timing measure. [Kshemkalyani and Singhal's original paper](https://doi.org/10.1109/32.263754)
 
@@ -225,6 +243,14 @@ In the original one-phase algorithm, recording and reduction overlap. With $e$ e
 | $P_2$ then waits for $P_1$ and its update arrives first. | The detector sees a cycle containing an old and a new edge. |
 
 The cycle never existed simultaneously. Consistent snapshots, dependency epochs, or another cycle-validation pass help prevent an abort based on stale information. Once a deadlock is validated, select a victim using cost, priority, or work already completed. Abort or roll back the victim, release resources, and notify dependent sites. Coordinate resolution so multiple detectors do not abort extra victims for the same cycle.
+
+### Resolution and a second detector
+
+**Question.** Two detectors investigate an AND cycle $A\to B\to A$. Detector $D_1$ validates it and aborts A. A releases its resource, but the release/removal update has not reached $D_2$. May $D_2$ safely abort B using its old cycle record?
+
+**Solution.** The first resolution has already broken the cycle. $D_2$'s record can still contain A's old blocked interval and B's old wait. A second abort would act on a deadlock that no longer exists. Tag dependencies with blocked-interval IDs, revalidate the candidate against current waits, and coordinate victim selection so the same deadlock is not resolved twice. A new request by A must use a new interval ID.
+
+**Result.** **No.** Deadlock-resolution updates can make another detector's evidence stale. False reports are not an unavoidable consequence of asynchrony; correctness depends on consistent observations or validation and coordinated resolution.
 
 A Banker-style avoidance scheme requires future maximum claims and a timely view of distributed allocations before granting requests. Acquiring that information adds coordination cost and applications may not know their claims in advance. Ordered acquisition is a prevention strategy. Detection and rollback are useful where neither arrangement is practical.
 

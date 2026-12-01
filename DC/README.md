@@ -4,6 +4,8 @@
 
 **IT/PC/B/T/413** · [Official syllabus, pp. 40–41](01_Fundamental_Concepts/sources/01_Introduction-DC.pdf#page=40)
 
+[Syllabus coverage](00_Course_Guide/SYLLABUS_MAP.md) · [CT question style and practice](00_Course_Guide/CT_QUESTION_STYLE.md)
+
 [Revision plan, videos, and practice](00_Course_Guide/REVISION_PLAN.md) · [Past papers](00_Course_Guide/PYQ_TOPIC_INDEX.md)
 
 | Chapter | Topics |

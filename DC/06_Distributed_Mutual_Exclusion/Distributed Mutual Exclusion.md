@@ -4,7 +4,7 @@ A **critical section** (CS) is the part of a program that needs exclusive access
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Requirements**](#requirements-and-performance) | Mutual exclusion is safety; progress and fairness are separate. | Give message cost, delay and failure assumptions. |
 | [**All-peer permission**](#ricart-agrawala) | Requests and deferred replies replace a release broadcast. | Order requests by timestamp and process ID. |
@@ -79,11 +79,13 @@ Every process keeps a **local queue** of outstanding requests, including its own
 
 ### Worked trace with four sites
 
-Let $P_1$ and $P_2$ issue overlapping requests $(4,1)$ and $(7,2)$. $P_3$ and $P_4$ are idle. Use direct reliable FIFO channels between all four sites.
+**Question.** $P_1$ and $P_2$ issue overlapping Lamport requests $(4,1)$ and $(7,2)$ before receiving each other’s request. $P_3$ and $P_4$ are idle. With direct reliable FIFO channels, trace the queues and find the entry order and basic message count for both executions.
 
 ![Both Lamport queues put (4,1) before (7,2). P2 can enter once it receives P1’s release.](assets/lamport-request-queues.png)
 
 *Queue states at the two contenders. P₃ and P₄ also receive and acknowledge requests.*
+
+**Solution.** Both entry conditions must hold; having a local queue head alone does not permit entry.
 
 | Step | What each requester can do |
 |---|---|
@@ -92,7 +94,17 @@ Let $P_1$ and $P_2$ issue overlapping requests $(4,1)$ and $(7,2)$. $P_3$ and $P
 | Both receive all replies. | $P_1$ enters because $(4,1)$ is first. $P_2$ has all its replies and still waits because $(4,1)$ is first in its queue too. |
 | $P_1$ exits and sends `RELEASE`. | When the release reaches $P_2$, it removes $(4,1)$. Both entry conditions now hold for $P_2$, so it enters. |
 
-Finite critical sections and eventual delivery let each pending request advance.
+**Result.** $P_1$ enters before $P_2$. Each execution uses $3(4-1)=9$ messages in the basic protocol, so both use **18**. Finite critical sections and eventual delivery allow both requests to complete.
+
+### Worked equal timestamps and delayed release
+
+**Question.** Three sites issue overlapping requests $(5,1),(5,2),(4,3)$, with pairs ordered as (timestamp, site ID). Find entry order and explain a delayed `RELEASE` from $S_3$, including safety and liveness.
+
+![Three requests, a timestamp tie and a delayed release](assets/2026-ct2-q2.png)
+
+**Solution.** Order timestamp first, then ID: $(4,3)<(5,1)<(5,2)$. Each requester still needs both entry conditions. After $S_3$ exits, its request remains in each peer's queue until that peer receives the release. Receipt at $S_1$ can permit $S_1$ to enter if its other conditions hold; $S_2$ also waits for $S_1$'s earlier request to be removed.
+
+**Result.** Entry order is **$S_3\to S_1\to S_2$**. Delay preserves safety by postponing entry. Liveness needs eventual releases, continued execution and finite critical sections; a permanently missing release can block progress.
 
 ### Cost
 
@@ -125,11 +137,13 @@ Use reliable FIFO channels for the version studied here. The original algorithm 
 
 ### Worked trace with three sites
 
-$P_1$ and $P_2$ request concurrently with timestamps 47 and 32. $P_3$ is idle.
+**Question.** $P_1$ and $P_2$ request concurrently with timestamps 47 and 32, before receiving each other’s request. $P_3$ is idle. Trace immediate/deferred replies and determine the entry order and total messages for both executions.
 
 ![With timestamps 47 and 32, P1 replies immediately to P2 and P2 withholds its reply until it exits.](assets/ricart-agrawala-deferred-reply.png)
 
-*P₂’s request has the smaller timestamp, so it gets both permissions first. The deferred reply lets P₁ enter next.*
+*The reply decisions follow the fixed timestamps of the outstanding requests.*
+
+**Solution.** An idle peer grants both; each contender compares the incoming request with its own priority.
 
 | Event | Result |
 |---|---|
@@ -137,6 +151,8 @@ $P_1$ and $P_2$ request concurrently with timestamps 47 and 32. $P_3$ is idle.
 | The requests arrive. | $P_3$ replies to both. $P_1$ replies to $P_2$, whose timestamp is smaller. $P_2$ defers its reply to $P_1$. |
 | $P_2$ has replies from both peers. | $P_2$ enters and executes its critical section. |
 | $P_2$ exits and replies to $P_1$. | $P_1$ now has both replies, enters, and exits. |
+
+**Result.** Entry order is **$P_2$ then $P_1$**. Two requests to peers plus two replies per execution give $2\times2(3-1)=\mathbf{8}$ messages in total.
 
 ### Correctness and cost
 
@@ -220,14 +236,18 @@ The wait cycle is $0\to1\to2\to0$. Each requester still needs one vote, so none 
 
 If `INQUIRE` arrives before the requester knows whether it can collect all votes, it saves the inquiry and acts when that becomes clear. A requester in the CS keeps every vote until exit. A voter can use one outstanding inquiry per active grant. [Maekawa’s original protocol](https://cseweb.ucsd.edu/classes/wi09/cse223a/p145-maekawa.pdf)
 
-**Worked resolution.** Use the same grants as in the deadlock example and assume request priority $0,1,2$, with 0 first.
+**Question.** Use the same held votes as in the preceding deadlock example. Request priority is $0,1,2$, with 0 first. Trace one valid FAILED/INQUIRE/YIELD resolution and determine whether entry follows that priority order.
+
+**Solution.** Keep a granted vote exclusive until its current holder yields or releases it.
 
 1. Voter 2 holds its vote for requester 0 and sends `FAILED` to requester 2. Voter 5 holds its vote for requester 2, but requester 1 is earlier, so voter 5 sends `INQUIRE` to requester 2.
 2. Requester 2 has a `FAILED`, so it sends `YIELD` to voter 5. Voter 5 requeues 2 and grants to 1. Requester 1 now has votes 1, 3, and 5 and enters.
 3. When requester 1 exits, voter 1 grants to requester 0. Requester 0 now has votes 0, 1, and 2 and enters.
 4. When requester 0 exits, voter 2 grants to requester 2. Once 2 also receives the fresh grant from voter 5, it holds votes 2, 4, and 5 and can enter.
 
-**Entry order.** Maekawa orders each voter’s waiting queue. Votes that already went out depend on arrival order at different voters. Here the CS order is **1 → 0 → 2**, even though 0 has the earliest timestamp. Ricart–Agrawala compares each pair of contenders directly and grants access in request priority order under its clock and delivery assumptions.
+**Result.** The CS order is **1 → 0 → 2**, despite requester 0 having the earliest timestamp.
+
+Maekawa orders each voter’s waiting queue. Votes that already went out depend on arrival order at different voters. Ricart–Agrawala compares each pair of contenders directly and grants access in request priority order under its clock and delivery assumptions.
 
 The extra conflict-handling exchanges raise the usual message count from about **$3\sqrt N$** to at most about **$5\sqrt N$** in the standard analysis.
 
@@ -263,13 +283,19 @@ On receiving a request, a holder that is idle can transfer the token directly to
 
 ### Worked token handoff
 
+**Question.** $P_1$ is finishing its CS, with $RN_1=(2,4,1)$, an empty token queue, and token $LN=(2,3,1)$ after updating its own completed request. A delayed `REQUEST(2,3)` also arrives. Determine the next token holder and LN after that site completes its pending request.
+
 ![The token holder sees request 4 from P2 and last-served request 3, so P2 is pending. After P2 exits, the token records 4.](assets/suzuki-kasami-token-handoff.png)
 
-*The example follows the queued handoff after the current holder exits.*
+*Compare the holder’s request knowledge with the token’s completed-request numbers.*
 
-1. $P_1$ is finishing its critical section. Its local $RN_1=(2,4,1)$ and the token has $LN=(2,3,1)$ after $P_1$ updates its own entry.
+**Solution.**
+
+1. Compare each known request number with the corresponding completed number on the token; only component 2 exceeds LN by one.
 2. $P_1$ adds $P_2$ to the empty queue because $4=3+1$. A delayed `REQUEST(2,3)` leaves the known request number at 4.
-3. $P_1$ removes $P_2$ from the queue and sends it the token. $P_2$ enters and then sets $LN[2]=4$ when it exits. The token now carries $LN=(2,4,1)$.
+3. $P_1$ removes $P_2$ from the queue and sends it the token. $P_2$ enters and then sets $LN[2]=4$ when it exits.
+
+**Result.** $P_2$ receives the token and its completion leaves **$LN=(2,4,1)$**. The delayed older request does not change the stored maximum.
 
 ### Correctness and cost
 
@@ -288,7 +314,11 @@ On receiving a request, a holder that is idle can transfer the token directly to
 | Light | Typically $2T+E$. Peers reply immediately, then the requester executes its CS. | $E$ with a local idle token. About $2T+E$ with a remote idle holder. |
 | Saturated | Includes time behind earlier contenders, followed by the requester’s own CS. The final reply takes one hop after the preceding exit. | Includes time behind earlier holders, their token handoffs, and the requester’s own CS. Once the requester is next, entry is just one hop after the preceding exit. |
 
-For example, take $T=2$ ms and $E=5$ ms. A requester with the idle token finishes in 5 ms. A new remote request to an idle holder finishes in about 9 ms. Now suppose a process has just entered and another process is ahead of the requester in the token queue. From that point, the requester needs two earlier critical sections, two handoffs, and its own critical section, or $2(5+2)+5=19$ ms. The synchronization delay at each handoff is still 2 ms.
+**Question.** Let one-way message delay be $T=2$ ms and CS duration $E=5$ ms. Find response time for a local idle token and a remote idle token. Separately, a holder has just entered and one additional process is ahead of the requester in the token queue. From that point, find the requester's completion time. Ignore processing and assume no extra delays.
+
+**Solution.** Local possession needs only E. Remote acquisition needs request and token hops plus E. In the queued case, two earlier CS executions and two handoffs precede the requester's own CS.
+
+**Result.** The three times are **5 ms**, **$2(2)+5=9$ ms**, and **$2(5+2)+5=19$ ms**. Each queued handoff has synchronization delay 2 ms; queueing raises response time without changing that individual handoff delay.
 
 ## Comparison
 
@@ -300,7 +330,7 @@ Request critical section
 +-- Possess the unique token ---> Suzuki-Kasami
 ```
 
-*Read the diagram:* Compare the authorization rule, then message cost, delay, fairness, deadlock and failure behavior.
+*Compare the authorization rule, then message cost, delay, fairness, deadlock and failure behavior.
 
 
 | Algorithm | Entry condition | Messages per CS | Handoff to a waiting successor |
@@ -311,7 +341,27 @@ Request critical section
 | Maekawa | Vote from every quorum member | About $3\sqrt N$ basic, up to about $5\sqrt N$ with deadlock handling | $2T$ for release and regrant in the basic protocol |
 | Suzuki–Kasami | Hold the unique token | 0 locally or $N$ for a remote broadcast request | $T$ for a remote handoff, 0 for local reuse |
 
-## Related protocols
+### Worked algorithm choice for 100 sites
+
+**Question.** A 100-site cloud platform has frequent simultaneous CS requests, variable delays and occasional communication failures. Compare Lamport, Ricart–Agrawala and Maekawa, choose a method, and explain heavy-load behaviour, one limitation and an improvement.
+
+![Comparison and design question for a 100-site platform](assets/2026-ct2-q3.png)
+
+**Solution.** First compare the failure-free slide model, where $T$ is one-way delay. Variable real delays mean these delay expressions describe paths rather than fixed deadlines.
+
+| Algorithm | Messages per CS | Basic handoff | Coordination |
+|---|---:|---|---|
+| Lamport | $3(99)=297$ | $T$ | All 99 peers, queues and releases |
+| Ricart–Agrawala | $2(99)=198$ | $T$ | All 99 replies, with deferral |
+| Maekawa | About $3\sqrt{100}=30$ basic; about $5\sqrt{100}=50$ with conflict handling in the slide analysis | $2T$ basic | Intersecting voting sets, vote queues and yielding |
+
+The Maekawa figures are approximations. Exact quorum construction determines size; if a quorum has $K=10$ including self, the basic remote-message count is $3(K-1)=27$. Basic Maekawa can deadlock, so **modified Maekawa** is a reasonable bandwidth-conscious choice when failures are transient and required voters eventually respond. Heavy load concentrates queues at shared voters, adds inquiry/yield traffic and increases waiting; it cannot remove the single critical section's serial bottleneck.
+
+A missing grant or release can stall progress. For transient loss, retry identified requests with acknowledgements and duplicate suppression. Permanent voter failure requires safe quorum reconfiguration that preserves intersection and accounts for outstanding grants. Treating a timeout as an automatic vote risks safety.
+
+**Result.** Modified Maekawa reduces communication under the stated recovery assumptions; none of these basic protocols alone solves permanent failures or partitions.
+
+## Additional mutual exclusion protocols
 
 ### Asynchronous shared-memory example
 
@@ -341,6 +391,14 @@ This optimization observes that a permission already received from process $P_j$
 
 The safety argument is ownership of permission: a process cannot treat permission from $P_j$ as retained after granting the conflicting right back. The optimization improves average cost, not the same fixed worst-case bound under contention.
 
+#### Retaining and returning permissions
+
+**Question.** Three processes use Roucairol–Carvalho. $P_1$ has already obtained and retains the permissions needed from $P_2$ and $P_3$. No peer is in the CS. Explain a new local entry, then a request from $P_2$ after $P_1$ exits, and finally what $P_1$ must do before entering again.
+
+**Solution.** With both permissions retained, $P_1$ can enter without a new exchange. When it grants permission back to requesting $P_2$, it must invalidate its retained permission from $P_2$. For a later entry, $P_1$ must request that permission again and wait for the reply; it may still retain $P_3$'s permission. Incoming requests continue to follow the protocol's priority/deferral rules.
+
+**Result.** The uncontended retained-permission entry uses **0 new messages**. After the handback, reacquiring the single missing permission needs a request and reply. Treating a returned permission as still retained would invalidate the safety argument.
+
 ### Agrawal-El Abbadi tree quorum
 
 Processes are arranged as a logical complete binary tree. A quorum is built recursively:
@@ -350,7 +408,11 @@ Processes are arranged as a logical complete binary tree. A quorum is built recu
 
 Any two valid tree quorums intersect: if both use the root, they meet there. If one omits the root, it has a quorum in each subtree and meets the other in a subtree the other uses. In the failure-free best case a root-to-leaf path gives $O(\log N)$ quorum size/messages; failures force branching into both subtrees, increasing cost while preserving availability when a quorum can still be formed.
 
-For example, in a seven-site tree rooted at 1 with children 2 and 3, choose path $\{1,2,4\}$ when all are available. If root 1 is unavailable, use a valid path in each subtree, for example $\{2,4,3,6\}$. A complete tree has a minimum quorum of height plus one and can require as many as $(N+1)/2$ votes when only the leaves are accessible. Failed attempts may add messages beyond the contacts in the successful quorum. [Agrawal and El Abbadi, original paper](https://citeseerx.ist.psu.edu/document?doi=37ff7811c1cf1c2a2400d902dfad51c0045cd4af&repid=rep1&type=pdf)
+**Question.** Seven sites form a complete binary tree: 1 has children 2,3; 2 has children 4,5; 3 has children 6,7. Construct a tree quorum with all sites available and one when root 1 is unavailable.
+
+**Solution.** With an available root, choose a root-to-leaf path, such as $\{1,2,4\}$. Without root 1, recursively obtain one quorum from each subtree, such as $\{2,4\}$ and $\{3,6\}$. Their union is $\{2,4,3,6\}$.
+
+**Result.** The examples need **3 votes** and **4 votes**, respectively. Availability can increase the number of required voters, while the recursive rule preserves quorum intersection. A complete tree has a minimum quorum of height plus one and can require as many as $(N+1)/2$ votes when only the leaves are accessible. Failed attempts may add messages beyond the contacts in the successful quorum. [Agrawal and El Abbadi, original paper](https://citeseerx.ist.psu.edu/document?doi=37ff7811c1cf1c2a2400d902dfad51c0045cd4af&repid=rep1&type=pdf)
 
 ### Raymond tree-based token algorithm
 
@@ -368,6 +430,10 @@ Processes form a logical tree. Every process stores:
 4. When the token arrives, set `holder` to self and clear `asked` for the fulfilled upstream request. If the queue head is self, remove it and enter the CS. Otherwise, remove the head neighbour, set `holder` to it, and forward the token.
 5. After forwarding the token, check the queue again. If work remains, send a request to the new `holder` and set `asked`. A process that exits its CS repeats the same queue-handling rules.
 
-For example, with a line $A$–$B$–$C$ and the token idle at $A$, a request at $C$ sends one message to $B$. $B$ queues the $C$ direction and requests from $A$. The token travels $A\to B\to C$, reversing the pointers to lead toward the new holder. The four messages cost two per tree edge on this uncontended route. [Raymond's original algorithm](https://ics.uci.edu/~cs237/reading/p61-raymond.pdf)
+**Question.** In the tree line $A$–$B$–$C$, the token is idle at A and only C requests the CS. Initially `holder(A)=A`, `holder(B)=A`, `holder(C)=B`. Trace request/token messages and final holder pointers.
+
+**Solution.** C queues itself, sends REQUEST to B and sets `asked`. B queues direction C, sends REQUEST to A and sets `asked`. A sends the token to B; B forwards it to its queued neighbour C. Each sender changes its holder pointer toward the token; C sets its holder to itself and enters.
+
+**Result.** Messages are **C→B, B→A, A→B, B→C**: four transmissions across two tree edges. Final pointers are **A→B→C**, with C holding the token. The `asked` flag coalesces outstanding upstream requests; after forwarding a token, a node with queued work must request it again. [Raymond's original algorithm](https://ics.uci.edu/~cs237/reading/p61-raymond.pdf)
 
 Typical light-load cost is proportional to the tree distance to the token, often $O(\log N)$ in a balanced tree. Under saturated demand the published algorithm approaches a small constant number of messages per CS. Worst-case movement depends on tree diameter.

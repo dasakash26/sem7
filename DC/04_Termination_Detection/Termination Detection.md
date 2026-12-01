@@ -4,7 +4,7 @@ A distributed computation has terminated when **every process is passive and eve
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Condition**](#model-and-detection-condition) | All processes passive AND all application channels empty. | Local idleness alone cannot establish termination. |
 | [**Snapshot**](#detecting-termination-with-a-snapshot) | Check both kinds of recorded state. | Do not combine unrelated local observations into a claimed cut. |
@@ -34,7 +34,7 @@ ONE CONSISTENT SNAPSHOT
 If either is false: do not declare termination.
 ```
 
-*Read the diagram:* Local idleness is insufficient because an in-transit application message can reactivate a passive process.
+*Local idleness is insufficient because an in-transit application message can reactivate a passive process.
 
 
 Take a consistent snapshot. Check that every stored local state is passive and every stored channel state is empty.
@@ -60,6 +60,10 @@ Consider a **diffusing computation** started by one root, with all other process
 
 ### Worked example
 
+**Question.** Initially only root $P_1$ is active. It sends work to $P_2$, which sends work to $P_3$. Each non-root adopts the sender as parent. All processes eventually become passive. Trace the acknowledgements and find when $P_1$ may declare termination.
+
+**Solution.** A retained parent acknowledgement covers the receiver's work and all work it has sent onward.
+
 | Event | Detector state |
 |---|---|
 | $P_1$ sends work to $P_2$. | Root $P_1$ has 1 outstanding send. $P_2$ attaches to $P_1$ on receipt. |
@@ -68,9 +72,19 @@ Consider a **diffusing computation** started by one root, with all other process
 | $P_3$ finishes and acknowledges $P_2$. | $P_2$'s outgoing count reaches 0. |
 | $P_2$ becomes passive and acknowledges $P_1$. | $P_1$ is passive with count 0, so it declares termination. |
 
+**Result.** The root declares only after the acknowledgement chain returns from $P_3$ through $P_2$. Root idleness before that point is insufficient.
+
 ## Ring-based detection and token counting
 
-A detector token can circulate on a logical ring while application messages travel independently. A pass recording every process as passive is insufficient. Suppose the token visits $P_1$ while it is passive and moves on. An unvisited $P_2$ can send new work to $P_1$ and become passive before its own visit. The token then sees two passive observations even though the message is still in transit or $P_1$ is active again.
+A detector token can circulate on a logical ring while application messages travel independently. Its observations occur at different times, so a valid protocol must account for work that crosses the tour's observation boundary.
+
+### Why a passive-only tour can fail
+
+**Question.** A detector visits $P_1$ before $P_2$. It sees $P_1$ passive. Before its visit, active $P_2$ sends work to $P_1$ and becomes passive. The message is delayed until after the detector sees $P_2$. May the detector declare termination from the two observations?
+
+**Solution.** The observations describe different times. At the second visit, the work is still in transit; on arrival it can reactivate $P_1$. A passive-only report omits that message and may describe no valid terminated global state. Message accounting and a colour/epoch rule are needed to detect work crossing the observation boundary.
+
+**Result.** **No.** A termination certificate must account for both process activity and application messages in transit.
 
 ### Safra's ring detector
 

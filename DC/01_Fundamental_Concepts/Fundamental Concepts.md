@@ -4,7 +4,7 @@ A **distributed system** is a collection of independent computers whose processe
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Models**](#communication-timing-and-failure-models) | Correctness depends on timing, communication and failure assumptions. | Asynchrony supplies no fixed message-delay bound. |
 | [**Transparency**](#transparency) | Hide selected aspects of distribution from users. | Transparency is a design choice with costs. |
@@ -22,6 +22,14 @@ A **distributed system** is a collection of independent computers whose processe
 
 **Parallel computing** divides a computation into work that runs simultaneously. **Distributed computing** coordinates work across networked computers, which may run tasks in parallel. A multicore program can be parallel within one machine. An ATM network is distributed even when a given withdrawal is processed sequentially.
 
+### Service qualities and design choices
+
+**Availability** means a service can answer requests; **fault tolerance** means specified failures do not prevent correct service; **recoverability** means repaired components can restore state and rejoin. These goals require mechanisms such as replication, durable logs and recovery protocols. **Consistency** specifies which results concurrent clients may observe. Security controls who may access or change resources; predictable performance concerns whether responses meet the application's timing needs.
+
+Middleware sits between applications and local operating systems. It handles common naming, communication and data-representation differences across heterogeneous machines. An operating system manages resources and presents convenient abstractions of hardware. Neither middleware nor a distributed OS automatically guarantees fault tolerance or scalability: those depend on the protocols and deployment.
+
+Decentralizing decisions and doing suitable work near clients can reduce a central bottleneck. The choice has costs: caching requires consistency rules, replicas require coordination, and client computation must respect trust boundaries.
+
 ## System organization
 
 | Hardware | Communication | Example |
@@ -36,6 +44,8 @@ A **distributed system** is a collection of independent computers whose processe
 | Distributed operating system | Several machines managed as one system, with system-wide resource and process management. |
 | Network operating system | Separate machines with explicit access to remote resources, such as an SSH host or network share. |
 | Middleware | Shared naming, messaging, RPC, or transaction interfaces above the operating systems. |
+
+A **MIMD** machine has processors executing different instructions on different data. MIMD describes execution style; a shared-memory MIMD machine is one tightly coupled example.
 
 **Openness** comes from published interfaces and standard protocols that let independently developed components interoperate. **Transparency** comes from hiding selected aspects of distribution.
 
@@ -68,7 +78,7 @@ Site A                     Site B                     Site C
 No process directly observes the complete global state.
 ```
 
-*Read the diagram:* Reason from local state and delivered messages, under the declared timing and failure assumptions.
+*Reason from local state and delivered messages, under the declared timing and failure assumptions.
 
 
 | Dimension | Questions to state before analysing an algorithm |
@@ -99,7 +109,11 @@ In this model, processes take steps at arbitrary relative speeds and communicate
 | Asynchronous | No known upper bound on these delays. A reliable channel still delivers eventually. | The peer may be slow or crashed. |
 | Partially synchronous | Suitable bounds apply eventually or hold with an initially unknown value. | A timeout can become reliable once the bounds apply and the threshold is large enough. |
 
-**Worked example.** If a message takes at most 8 ms in either direction and processing takes at most 4 ms, a request to a healthy server on reliable links should return in at most $8+4+8=20$ ms. With unbounded delays, silence for 20 ms carries no such guarantee. In the fully asynchronous crash model, this uncertainty also underlies the FLP impossibility of guaranteeing deterministic consensus termination.
+**Question.** A reliable request/reply exchange has a maximum one-way delay of 8 ms and maximum server processing time of 4 ms. Find a response deadline and explain what changes under asynchrony.
+
+**Solution.** The request, processing and reply occur sequentially, so add their upper bounds: $8+4+8=20$ ms. The deadline applies to a healthy server under these bounds. In an asynchronous model, the reply may be delayed beyond any selected deadline.
+
+**Result.** The bounded exchange has a **20 ms** deadline. Silence after 20 ms does not prove failure when delays are unbounded. In the fully asynchronous crash model, this uncertainty also underlies the FLP impossibility of guaranteeing deterministic consensus termination.
 
 A **crash-stop** process halts permanently. A **fail-stop** model additionally makes the halt detectable. A **crash-recovery** process can restart. An **omission** is a missed action or lost message. A **Byzantine** fault allows arbitrary behaviour. State which faults a proof allows.
 
@@ -124,6 +138,14 @@ For a tree broadcast on $n$ nodes, exactly $n-1$ messages carry the data along t
 - **Termination** is a liveness property that says the algorithm eventually finishes.
 
 To prove an invariant, show it holds initially, check that every possible operation preserves it, and derive safety from it. For liveness, use fair scheduling, eventual delivery, or a progress measure appropriate to the model.
+
+### A correctness argument for tree broadcast
+
+**Question.** In a connected rooted tree, the root sends one message to every child. Each non-root forwards once to every child on receiving its parent's message. Assume reliable delivery, no crashes and continued process execution. Show that every node receives exactly once, and determine the message count. What fails if one channel permanently loses its message?
+
+**Solution.** The root is the base case. Every other node has exactly one parent, so it has one possible incoming tree transmission. Induct on depth: once all depth-$k$ nodes receive, they send once to their depth-$(k+1)$ children, who eventually receive by reliability. No second parent or repeated forward can create a duplicate.
+
+**Result.** Every non-root receives exactly once and the algorithm uses $n-1$ messages. Permanent loss leaves the affected subtree unreached: termination of dissemination fails, while the no-duplicate property can still hold. Safety and progress therefore need separate arguments.
 
 ## Course material
 

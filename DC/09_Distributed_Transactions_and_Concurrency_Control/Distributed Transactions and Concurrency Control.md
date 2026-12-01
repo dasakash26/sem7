@@ -9,11 +9,13 @@ Suppose a transfer debits an account at site A and credits an account at site B.
 | Isolation | Concurrent operations observe effects allowed by the isolation level. Serializable isolation is equivalent to some serial order. |
 | Durability | A committed transfer survives failures covered by the recovery model. |
 
+## Transaction-management framework and architecture
+
 The transaction manager at the originating site coordinates the logical transaction and sends operations to participating sites. A distributed query planner chooses where relational operators run. The commit coordinator collects votes and distributes the outcome. The **local transaction managers** execute operations at the participating sites. Each site's **scheduler** handles concurrent accesses and its **recovery manager** maintains a durable log. A communication layer sends operations, votes, and decisions. **Two-phase commit** (2PC) coordinates the outcome. **Two-phase locking** (2PL) constrains concurrent access.
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Atomic commit**](#two-phase-commit) | Participants obey one durable commit/abort decision. | A prepared YES voter may block; timeout alone cannot imply abort. |
 | [**3PC**](#three-phase-commit) | Spread PRECOMMIT before the final decision. | Nonblocking needs stronger timing and failure assumptions. |
@@ -21,16 +23,26 @@ The transaction manager at the originating site coordinates the logical transact
 | [**2PL**](#two-phase-locking) | Acquire during growth, release during shrinking. | Two-phase locking and two-phase commit solve different problems. |
 | [**Timestamp rules**](#timestamp-ordering-concurrency-control) | Enforce the declared transaction timestamp order. | Check read/write timestamps and the obsolete-write convention. |
 
+### Where coordination is placed
+
+| Architecture | Organization | Consequence |
+|---|---|---|
+| Central coordinator or scheduler | One service orders a transaction's commit or conflicting operations. | Simpler coordination; availability and load depend on that service or its replicas. |
+| Data-partitioned sites | Each site stores part of the data and schedules its local operations. | Cross-site transactions require a compatible global serialization and commit outcome. |
+| Replicated data | Multiple sites store a logical item; a designated primary or coordinated replica protocol orders updates. | Replica consistency and failure recovery must be coordinated with transaction atomicity. |
+
+A transaction may use a central commit coordinator while locking remains distributed. Placement of data, scheduling and commit decisions are separate architectural choices. For a transfer, the participants may tentatively update their own records under local recovery protection, then publish a compatible outcome through atomic commit.
+
 ## Global and local execution plan
 
-Suppose a query at site 0 asks for car and home information for every person with salary above 100000.
+**Question.** A query at site 0 asks for car and home information for every person with salary above 100000. The following relations are distributed across sites. Propose a global execution plan, distinguish the local plans and explain how data movement can be reduced.
 
 - `Person(SSN, Name, Profession, Salary)` at site 1
 - `Car(Name, Make, Year, SSN)` at site 2
 - `Home(Address, Rooms, SSN)` at site 3
 - Query submitted at site 0
 
-One plan pushes the salary test and projections to the sites holding the data.
+**Solution.** Push the salary test and projections to the sites holding the data.
 
 1. Site 0 sends selection/projection to site 1:
    `SELECT SSN,Name FROM Person WHERE Salary > 100000`.
@@ -52,7 +64,7 @@ Sites 2/3 -> Site 0   Matching rows with SSN for the join
 Site 0 -> caller  Joined result
 ~~~
 
-This transaction runs a read query. The plan shows query traffic. If a transaction also changes data, PREPARE, vote, and decision messages form a separate commit protocol.
+**Result.** Filter/project at the data sites and exchange qualifying keys and matching rows before the final join. This plan describes read-query traffic. If a transaction also changes data, PREPARE, vote and decision messages form a separate commit protocol.
 
 ## Atomic commit and logging
 
@@ -70,7 +82,7 @@ The write-ahead logging rule forces relevant log records before dirty data pages
 
 ![Two-phase commit: vote first, then one durable decision](assets/two-phase-commit.svg)
 
-*Read the diagram:* A YES voter is prepared and may have to wait for the durable decision. Two-phase commit provides atomic commit, not serializable scheduling.
+*A YES voter is prepared and may have to wait for the durable decision. Two-phase commit provides atomic commit, not serializable scheduling.
 
 
 ### Phase 1 - prepare/vote
@@ -195,7 +207,11 @@ Operations conflict when they are from different transactions, access the same i
 
 An execution schedule interleaves transaction operations while preserving each transaction’s program order. A serial schedule completes one transaction before beginning the next. A schedule is conflict-serializable exactly when its precedence graph is acyclic. Add edge $T_i\to T_j$ when a conflicting operation of $T_i$ occurs before the one of $T_j$. A topological sort gives an equivalent serial order.
 
-**Worked schedule.** In `W1(X), R2(X), W2(Y), R1(Y)`, the conflict on $X$ gives $T_1\to T_2$. The conflict on $Y$ gives $T_2\to T_1$. The cycle rules out conflict serializability. If $X$ and $Y$ are at different sites, each local graph contains only one edge. The global graph still has the cycle. A precedence edge records the order of two conflicting operations. A wait-for edge records a process that is currently blocked, so the two graphs answer different questions.
+**Question.** For `W1(X), R2(X), W2(Y), R1(Y)`, construct the precedence graph and test conflict serializability. Let X and Y be at different sites. Is acyclicity at each local site sufficient?
+
+**Solution.** The write/read conflict on X gives $T_1\to T_2$. The write/read conflict on Y gives $T_2\to T_1$. Each site's local graph contains only one direction, but their union contains a cycle.
+
+**Result.** The schedule is **not conflict-serializable**. Local acyclicity alone does not establish global serializability. A precedence edge orders conflicting operations; a wait-for edge represents a current block. The graphs answer different questions.
 
 ## Two-phase locking
 
@@ -239,7 +255,22 @@ Basic rules:
 
 Thomas's write rule still aborts the write if $TS(T)<readTS(X)$. If that check passes but $TS(T)<writeTS(X)$, it can skip this obsolete write because a newer value is already installed.
 
-**Example.** A transaction with $TS=20$ has read $X$, so $readTS(X)=20$. A transaction with $TS=10$ then attempts to write $X$. Accepting it would require the earlier transaction's write to precede the read in timestamp order. Basic timestamp ordering rejects the write, and the older transaction must restart. The protocol trades lock waits for aborts, retries, and timestamp metadata.
+### Applying timestamp rules
+
+**Question.** Initially $readTS(X)=writeTS(X)=0$. In order, $T_{20}$ reads X, $T_{10}$ attempts to write X, $T_{30}$ writes X, and $T_{25}$ attempts to read X. Subscripts are transaction timestamps. Apply basic timestamp ordering. Separately, suppose $readTS(X)=10$, $writeTS(X)=30$ and $T_{20}$ attempts a write: compare basic ordering with Thomas's rule.
+
+**Solution.** Test an operation before changing metadata. An aborted operation does not advance either timestamp.
+
+| Operation | Test and action | $readTS(X)$ | $writeTS(X)$ |
+|---|---|---:|---:|
+| $R_{20}(X)$ | $20\ge0$: allow and record reader | 20 | 0 |
+| $W_{10}(X)$ | $10<20$: abort older writer | 20 | 0 |
+| $W_{30}(X)$ | $30\ge20$ and $30\ge0$: allow | 20 | 30 |
+| $R_{25}(X)$ | $25<30$: abort reader of a too-new value | 20 | 30 |
+
+In the separate case, $20\ge10$ passes the reader test but $20<30$ makes the write obsolete. Basic ordering aborts; Thomas's rule ignores that write and leaves the metadata unchanged.
+
+**Result.** In the first trace, $T_{10}$ and $T_{25}$ abort. Thomas's rule changes the handling of an obsolete write only after the reader test passes; it does not allow an older write to invalidate a newer reader.
 
 ## Optimistic concurrency control
 
@@ -252,6 +283,20 @@ Assume conflicts are rare. A transaction has:
 Validation commonly compares read/write sets and transaction phase times. It works well for low contention and read-heavy workloads; under high contention it wastes work through repeated aborts.
 
 For example, if $T_1$ reads $X$ and $T_2$ commits a change to $X$ before $T_1$ validates, a validation policy that orders $T_1$ after $T_2$ must reject $T_1$'s stale read. Distributed OCC needs coordinated global validation and atomic commit. Passing local validation at every site independently is insufficient if the combined global dependency graph can cycle. [Kung and Robinson, original OCC paper](https://www.eecs.harvard.edu/~htk/publication/1981-tods-kung-robinson.pdf)
+
+### A conservative optimistic validation rule
+
+For a simple serial-validation scheme that reads committed database versions and buffers its writes privately, let $RS(T)$ and $WS(T)$ denote the items read and written by transaction T. Serialize validation and write installation so a transaction cannot validate against a state that changes before its buffered writes are installed. A sufficient conservative test is
+
+$$WS(U)\cap RS(T)=\varnothing$$
+
+for every transaction U that committed after T began its read phase and before T validates. An intersection means T may have read a value invalidated by U. The system aborts T rather than committing that stale execution. More permissive OCC protocols distinguish additional overlap cases; this simple test explains one valid approach rather than every implementation.
+
+**Question.** T reads X and buffers a write to Y. During T's read phase, U commits a write to X. Apply the test, then reconsider if U had written only unrelated Z.
+
+**Solution.** With $RS(T)=\{X\}$ and $WS(U)=\{X\}$, the intersection is $\{X\}$, so T fails validation and restarts. If $WS(U)=\{Z\}$, the intersection is empty; this conflict does not prevent validation. Other concurrent transactions must also pass the test.
+
+**Result.** A conflicting update to X causes a restart; a write only to Z does not. In a distributed transaction, all sites must support one compatible validation/serialization decision and atomic outcome. Independent local checks are insufficient.
 
 ## Concurrency-control comparison
 

@@ -4,7 +4,7 @@ A **distributed file system** lets applications name and access files across mac
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Semantics**](#file-sharing-semantics) | Specify when another client sees a write. | Caching and replication need a consistency policy. |
 | [**NFS**](#network-file-system-nfs) | Remote file operations integrate with client file interfaces. | Version-specific state and caching rules matter. |
@@ -119,6 +119,14 @@ Three standard approaches:
 
 **Example.** Client A opens a file and later closes it after writing new data. Client B may still hold old bytes in its cache. On its next open, B revalidates its cached copy and fetches the new version if necessary. With a delegation, the server can recall the delegation on a conflicting open. The holder returns delegated state and flushes pending changes as required, and the server handles an unreachable holder under the protocol's lease and revocation rules.
 
+#### Following a cached update
+
+**Question.** Clients A and B cache version 7 of a file. A writes version 8 and closes it while B remains idle. Compare B's next read under timeout-based validation, close-to-open validation and a callback/lease design. Explain which mechanism reduces network traffic for repeatedly read files.
+
+**Solution.** With an unexpired attribute-cache timeout, B may use stale data until effective revalidation. On a new open under close-to-open rules, B checks the server and refreshes a changed copy; an already open session does not gain instantaneous global visibility. A callback design lets the server invalidate or recall conflicting cached state. A lease limits how long that right remains usable without renewal; unreachable holders require the relevant expiry/revocation rules.
+
+**Result.** Repeated valid cache hits reduce RPCs. Callbacks/leases can reduce repeated polling, but require server state and recovery. None of these mechanisms permits a client to ignore the protocol's invalidation or validity conditions.
+
 ### NFSv4
 
 NFSv4 is stateful compared with v3. An OPEN can create server-side open state and return a state identifier used with later operations. The protocol integrates locking, security negotiation, leases, a unified namespace, and callbacks.
@@ -203,7 +211,7 @@ Clients cache chunk handles and replica locations, often fetching several locati
 
 ![GFS separates metadata lookup from file-data transfer](assets/gfs-data-path.svg)
 
-*Read the diagram:* The master returns chunk metadata. The client then reads the chunk from a chunkserver; file bytes do not flow through the master.
+*The master returns chunk metadata. The client then reads the chunk from a chunkserver; file bytes do not flow through the master.
 
 For a byte offset $b$ and chunk size $C$, the client computes
 
@@ -247,6 +255,14 @@ The lease gives one authority for mutation order without sending file data throu
 ### Atomic record append
 
 For concurrent producers, client supplies data but not the final offset. The primary selects an offset, pads/redirects if the record does not fit, orders the append, and makes secondaries use the same location. A successful record append puts the complete record at the same chosen offset on the current replicas at least once. Retries can leave duplicate records, fragments, or padding outside that successful region. Use a record identifier and a checksum or framing if the reader must detect duplicates and reject invalid entries.
+
+### Retrying a record append
+
+**Question.** A producer appends record ID 42. The replicas apply it, but the final success reply is lost. The producer retries. Can a reader assume record 42 occurs exactly once, and how should the application handle it?
+
+**Solution.** A lost acknowledgement does not distinguish a completed append from a failed one. Retrying may append the whole record again at another valid location. The append service's at-least-once property does not deduplicate application records. The reader uses framing/checksums to recognize complete records and their IDs to suppress duplicates.
+
+**Result.** Record 42 may appear **more than once**. Exactly-once application processing requires additional identification and deduplication; atomic record append alone does not provide it.
 
 ### Consistency
 

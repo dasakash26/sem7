@@ -1,10 +1,10 @@
 # 5. Message passing, traversal, and leader election
 
-Flooding reaches the network, a wave confirms participation, and an election chooses a coordinator.
+Distributed communication algorithms spread information, collect results and select a coordinator using only local state and messages. Their correctness depends on the network topology, delivery guarantees and available process identifiers.
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Wave**](#wave-and-traversal-algorithms) | A decision depends on participation across the network. | Distinguish reaching nodes from confirming completion. |
 | [**Election**](#leader-election-specification) | Choose one process and establish the required agreement. | State IDs, ring orientation, timing and failure assumptions. |
@@ -34,7 +34,7 @@ A rooted spanning tree contains all $n$ processes, has $n-1$ edges, and gives ev
 
 ![Broadcast spreads out; convergecast gathers back](assets/tree-wave.svg)
 
-*Read the diagram:* A node forwards work to children, then aggregates their replies before acknowledging its parent.
+*A node forwards work to children, then aggregates their replies before acknowledging its parent.
 
 
 In a **broadcast**, the root sends a value to its children and each non-root forwards it to its children. It uses $n-1$ messages and has causal depth equal to the tree height $h$.
@@ -46,6 +46,16 @@ In a **convergecast**, leaves send toward the root. An internal process waits fo
 ![Convergecast over a rooted spanning tree](assets/convergecast-example.png)
 
 Together, broadcast followed by convergecast is a tree wave with $2(n-1)$ messages and causal depth $2h$. Without a message-delay bound, its asynchronous wall-clock time is unbounded.
+
+### Worked sensor aggregation
+
+**Question.** $S_1$ has children $S_2,S_3$; $S_2$ has children $S_4,S_5$; $S_3$ has child $S_6$. Readings at $S_1,\ldots,S_6$ are $10,20,15,30,25,40$. Find the convergecast order, final sum and number of rounds. Each edge transmission takes one synchronous round, and a node sends after receiving all child results.
+
+![Sensor tree and the aggregation question](assets/2026-ct1-q3.png)
+
+**Solution.** Round 1: $S_4,S_5$ send 30 and 25 to $S_2$; $S_6$ sends 40 to $S_3$. Round 2: $S_2$ sends $20+30+25=75$; $S_3$ sends $15+40=55$. The root includes its own reading.
+
+**Result.** $10+75+55=\mathbf{140}$, using **5 messages and 2 rounds**.
 
 ### Constructing a rooted tree
 
@@ -86,6 +96,20 @@ initiator decides after every incident edge has replied
 
 First arrivals form the rooted tree because each parent was reached before its child. Crossing WAVE messages account for non-tree edges. A child echoes only after accounting for all other incident edges, so the root’s decision confirms participation. At most two messages cross each undirected edge, for $2m$ total.
 
+### Echo on a triangle
+
+**Question.** A connected triangle has edges $AB,BC,CA$. Node A initiates Echo. B and C first receive A's wave before receiving each other's. Trace the messages, determine the parent edges and explain why A must wait for echoes.
+
+**Solution.** A sends to B and C, so both choose A as parent. B sends to C and C sends to B. These crossing waves account for their non-parent edge. B and C can now each echo to A.
+
+```text
+A -> B, A -> C       first discovery
+B -> C, C -> B       account for the non-tree edge
+B -> A, C -> A       echoes after local completion
+```
+
+**Result.** Parent edges are **AB and AC**, and there are **6 messages**, equal to $2m$ for $m=3$. A's initial sends alone do not certify participation; the returning echoes establish the required causal evidence.
+
 ### Tarry's traversal algorithm
 
 Echo explores many branches concurrently. **Tarry traversal** moves exactly one token, so process visits are serialized.
@@ -121,9 +145,9 @@ A deterministic algorithm cannot elect a leader in a perfectly symmetric anonymo
 
 Useful ring terms:
 
-- **oriented:** processes agree on clockwise/counter-clockwise;
-- **anonymous:** processes have no unique IDs;
-- **uniform:** the code does not depend on knowing $n$;
+- **oriented:** processes agree on clockwise/counter-clockwise; **non-oriented:** there is no shared direction;
+- **anonymous:** processes have no unique IDs; **non-anonymous:** processes have unique IDs;
+- **uniform:** the same code works for every ring size without using $n$; **non-uniform:** the algorithm may depend on $n$;
 - **unidirectional/bidirectional:** messages use one/both ring directions.
 
 Fault-free election is possible in an asynchronous network with reliable eventual delivery. In a crash-prone network with unbounded delays, a timeout alone cannot distinguish a crashed node from a slow one. This matters when an election must wait for a higher-ID process that may have failed. Protocols that recover using timeouts need additional assumptions, such as eventual bounds on delay or a failure detector.
@@ -168,6 +192,27 @@ transmissions including the final notification. Causal distance to declaration i
 
 ![Worst-case candidate traffic in LCR](assets/lcr-worst-case.png)
 
+### Worked LCR message count
+
+**Question.** Eight processors form the clockwise ring $3,7,2,8,1,6,4,5$, returning to 3. Every processor initially sends its own ID clockwise. Trace each ID until discarded or returned and count the election messages.
+
+![Eight-process LCR problem](assets/2026-ct1-q4.png)
+
+**Solution.** Count each hop, including the final hop into a node that discards the candidate. A node forwards a candidate larger than its own ID; a larger local ID stops the candidate.
+
+| Origin ID | Receivers visited | Hops |
+|---|---|---:|
+| 3 | 7 | 1 |
+| 7 | 2, 8 | 2 |
+| 2 | 8 | 1 |
+| 8 | 1, 6, 4, 5, 3, 7, 2, 8 | 8 |
+| 1 | 6 | 1 |
+| 6 | 4, 5, 3, 7 | 4 |
+| 4 | 5 | 1 |
+| 5 | 3, 7 | 2 |
+
+**Result.** $1+2+1+8+1+4+1+2=\mathbf{20}$ election messages; ID 8 wins. A full winner-announcement circulation adds 8. Long descending stretches keep smaller candidates alive longer and increase traffic.
+
 ### Hirschberg-Sinclair on a bidirectional ring
 
 Assumptions: reliable bidirectional ring, unique comparable IDs, no crashes, and initially unknown ring size.
@@ -202,6 +247,12 @@ For ten live processes, even when the initiator has ID 2, the maximum can be nin
 With concurrent initiators, this version carries the initiator’s ID separately from the current candidate’s ID. Processes suppress lower-initiator runs. The winning run still elects the highest eligible candidate. For fairness, distinguish participation from choice: each live process lies on the same ring and its candidate is compared with the incoming one. The choice follows the same priority rule regardless of who notices the failure first. Lower-ranked processes can lose every election.
 
 If the highest-ID process fails mid-election, no algorithm can infer that from silence alone in pure asynchrony. With eventual synchrony, another process times out, starts a new epoch/run, and the highest remaining live ID eventually wins. Missing a real failure mainly blocks liveness; false suspicion can cause repeated elections and, without epochs or quorum protection, competing coordinators. A network partition is not automatically handled safely by this ring protocol.
+
+### List-based ring variant and counting conventions
+
+A different single-initiator protocol circulates a list: each live process appends its ID, and the initiator selects the maximum when the list returns. One election circulation uses $n$ hop transmissions; a separate announcement uses another $n$. For ten live processes, this is **10 to identify the winner and 20 including notification**. The election message grows to carry $n$ IDs, so linear message count does not imply linear total bits.
+
+The replacement-candidate protocol above instead lets the maximum elect itself only when its candidate returns: its worst case is **19 before declaration and 29 including notification** for ten processes. If a question only says “ring election,” name the variant and stopping point before giving a numerical answer. Highest-ID selection permits participation but does not rotate leadership fairly among IDs.
 
 ### Bully algorithm
 
@@ -269,6 +320,16 @@ The classical GHS algorithm uses a tighter message bound of $O(m+n\log n)$.
 
 After the tree exists, a unique tree leader can be chosen with max-ID convergecast plus broadcast in $2(n-1)$ messages. This final election is separate from constructing the MST.
 
+An MST also gives a **minimum-bottleneck path** between any two vertices: its largest path-edge weight is as small as possible among all paths between those vertices. To see why, remove a largest edge on the tree path, splitting the tree into two parts. Every alternative path must cross this cut; a strictly lighter crossing edge would replace the removed edge and make a cheaper spanning tree, contradicting minimality. This does not imply the MST path has minimum total distance.
+
+### Choosing safe edges in a small network
+
+**Question.** A weighted triangle has $w(AB)=1$, $w(BC)=2$, $w(AC)=4$. Initially each node is a separate fragment. Identify minimum outgoing edges, construct an MST and distinguish its objective from shortest-path routing.
+
+**Solution.** A chooses AB, B chooses AB and C chooses BC. The mutually selected AB can merge first. The resulting fragment AB has outgoing edges BC and AC, of which BC is lighter. Adding BC connects all three nodes without a cycle.
+
+**Result.** The MST is **$\{AB,BC\}$**, with total weight **3**. It minimizes total selected-edge weight. In a general graph its routes need not minimize summed path distance, even though they satisfy the bottleneck property above.
+
 ## Luby's maximal independent set
 
 An **independent set** contains no adjacent vertices. It is **maximal** if no additional vertex can be added without breaking independence. Maximal does not mean maximum-cardinality.
@@ -298,7 +359,12 @@ Leader election chooses a coordinator. Consensus can confirm its authority or ag
 
 In Paxos, proposers use unique proposal numbers; acceptors durably record promises and accepted values; learners discover a value accepted by a majority. A proposer that receives promises from a majority must adopt the value from the highest-numbered previously accepted proposal, if one exists. Each promised acceptor stops accepting lower proposal numbers and reports any earlier acceptance. If a value was already chosen, every new promise quorum overlaps its acceptance quorum. The highest-accepted-value rule carries that value through successive proposal numbers. Intersection supplies the contact point, and the promise and value-selection rules preserve the value. Paxos safety holds without a timing bound. Progress needs a reachable majority and conditions that let one proposal complete without perpetual interference. [Lamport, Paxos Made Simple](https://www.microsoft.com/en-us/research/publication/paxos-made-simple/)
 
-Chubby uses a master chosen with majority support and a master lease. In the simplified ZooKeeper-style example, increasing sequence IDs are assigned, the highest is chosen, and each process monitors the next-higher participant. The production ZooKeeper protocol elects a candidate using quorum votes and state history, then establishes a new epoch and synchronizes a quorum before activating that leader. If the leader fails, servers return to election. [ZooKeeper protocol internals](https://zookeeper.apache.org/doc/current/zookeeperInternals)
+Chubby uses a master chosen with majority support and a master lease. ZooKeeper has two distinct election contexts:
+
+- **Server ensemble:** elect a candidate with suitable transaction history, establish a new epoch and synchronize a quorum before activation. Losing quorum during activation causes a return to election. [ZooKeeper internals](https://zookeeper.apache.org/doc/r3.10.0/miscellaneous/internals/#leader-activation)
+- **Application election:** each contender creates an ephemeral sequential znode. The smallest sequence wins; others watch their immediate predecessor. Session expiry removes a failed contender's node. A notified contender rechecks whether it is now smallest before leading. [ZooKeeper election recipe](https://zookeeper.apache.org/doc/r3.4.13/recipes.html#sc_leaderElection)
+
+The predecessor watch avoids waking all contenders on every departure. A classroom highest-ID/next-higher-watch illustration uses a different ordering convention; it is not this application recipe.
 
 ## Election comparison
 

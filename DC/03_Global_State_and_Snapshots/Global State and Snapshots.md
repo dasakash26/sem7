@@ -4,7 +4,7 @@ A **distributed snapshot** records what each process is doing and which messages
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Global state**](#global-state) | Record process states and channel states. | A local-state-only picture can omit in-transit work. |
 | [**Consistent cut**](#consistent-cuts) | An included receive must have its send included. | An included send with excluded receive is allowed. |
@@ -48,11 +48,17 @@ Delivery rules matter because they determine what a process can infer from the o
 | Non-FIFO | Messages sent on the same channel may arrive out of order. |
 | Causal | If the send of one message happened before the send of another, a process that delivers both delivers the first one first. |
 
+Using histories, the channel-state definition can be written explicitly as
+
+$$SC_{ij}=\{m\mid send(m)\in h_i^{cut}\ \land\ receive(m)\notin h_j^{cut}\}.$$
+
+Here $h_i^{cut}$ is the prefix selected at process $P_i$. Thus an included send with an excluded receive belongs to the channel, even if the message has arrived by the time snapshot collection finishes.
+
 ## Consistent cuts
 
 ![Which send and receive events belong to the cut?](assets/cut-message-cases.svg)
 
-*Read the diagram:* A cut may contain an in-transit message. It must never include an effect while excluding that effect’s send event.
+*A cut may contain an in-transit message. It must never include an effect while excluding that effect’s send event.
 
 
 - A **cut** picks a prefix from each process history.
@@ -139,17 +145,25 @@ To assemble the snapshot, each process can send its record to the initiator. If 
 
 ### Marker exchange among three processes
 
+**Question.** Three processes have reliable FIFO channels in both directions. In the execution below, $P_1$ initiates and both other processes first record on its markers. Message $a$ arrives at $P_1$ from $P_2$ after local recording and before that channel’s marker; $b$ similarly arrives at $P_2$ from $P_3$. No other application message arrives during an open recording interval. Find every recorded channel state.
+
 ![Three-process marker exchange. Application message a crosses the cut from P2 to P1, and b crosses it from P3 to P2.](assets/chandy-lamport-marker-trace.png)
 
 *The diagram labels markers with M and application messages with a and b.*
+
+**Solution.** Apply the first-marker rule and then close each remaining incoming channel on its marker.
 
 1. $P_1$ records and sends markers to $P_2$ and $P_3$. They record on the marker from $P_1$, so the channel records $SC_{12}$ and $SC_{13}$ are empty.
 2. $P_1$ logs $a$ before the marker from $P_2$ arrives. $P_2$ logs $b$ before the marker from $P_3$ arrives. Therefore $SC_{21}=\{a\}$ and $SC_{32}=\{b\}$.
 3. The markers on $C_{23}$ and $C_{31}$ stop recording on those channels. Neither channel has a logged application message.
 
+**Result.** $SC_{21}=\{a\}$ and $SC_{32}=\{b\}$; $SC_{12},SC_{13},SC_{23},SC_{31}$ are empty.
+
 ### Token counting in a ring
 
-One token circulates along $P_1\to P_2\to P_3\to P_1$. The initiator $P_1$ passes the token to $P_2$ and then records. Each process passes the token on before recording its own state.
+**Question.** One token circulates along $P_1\to P_2\to P_3\to P_1$ on reliable FIFO channels. The initiator $P_1$ passes the token to $P_2$ and then records. Each process passes the token on before recording its own state. No token is created or destroyed. Determine the count at the recorded cut, including channel contents.
+
+**Solution.** Record local holdings and use markers to account for the token in transit.
 
 Reading the local counts independently can give three different results.
 
@@ -173,11 +187,13 @@ All three recorded local token counts are zero. The token returns to $P_1$ after
 | $C_{23}$ | 1 | 1 | 0 |
 | $C_{31}$ | 1 | 0 | 1 |
 
-Adding the local counts and the channel counts gives **one token**.
+**Result.** The local counts contribute 0 and the channels contribute $0+0+1$, giving **one token**.
 
 ### A trading snapshot
 
-$P_1$ starts with USD 1,000 and no widgets. It sends an order with USD 100 attached. $P_2$ starts with USD 50 and 2,000 widgets. It sends five widgets to $P_1$ before receiving the order.
+**Question.** $P_1$ starts with USD 1,000 and no widgets. It sends an order with USD 100 attached. $P_2$ starts with USD 50 and 2,000 widgets. It sends five widgets to $P_1$ before receiving the order. Account for money and widgets through the two sends and the receipt of the widgets. Assume no other creation, destruction or transfer.
+
+**Solution.** On each send, move the transferred quantity from the local holding to the channel; on receipt, move it from the channel to the recipient.
 
 ![After both sends, P1 holds USD 900 and P2 holds USD 50 and 1,995 widgets. USD 100 and five widgets are in transit.](assets/trading-in-transit.png)
 
@@ -190,7 +206,7 @@ $P_1$ starts with USD 1,000 and no widgets. It sends an order with USD 100 attac
 | After the widgets are sent | USD 900, 0 widgets | USD 50, 1,995 widgets | Order with USD 100, five widgets |
 | After $P_1$ receives the widgets | USD 900, 5 widgets | USD 50, 1,995 widgets | Order with USD 100 |
 
-The local holdings plus the channel contents add up to **USD 1,050 and 2,000 widgets** at each cut.
+**Result.** Local holdings plus channel contents remain **USD 1,050 and 2,000 widgets** at every listed cut.
 
 ## Applications of snapshots
 
@@ -219,6 +235,12 @@ Give each run an ID, such as `(initiator, sequence-number)`. Put that ID on ever
 
 A marker can overtake a message that was sent before it. If the receiver stops recording at that marker, it can miss a message still in transit.
 
+**Question.** A sender transmits application message $a$, records its state, and then sends a marker. On a non-FIFO channel, the marker overtakes $a$. Explain why the ordinary FIFO marker rule gives a wrong channel state.
+
+**Solution.** The receiver gets its first marker before $a$, records locally and marks that channel empty. Yet $a$'s send is included in the sender's prefix and its receive is outside the receiver's prefix. It belongs to the recorded channel. When $a$ arrives after the marker, the ordinary rule has already closed that channel's log and misses it.
+
+**Result.** The channel should contain **$a$**, rather than be empty. Non-FIFO recording needs additional information, such as colours plus send/receive accounting, as in Lai–Yang below.
+
 **Lai–Yang**
 
 1. Each process starts **white** and turns **red** when it records. Each message carries the sender’s colour at send time.
@@ -245,4 +267,8 @@ A message sent after a process records depends on that process’s delivery of t
 2. Take the vector timestamp of the last included event on each process. Use the zero vector for an empty prefix.
 3. Compare each timestamp with the cut counts, component by component. The cut is consistent if every timestamp is at most $(c_1,\ldots,c_n)$.
 
-**Example.** Select one event on each of two processes, with frontier vectors $[1,0]$ and $[2,1]$. The second vector requires two events at $P_1$, while the cut includes only one. Extend $P_1$’s history to include that event and check again. You can also shorten $P_2$’s history to leave out the event that depends on it.
+**Question.** A cut selects one event on each of two processes, with frontier vectors $[1,0]$ and $[2,1]$. Test consistency and describe a repair.
+
+**Solution.** Cut counts are $(1,1)$. The second frontier vector has first component 2, exceeding the included count 1 at $P_1$. It requires a predecessor absent from the cut. Include that predecessor at $P_1$ and recheck all frontier requirements, or shorten $P_2$'s prefix to exclude the dependent event.
+
+**Result.** The original cut is **inconsistent**. A repair must remove the missing-predecessor condition throughout the resulting cut, not merely change its drawn boundary.

@@ -4,7 +4,7 @@ A clock can answer two different questions. A physical clock estimates when an e
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Focus | Core idea | Key distinction |
 |---|---|---|
 | [**Causality**](#happened-before-and-concurrency) | Local order and message edges generate a partial order. | Concurrent events have neither happened-before direction. |
 | [**Lamport**](#lamport-scalar-clocks) | Causality implies increasing timestamps. | A smaller scalar timestamp does not prove causality. |
@@ -19,7 +19,7 @@ A clock can answer two different questions. A physical clock estimates when an e
 
 ![A message creates a causal edge between local histories](assets/causal-partial-order.svg)
 
-*Read the diagram:* Local arrows and send→receive arrows generate happened-before by transitivity. C and Y are concurrent in this pictured execution.
+*Local arrows and send→receive arrows generate happened-before by transitivity. C and Y are concurrent in this pictured execution.
 
 
 Lamport's relation $\rightarrow$ is the smallest relation satisfying:
@@ -38,7 +38,15 @@ Events are **concurrent**, written $a\parallel b$, when neither $a\rightarrow b$
 
 *Events with no directed path in either direction are concurrent.*
 
-To list concurrent pairs in an exam trace, draw process order to the right and each message arrow from send to delivery. Check reachability in both directions for each cross-process pair. For example, let $a_1\to a_2$, $b_1\to b_2$, and let the only message go from $a_1$ to $b_2$. The concurrent pairs are $(a_1,b_1)$, $(a_2,b_1)$, and $(a_2,b_2)$. The pair $(a_1,b_2)$ is causal because of the message arrow.
+To identify concurrent pairs, draw each process in its time direction and each message arrow from send to delivery. Check reachability in both directions for each cross-process pair. For example, let $a_1\to a_2$, $b_1\to b_2$, and let the only message go from $a_1$ to $b_2$. The concurrent pairs are $(a_1,b_1)$, $(a_2,b_1)$, and $(a_2,b_2)$. The pair $(a_1,b_2)$ is causal because of the message arrow.
+
+### Testing claims about concurrency
+
+**Question.** Are the following implications valid for distinct events: (i) $a\parallel b$ and $b\to c$ imply $a\to c$; (ii) $a\parallel b$ and $b\parallel c$ imply $a\parallel c$?
+
+**Solution.** Use three different processes, one for each named event. For (i), let $b$ send a message received at $c$, and leave $a$ independent of both. Then $b\to c$ but $a\parallel c$. For (ii), let $a$ send a message received at $c$, and leave $b$ independent of both. Then $a\parallel b$ and $b\parallel c$, yet $a\to c$.
+
+**Result.** Both implications are false. Concurrency is symmetric but is not transitive, and a relation through one concurrent event does not determine another causal relation.
 
 ## Lamport scalar clocks
 
@@ -61,6 +69,22 @@ The converse is false because concurrent events can receive different scalar tim
 ![Lamport scalar-clock trace](assets/lamport-clock-trace.png)
 
 *In the diagram, $P_2$ is at time 4 and receives timestamp 6 from $P_1$, so it advances to $\max(4,6)+1=7$.*
+
+### Worked Lamport trace
+
+**Question.** Initially all clocks are zero. $P_1$ performs $a$, sends $m_1$ to $P_2$, then performs $e$. $P_2$ receives $m_1$, performs $b$, and sends $m_2$ to $P_3$. $P_3$ performs $c$ before receiving $m_2$, then performs $d$. Timestamp every event and identify causality among $a,b,c,d,e$.
+
+**Solution.** Increment for local/send events; use $\max(\text{local},\text{received})+1$ on receipt.
+
+| Process | Events in local order and timestamps |
+|---|---|
+| $P_1$ | $a:1$, send $m_1:2$, $e:3$ |
+| $P_2$ | receive $m_1:3$, $b:4$, send $m_2:5$ |
+| $P_3$ | $c:1$, receive $m_2:6$, $d:7$ |
+
+Follow process order and message arrows. The path through both messages gives $a\to b\to d$; local order also gives $a\to e$ and $c\to d$. No message carries information from $e$ to the other named events.
+
+**Result.** Causal pairs are $(a,b),(a,d),(a,e),(b,d),(c,d)$. Concurrent pairs are $(a,c),(b,c),(b,e),(c,e),(d,e)$. Equal scalar timestamps imply concurrency for distinct events; unequal scalar timestamps alone do not decide causality.
 
 ## Vector clocks
 
@@ -99,6 +123,56 @@ $m_2$ and $m_3$ are concurrent because their vectors are incomparable.
 
 ![Vector-clock execution trace](assets/vector-clock-trace.png)
 
+### Worked scalar and vector timestamps
+
+**Question.** Start both scalar clocks at zero and both vectors at $(0,0)$, with components ordered $(P,Q)$. Process orders are $a,b,c,d,e$ at $P$ and $f,g,h,i,j$ at $Q$. Messages are $a\to f$, $b\to h$, $c\to j$, $g\to d$, $i\to e$. Find all timestamps.
+
+![Two process histories and five message dependencies](assets/2026-retest-q1d.png)
+
+**Solution.** A send increments its own component. A receive merges the message vector componentwise and then increments its own component. At $d$, for example, $P$ has $(3,0)$ and receives $(1,2)$, producing $(4,2)$. Its scalar value is $\max(3,3)+1=4$. At $e$, merge $(4,2)$ with $(2,4)$ and increment $P$'s component.
+
+| Process | Event | Scalar | Vector $(P,Q)$ |
+|---|---|---:|---|
+| $P$ | $a$ | 1 | $(1,0)$ |
+| $P$ | $b$ | 2 | $(2,0)$ |
+| $P$ | $c$ | 3 | $(3,0)$ |
+| $P$ | $d$ | 4 | $(4,2)$ |
+| $P$ | $e$ | 6 | $(5,4)$ |
+| $Q$ | $f$ | 2 | $(1,1)$ |
+| $Q$ | $g$ | 3 | $(1,2)$ |
+| $Q$ | $h$ | 4 | $(2,3)$ |
+| $Q$ | $i$ | 5 | $(2,4)$ |
+| $Q$ | $j$ | 6 | $(3,5)$ |
+
+**Result.** $e$ and $j$ both have scalar time 6 but incomparable vectors, so they are concurrent.
+
+### Worked concurrency diagram
+
+**Question.** The left process orders $e_1,e_2,e_3,e_4$ and the right orders $e_5,e_6,e_7,e_8,e_9$. Messages are $e_1\to e_6$, $e_7\to e_4$, $e_3\to e_9$. List concurrent pairs. Add a send concurrent with $e_5,e_6,e_7$ and a non-send event concurrent with $e_1,e_2,e_3$.
+
+![Read time upward and follow the three message arrows](assets/2025-sem-co1-concurrency.png)
+
+**Solution.** Same-process pairs are ordered. For each cross-process pair, test for a directed path in either direction. The first message orders $e_1$ before $e_6,e_7,e_8,e_9$; the second orders $e_5,e_6,e_7$ before $e_4$; the third orders $e_1,e_2,e_3$ before $e_9$.
+
+| Left event | Concurrent right events |
+|---|---|
+| $e_1$ | $e_5$ |
+| $e_2$ | $e_5,e_6,e_7,e_8$ |
+| $e_3$ | $e_5,e_6,e_7,e_8$ |
+| $e_4$ | $e_8,e_9$ |
+
+Place the new send between $e_3$ and $e_4$, with its receive after $e_9$. Place the new non-send event between $e_5$ and $e_6$. Neither placement introduces a path to or from the events with which concurrency is required.
+
+**Result.** There are **11 concurrent pairs**. To enforce causal delivery of messages, use the broadcast counters and hold-back tests below; those counters differ from the all-event vectors used in the preceding trace.
+
+### Comparing a set of vector timestamps
+
+**Question.** Are $(2,1,3,4)$, $(2,2,3,3)$ and $(3,3,2,5)$ pairwise concurrent event timestamps?
+
+**Solution.** The first two reverse order in components 2 and 4. Compared with either, the third has a larger first component but a smaller third component. Every pair is therefore incomparable.
+
+**Result.** All three pairs are concurrent under the full event-vector model.
+
 ## Differential vector clocks and matrix time
 
 In the worst case, exact causality represented by componentwise-ordered vectors needs $n$ components for $n$ processes. This lower bound concerns the full logical timestamp. A sender can sometimes transmit fewer components if the receiver can reconstruct it.
@@ -114,7 +188,11 @@ Process $P_i$ maintains:
 
 On a send to $P_j$, first increment $V_i[i]$ and set $LU_i[i]$ to the new local time. Send pairs $(k,V_i[k])$ only for $LS_i[j]<LU_i[k]$, then set $LS_i[j]$ to the new local time. On delivery, the recipient takes the componentwise maximum for the transmitted entries and increments its own component. Record the recipient's new local time in its $LU$ entry for every component that changed, including its own.
 
-**Example.** $P_i$ sent $[4,1,2]$ to $P_j$ previously and now sends at $[6,1,3]$, with $P_i=P_1$. Only $(1,6)$ and $(3,3)$ need to travel. FIFO delivery ensures $P_j$ already merged the unchanged entry 1 from the earlier message. The two auxiliary arrays and the vector use $O(n)$ space per process, and a message still carries up to $n$ entries in the worst case.
+**Question.** $P_i=P_1$ previously sent vector $[4,1,2]$ to $P_j$ and now sends at $[6,1,3]$. Which entries must travel if only changed components are transmitted and the FIFO baseline is established?
+
+**Solution.** Components 1 and 3 changed; component 2 remains 1. FIFO delivery ensures the receiver has merged the earlier message before this differential update.
+
+**Result.** Transmit **$(1,6)$ and $(3,3)$**. The vector and two auxiliary arrays use $O(n)$ space per process; worst-case messages still carry all $n$ components.
 
 ### Matrix time
 
@@ -189,13 +267,65 @@ Before $P_i$ broadcasts $m$, it increments $V_i[i]$ and attaches $T=V_i$. Proces
 
 Otherwise, $P_j$ buffers the message. After delivery it updates its vector componentwise and rechecks the buffer.
 
+### Worked BSS buffering trace
+
+**Question.** Begin at $(0,0,0)$ in component order $(P_1,P_2,P_3)$. $P_2$ broadcasts $M_1$, then $M_2$. After delivering $M_1$, $P_1$ broadcasts $M_3$, then later delivers $M_2$. $P_2$ later delivers $M_3$. At $P_3$, arrival order is $M_2,M_3,M_1$. Find every vector update, including buffered arrivals.
+
+![Broadcast events and arrival order at three processes](assets/2021-sem-co1-bss.png)
+
+**Solution.** Only a broadcast increments the broadcaster's component. Application delivery merges the vector; an ineligible arrival leaves the delivered-message vector unchanged.
+
+| Process | Event | Action | Vector afterward |
+|---|---|---|---|
+| $P_1$ | $a$ | Deliver $M_1$ | $(0,1,0)$ |
+| $P_1$ | $b$ | Broadcast $M_3$ | $(1,1,0)$ |
+| $P_1$ | $c$ | Deliver $M_2$ | $(1,2,0)$ |
+| $P_2$ | $d$ | Broadcast $M_1$ | $(0,1,0)$ |
+| $P_2$ | $e$ | Broadcast $M_2$ | $(0,2,0)$ |
+| $P_2$ | $f$ | Deliver $M_3$ | $(1,2,0)$ |
+| $P_3$ | $g$ | Buffer $M_2$: first $P_2$ broadcast missing | $(0,0,0)$ |
+| $P_3$ | $h$ | Buffer $M_3$: dependency $M_1$ missing | $(0,0,0)$ |
+| $P_3$ | $i$ | Deliver $M_1$ | $(0,1,0)$ |
+
+After $i$, $M_2$ and $M_3$ are both eligible and are concurrent broadcasts. If $M_2$ is delivered first, the intermediate vector is $(0,2,0)$; if $M_3$ is first, it is $(1,1,0)$.
+
+**Result.** After draining both buffered messages, $P_3$ reaches $(1,2,0)$ in either order. Checking only the sender-sequence condition would wrongly allow $M_3$ at $h$ before its cross-sender dependency $M_1$.
+
+### Reading a causal-broadcast diagram
+
+**Question.** Explain the vector updates and delayed delivery in the following three-process broadcast diagram.
+
+![Broadcast counts at send and delivery events](assets/2025-sem-co1-vector-diagram.png)
+
+**Solution.** $P_2$ broadcasts with $(0,1,0)$. $P_3$ delivers it and broadcasts with $(0,1,1)$. That second message reaches $P_1$ first, but depends on $P_2$'s first broadcast. $P_1$ buffers it until the missing message arrives, then delivers the two in causal order. After $P_2$ delivers $P_3$'s broadcast, its next broadcast carries $(0,2,1)$.
+
+**Result.** All three processes reach $(0,2,1)$. Vector metadata identifies the missing dependency; Lamport scalar timestamp inequality alone cannot establish it.
+
 ### Schiper-Eggli-Sandoz protocol
 
 SES applies causal order to **point-to-point** messages. A process tracks the timestamps of earlier sends it knows about, indexed by destination, and passes that knowledge along with messages. The receiver checks the entry for itself and buffers the message if it has yet to deliver a required predecessor. Delivery updates the receiver's knowledge and may unblock buffered messages.
 
-**Example.** $P_1$ sends $a$ to $P_3$ and then sends $b$ to $P_2$. After delivering $b$, $P_2$ sends $c$ to $P_3$. The dependency information carried through $b$ and $c$ tells $P_3$ to deliver $a$ first. $P_3$ does not wait for $b$, which was addressed to $P_2$. See [the original SES paper](https://doi.org/10.1007/3-540-51687-5_45).
+**Question.** $P_1$ sends $a$ to $P_3$, then $b$ to $P_2$. After delivering $b$, $P_2$ sends $c$ to $P_3$. Message $c$ arrives at $P_3$ before $a$. Explain SES delivery and whether $P_3$ must receive $b$.
+
+**Solution.** The chain $send(a)\to send(b)\to receive(b)\to send(c)$ makes $a$ a predecessor of $c$. Dependency metadata transferred through $b$ identifies the earlier send to destination $P_3$; $P_2$ passes that knowledge with $c$.
+
+| Event at $P_3$ | Required action |
+|---|---|
+| $c$ arrives, but the recorded predecessor $a$ is missing | Buffer $c$; network arrival is not application delivery. |
+| $a$ arrives and is delivered | Update dependency knowledge and recheck buffered $c$. |
+| $c$ becomes eligible | Deliver it after $a$. |
+
+**Result.** $P_3$ delivers **$a$ before $c$**. It does not wait for $b$, which was addressed to $P_2$. This destination-sensitive dependency tracking lets SES handle point-to-point communication; BSS's all-recipient broadcast counters cannot be applied unchanged. [Original SES paper](https://doi.org/10.1007/3-540-51687-5_45)
 
 A **version vector** uses one counter per replica to represent the updates included in an object version. A dominating vector identifies a version that includes the other's update history. Incomparable versions may contain concurrent updates and need an application-specific merge. Under eventual consistency, replicas converge when updates stop and all updates propagate, provided reconciliation is deterministic or otherwise convergent.
+
+### Concurrent object versions
+
+**Question.** Two replicas initially agree on an object's version vector $(2,3)$. While disconnected, replica A makes one update and replica B independently makes one update. Compare the new versions and explain what is needed for convergence.
+
+**Solution.** A increments its own component to $(3,3)$; B increments its own to $(2,4)$. Neither vector dominates the other: each includes an update absent from the other. A componentwise maximum $(3,4)$ records both histories only after both updates have been incorporated; choosing that metadata alone does not merge the object contents.
+
+**Result.** The versions are **concurrent**. Replicas must propagate both updates and apply a convergent reconciliation rule, such as a suitable deterministic merge or application conflict resolution. Version vectors detect the conflict; they do not resolve it automatically.
 
 ## Physical clocks and synchronization
 
@@ -220,6 +350,14 @@ A quartz oscillator gives a machine regular ticks, with a small rate error that 
 
 If each clock's fractional rate error is at most $\rho$, two clocks that start aligned can diverge by up to $2\rho t$ after elapsed time $t$. To hold pairwise skew below $D$ from an ideal alignment, resynchronize within $D/(2\rho)$.
 
+In the idealized GPS range model, satellite $s$ broadcasts position $(x_s,y_s,z_s)$ and send time $t_s$. If the receiver's displayed arrival time is $t_r$ and $b$ is its clock reading minus reference time, then
+
+$$\sqrt{(x-x_s)^2+(y-y_s)^2+(z-z_s)^2}=c(t_r-b-t_s).$$
+
+Here $c$ is signal propagation speed and $(x,y,z)$ is the unknown receiver position. Four satellites supply four equations for three coordinates and $b$, ignoring propagation and measurement corrections.
+
+Clock errors also affect more than logs: a build system may misjudge whether a source is newer than its output, while a server may incorrectly accept an expired credential. Synchronization limits these errors; it does not replace causal ordering or authentication.
+
 ### Cristian's method
 
 A client sends a request at local time $t_0$, receives the server's timestamp $T_s$ at $t_1$, and assumes roughly equal forward and reverse delays. With negligible server processing, it estimates the server time as
@@ -229,6 +367,14 @@ $$T_s+\frac{t_1-t_0}{2}.$$
 The estimate is uncertain because the two network delays need not be equal.
 
 ![Cristian clock-synchronization exchange](assets/cristian-algorithm.png)
+
+### Worked Cristian estimate and choice of synchronization method
+
+**Question.** A client sends at 10:15:20.200 and receives a server reply at 10:15:20.500. The server's reply timestamp is 10:15:20.320. Find the round trip and estimated time on receipt. Assume negligible processing and equal path delays. Which method suits hospital servers needing internal agreement without a permanently reliable external source?
+
+**Solution.** Round trip is $500-200=300$ ms. Estimated return delay is $300/2=150$ ms. Add this to the server timestamp: $320+150=470$ ms. Unequal path delays bias this estimate; processing time must be removed if it is significant.
+
+**Result.** Set the client to **10:15:20.470** at receipt, an adjustment of $-30$ ms relative to its displayed time. Berkeley can align the hospital group internally, provided a working master can be elected/replaced and enough reliable samples remain. It does not itself guarantee UTC accuracy.
 
 ### Four-timestamp exchange
 
@@ -240,7 +386,11 @@ $$\theta=\frac{(t_2-t_1)+(t_3-t_4)}{2}.$$
 
 $\delta$ removes server processing time from the observed round trip. The offset $\theta$ averages the forward and reverse estimates under the symmetry assumption.
 
-**Worked example.** With $(t_1,t_2,t_3,t_4)=(100,116,120,124)$ ms, network round trip is $24-4=20$ ms and the estimated server offset relative to the client is $(16-4)/2=6$ ms. An unequal delay on the two paths biases this estimate.
+**Question.** A four-timestamp exchange gives $(t_1,t_2,t_3,t_4)=(100,116,120,124)$ ms. Find the network round trip and server offset relative to the client under symmetric path delays.
+
+**Solution.** Total elapsed client time is $124-100=24$ ms; server processing is $120-116=4$ ms. Subtract processing to obtain $\delta=24-4=20$ ms. The forward and reverse offset estimates give $\theta=((116-100)+(120-124))/2=(16-4)/2$.
+
+**Result.** Network round trip is **20 ms** and the server is estimated **6 ms ahead**. Asymmetric forward/reverse delays bias the offset estimate.
 
 ### Berkeley method
 
