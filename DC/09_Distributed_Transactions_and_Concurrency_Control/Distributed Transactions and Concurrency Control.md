@@ -1,328 +1,151 @@
 # 9. Distributed transactions and concurrency control
 
-Suppose a transfer debits an account at site A and credits an account at site B. The sites must decide together whether the transfer takes effect. Other transactions must also see a valid sequence of balance changes. A **distributed transaction** is one logical transaction whose operations execute at multiple sites.
+When one transaction changes data at several sites, every site must follow the same decision. This chapter follows how the lecture builds that idea: [the problem](#the-atomic-commit-problem) → [2PC](#two-phase-commit) → [failure and recovery](#two-phase-commit-recovery) → [3PC](#three-phase-commit).
 
-| ACID property | What it means for the transfer |
-|---|---|
-| Atomicity | Both debit and credit take effect, or both are undone. |
-| Consistency | A valid initial state moves to a valid state, preserving rules such as the total balance. |
-| Isolation | Concurrent operations observe effects allowed by the isolation level. Serializable isolation is equivalent to some serial order. |
-| Durability | A committed transfer survives failures covered by the recovery model. |
+## The atomic commit problem
 
-## Transaction-management framework and architecture
+Suppose a bank transfer subtracts money at site A and adds it at site B. The debit and credit are two parts of one **transaction**. To **commit** means to keep those changes. To **abort** means to discard or undo them.
 
-The transaction manager at the originating site coordinates the logical transaction and sends operations to participating sites. A distributed query planner chooses where relational operators run. The commit coordinator collects votes and distributes the outcome. The **local transaction managers** execute operations at the participating sites. Each site's **scheduler** handles concurrent accesses and its **recovery manager** maintains a durable log. A communication layer sends operations, votes, and decisions. **Two-phase commit** (2PC) coordinates the outcome. **Two-phase locking** (2PL) constrains concurrent access.
+The goal is **atomic commit**. Both sites must eventually commit, or both must abort. They can learn the decision at different times. The hard case is when a site crashes or the network stops carrying messages while they are deciding. A site that hears nothing cannot tell whether the other site crashed, is slow, or already received a decision.
 
-## At a glance
-
-| Focus | Core idea | Key distinction |
-|---|---|---|
-| [**Atomic commit**](#two-phase-commit) | Participants obey one durable commit/abort decision. | A prepared YES voter may block; timeout alone cannot imply abort. |
-| [**3PC**](#three-phase-commit) | Spread PRECOMMIT before the final decision. | Nonblocking needs stronger timing and failure assumptions. |
-| [**Serializability**](#schedules-and-conflicts) | Conflicting operations determine the precedence graph. | An acyclic conflict graph yields conflict serializability. |
-| [**2PL**](#two-phase-locking) | Acquire during growth, release during shrinking. | Two-phase locking and two-phase commit solve different problems. |
-| [**Timestamp rules**](#timestamp-ordering-concurrency-control) | Enforce the declared transaction timestamp order. | Check read/write timestamps and the obsolete-write convention. |
-
-### Where coordination is placed
-
-| Architecture | Organization | Consequence |
-|---|---|---|
-| Central coordinator or scheduler | One service orders a transaction's commit or conflicting operations. | Simpler coordination; availability and load depend on that service or its replicas. |
-| Data-partitioned sites | Each site stores part of the data and schedules its local operations. | Cross-site transactions require a compatible global serialization and commit outcome. |
-| Replicated data | Multiple sites store a logical item; a designated primary or coordinated replica protocol orders updates. | Replica consistency and failure recovery must be coordinated with transaction atomicity. |
-
-A transaction may use a central commit coordinator while locking remains distributed. Placement of data, scheduling and commit decisions are separate architectural choices. For a transfer, the participants may tentatively update their own records under local recovery protection, then publish a compatible outcome through atomic commit.
-
-## Global and local execution plan
-
-**Question.** A query at site 0 asks for car and home information for every person with salary above 100000. The following relations are distributed across sites. Propose a global execution plan, distinguish the local plans and explain how data movement can be reduced.
-
-- `Person(SSN, Name, Profession, Salary)` at site 1
-- `Car(Name, Make, Year, SSN)` at site 2
-- `Home(Address, Rooms, SSN)` at site 3
-- Query submitted at site 0
-
-**Solution.** Push the salary test and projections to the sites holding the data.
-
-1. Site 0 sends selection/projection to site 1:
-   `SELECT SSN,Name FROM Person WHERE Salary > 100000`.
-2. Site 1 returns qualifying (SSN,Name) values.
-3. Send qualifying SSNs to sites 2 and 3, preferably batched.
-4. Site 2 filters car rows by the qualifying SSNs and projects the requested fields.
-5. Site 3 does the same for home rows.
-6. Ship reduced results to site 0, or ship the smaller relation to one join site.
-7. Join on SSN and format the result. If qualifying people must appear even when they have no car or home row, use left joins from the qualifying Person rows.
-
-The global plan chooses sites, operation placement, join order, and data movement. Each local plan chooses scans or indexes, join implementation, buffering, and local locking. Shipping only qualifying join keys to filter remote relations is the semijoin idea.
-
-~~~text
-Site 0 -> Site 1   Select salary > 100000, project SSN and name
-Site 1 -> Site 0   Qualifying SSN, name
-Site 0 -> Site 2   Qualifying SSNs, requested car fields
-Site 0 -> Site 3   Qualifying SSNs, requested home fields
-Sites 2/3 -> Site 0   Matching rows with SSN for the join
-Site 0 -> caller  Joined result
-~~~
-
-**Result.** Filter/project at the data sites and exchange qualifying keys and matching rows before the final join. This plan describes read-query traffic. If a transaction also changes data, PREPARE, vote and decision messages form a separate commit protocol.
-
-## Atomic commit and logging
-
-Each participant must force enough information to stable log before sending a vote/decision that another site will rely on. Typical records:
-
-- `START T`
-- update before/after information as required by recovery design
-- `READY/PREPARED T`
-- `COMMIT T` or `ABORT T`
-- `END T`
-
-The write-ahead logging rule forces relevant log records before dirty data pages and forces the commit decision before reporting success.
+A **resource** is something a transaction uses, such as data or messages. A **resource manager** controls that resource. If a transaction uses resources managed at several sites, each manager must be able to finish its part after a failure.
 
 ## Two-phase commit
 
-![Two-phase commit: vote first, then one durable decision](assets/two-phase-commit.svg)
+### Who takes part?
 
-*A YES voter is prepared and may have to wait for the durable decision. Two-phase commit provides atomic commit, not serializable scheduling.
+Call the transaction `T`. The place where it starts is its **home site**, written `home(T)`. The **coordinator** at the home site runs the commit protocol. A **participant** is a resource manager that `T` used. In the transfer, the account managers at A and B are participants. The coordinator starts 2PC after the transaction has finished its local operations.
 
+The lecture assumes **fail-stop** failures. A failed site stops working rather than sending incorrect protocol messages. When it recovers, it can read the records it saved to **stable storage**, such as a log on disk that survives the crash.
 
-### Phase 1 - prepare/vote
+### What does ready mean?
 
-1. Coordinator writes `START-2PC` and sends `PREPARE(T)` to all participants.
-2. Each participant checks whether it can commit.
-3. If yes, it force-writes `READY(T)` and replies `YES`; it must retain locks/resources and cannot unilaterally abort.
-4. If no, it writes `ABORT(T)`, undoes as necessary, and replies `NO`.
+An **after-image** is the value left by an update. If a credit changes a balance from ₹200 to ₹300, the after-image is ₹300. A participant is **ready** once it can finish its part after a restart. In the lecture's model, that means all of the transaction's after-images at that participant are in stable storage.
 
-### Phase 2 - decision
+Suppose the coordinator commits while B has ₹300 only in memory. A keeps its debit, but B crashes and loses its new balance. When B returns, it may know the decision and still be unable to restore the credit. That is why the coordinator needs every participant to be ready before it can commit.
 
-- If every vote is YES, coordinator force-writes `COMMIT(T)` and sends `COMMIT` to all.
-- If a participant votes NO or a vote is missing when the coordinator decides to abort, the coordinator durably records ABORT(T) before sending ABORT in this basic logging protocol.
-- Participants force-write the received decision, commit/undo, release locks, and acknowledge.
-- Coordinator writes `END(T)` after acknowledgements according to the implementation.
+### Phase 1 — Ask and vote
 
-Atomicity comes from the rule that a YES voter enters a prepared state and obeys the single durable coordinator decision. Votes, decisions, and acknowledgements carry the transaction identifier so retries can be handled without applying an update twice.
+1. The coordinator writes `PREPARE T` in its log and **forces** it, meaning it waits for the record to reach stable storage. It then sends **Request-to-Prepare** to all participants.
+2. A participant that can commit writes `READY T`, forces its log records for `T` to stable storage, then replies **Prepared**. This is its YES vote.
+3. A participant that cannot commit records `NO T` and replies **No**. A participant can also delay its vote. The coordinator needs all YES votes to commit and can choose to abort if it stops waiting for a missing one.
 
-### Recovery and blocking
+Voting Prepared is a promise to follow the final decision. From this point, the participant must preserve its work so it can carry out either outcome.
 
-| Failure point | Durable information | Recovery action |
-|---|---|---|
-| Participant fails without preparing | Participant has no `READY` record. | The coordinator can abort if it did not receive YES. The unprepared participant can undo local work. |
-| Participant fails after preparing | Participant has `READY`; it may have voted YES. | Recover its prepared state and learn the decision. It cannot unilaterally abort. |
-| Coordinator fails after all YES votes but before logging COMMIT | No durable commit decision exists in the basic protocol. | On recovery it can record and communicate ABORT. Prepared sites may have to wait until the coordinator recovers. |
-| Coordinator fails after logging COMMIT | The durable decision is COMMIT. | Resend COMMIT until participants acknowledge. Reapplying a decision message must be safe. |
-| A partition separates prepared sites from the decision | READY gives no evidence of the final decision. | Sites can remain blocked even while holding locks. |
+### Phase 2 — Record and send the decision
 
-A prepared site cannot use a timeout as its decision. It may be in an execution where the coordinator has already committed, or one where another participant voted NO. A reachable participant that knows the decision can relay it. If everyone reachable knows only that they are prepared, the uncertainty remains. A crash that preserves the stable logs can be handled by recovery and retransmission. A permanent partition or permanent loss of the only durable decision record can prevent basic 2PC from completing safely. The protocol also assumes participants follow it. Consensus-backed commit protocols can replicate decision state under additional fault assumptions. [Gray and Lamport on transaction commit](https://arxiv.org/abs/cs/0408036)
+1. If everyone voted Prepared, the coordinator chooses **COMMIT**. If anyone votes No, it chooses **ABORT**.
+2. The coordinator forces that decision to its log **before** sending it. Once the record is stable, the decision cannot change. If the coordinator restarts, it can read and send the same decision again.
+3. Each participant carries out the decision locally and replies **Done**.
 
-### Message cost and uncertainty
+![The coordinator and participants exchange four messages in the commit case](assets/two-phase-commit-message-flow.png)
 
-For $n$ participants and a separate coordinator, basic successful 2PC uses $n$ PREPARE requests, $n$ votes, $n$ decisions, and $n$ acknowledgements: $4n$ messages. Excluding final bookkeeping acknowledgements gives $3n$. With equal one-way delay $d$, simultaneous sends, and negligible processing/logging time, participants learn the outcome after about $3d$. The coordinator can choose COMMIT after votes arrive at about $2d$, but it must durably log the decision before announcing it. Real latency includes forced log writes and the slowest participant.
+*Read top to bottom. The stack on the right represents all participants. In the abort case, a No vote leads to Abort in place of Commit.*
 
-A participant's **uncertainty period** starts when it votes YES and ends when it learns the final outcome. Before YES it can refuse and abort; after YES it has promised to obey a decision that may already exist elsewhere. DONE/ACK messages let the coordinator finish cleanup and forget the transaction; they do not create the commit decision and may be batched.
+**Message cost.** In a failure-free run, three message stages deliver the decision: request, vote, and decision. Done is a fourth stage used for bookkeeping. The coordinator can batch Done messages for cleanup, and they do not delay delivery of the decision.
 
-### Learning a decision from other participants
+### Why a prepared site can get stuck
 
-A prepared participant can run a termination inquiry when its coordinator is unavailable:
+Before voting Prepared, a participant can refuse and abort its work. After it votes Prepared, it enters the **uncertainty period**, which ends when it learns the decision.
 
-| Reachable participant's durable state | Safe conclusion |
+Suppose B has voted Prepared and hears nothing. A might have voted No, in which case the decision is ABORT. Or A might already have received COMMIT. B's local `READY` record looks the same in both cases. If it guessed, it could do the opposite of A. It has to wait or find a site that knows the outcome.
+
+## Two-phase commit recovery
+
+### A participant restarts
+
+The participant reads its log. **Redo** means applying committed changes again if needed. **Undo** means reversing tentative changes that will not be kept.
+
+| What the log contains | What the participant does |
 |---|---|
-| COMMIT | Commit; relay the established decision. |
-| ABORT | Abort; relay the established decision. |
-| Not prepared and able to refuse preparation | It can vote NO/abort, ruling out a valid all-YES commit. Coordinate that refusal so a delayed PREPARE cannot later turn it into YES. |
-| Every reachable participant is only READY | Remain uncertain; an unreachable site may know the decision. |
+| `COMMIT T` | Redo the updates as needed. |
+| `ABORT T` | Undo the updates as needed. |
+| `READY T` and no final decision | Ask the coordinator for the outcome, then redo or undo as directed. |
+| No commit-control record for `T` | It did not vote Prepared. Undo its tentative work. |
 
-A missing reply is not the same as evidence that a participant never prepared. During recovery under strict locking, restore the locks needed to protect an in-doubt transaction before admitting conflicting new work. Logging the held lock set with READY can support this restoration. Unrelated transactions may then proceed while decision recovery continues.
+### The coordinator becomes unreachable
 
-### Worked recovery decision
+A participant that is waiting can ask other participating sites what they recorded.
 
-**Question.** A coordinator and three participants use basic 2PC. All three force READY and vote YES. The coordinator force-writes COMMIT, delivers COMMIT only to $P_1$, then crashes. $P_2$ can reach $P_1$; $P_3$ is isolated from both. What may each participant do?
+| What a reachable site knows | What follows |
+|---|---|
+| It has `COMMIT T` | The transaction must commit. Spread the established decision. |
+| It has `ABORT T` | The transaction must abort. Spread the established decision. |
+| It never prepared and can refuse to prepare | The coordinator could not have obtained all YES votes. That site can refuse, so the transaction can abort. |
+| Every reachable site reports only `READY T` | The sites still cannot tell which decision was made. They may have to wait for the coordinator to recover. |
 
-**Solution.** $P_1$ records and applies COMMIT. $P_2$ obtains the durable decision from $P_1$ and can commit. $P_3$ knows only its own READY state; its timeout supplies no evidence about the outcome. When contact resumes, it obtains COMMIT and applies it.
+The last case is the **blocking problem**. A site can be running normally and still be unable to finish the transaction.
 
-**Result.** $P_1$ and $P_2$ can commit while $P_3$ remains prepared and blocked. Atomic commit requires compatible outcomes; it does not require simultaneous completion at every site.
+### The network splits
+
+A **network partition** divides the sites into groups that cannot communicate with one another. If the coordinator and all participants are in the same group, 2PC can run normally. Otherwise:
+
+- Participants that cannot reach the coordinator use the coordinator-failure rules above. If they find only READY records, they may still have to wait.
+- The coordinator treats unreachable participants as failed for communication purposes and follows the ordinary protocol. It can decide to abort while still missing a required vote. If it has already recorded a decision, it must keep that decision.
+
+### Recovery and locks
+
+A transaction is **in doubt** at a recovering site if the log contains `READY T` but neither a COMMIT nor an ABORT record. The site must contact other sites to find out what happened. In the meantime, another transaction must not read or overwrite data that still needs protection.
+
+The slide's recovery method saves `READY T, L`, where `L` lists the locks held for `T` when the record was written. The slide allows read locks to be omitted from that list. The recovering site reacquires the recorded locks before accepting new work. Work on other data can then proceed while the site learns and applies the final decision for `T`.
+
+### What commit protocols cannot guarantee
+
+- **Freedom from blocking under every communication failure.** A communication failure can make a participant wait in any atomic commit protocol.
+- **Independent recovery in every case.** Independent recovery would let a restarted site decide from its local information alone. A site with only a READY record may need information from another site, so a commit protocol cannot always guarantee this.
 
 ## Three-phase commit
 
-Two-phase commit combines learning that everyone is ready with the final decision. **Three-phase commit (3PC)** inserts a durable **PRECOMMIT** state between voting and committing. It spreads evidence that all participants voted YES before anyone commits, enabling a replacement coordinator to finish some runs that would block in 2PC.
+### Why add PRECOMMIT?
 
-### Assumptions and normal execution
+In 2PC, a participant that voted Prepared knows only that **it** is ready. **Three-phase commit (3PC)** adds **PRECOMMIT** after the coordinator learns that **everyone** is ready. Participants save this information before acknowledging it. The final COMMIT follows that extra exchange.
 
-The nonblocking argument requires bounded communication/processing delays, suitable crash detection, no network partition, and enough operational sites to retain the required protocol state. Participants are non-Byzantine: they follow the protocol and recover using stable storage. These assumptions are stronger than those required for 2PC safety.
+If the coordinator fails, its replacement can inspect the survivors' logs. Finding a PRECOMMIT record at an eligible survivor tells it to continue the commit path. If all eligible survivors are still uncertain, the replacement can abort under the failure assumptions below when it can rule out an earlier commit.
 
-```text
-Coordinator                       Every participant
-    | ----- CAN-COMMIT / PREPARE ------> |
-    | <------------ YES / NO ----------- |  READY after durable YES
-    | ----------- PRECOMMIT ----------> |
-    | <------------- ACK -------------- |  durably PRECOMMITTED
-    | ------------- COMMIT -----------> |  COMMITTED
-```
+### The three phases
 
-1. **Vote:** collect YES/NO as in 2PC. A NO, or a missing vote before proceeding, permits the coordinator to abort.
-2. **Precommit:** after all YES votes, force PRECOMMIT and distribute it. Participants force their PRECOMMIT records before acknowledging. PRECOMMIT means all votes were YES; it is still distinct from applying the final COMMIT.
-3. **Commit:** after the required precommit acknowledgements, force COMMIT and distribute the decision. Participants log it, finish local recovery actions, and release resources.
-
-The simple all-participant version waits for every precommit acknowledgement in the failure-free run. The bounded-failure variant permits progress after enough sites hold PRECOMMIT. If at most $K$ sites may fail, $K+1$ distinct holders ensure at least one survives: the coordinator's durable copy plus $K$ participant acknowledgements is one way to reach that count. If too few participants exist, additional witnesses can retain the state. Do not confuse $K$ extra copies with $K$ total copies.
-
-### Coordinator failure and participant recovery
-
-Surviving sites elect one replacement coordinator and collect states under the same failure assumptions:
-
-| Reported state | Action |
-|---|---|
-| A final COMMIT or ABORT is known | Propagate that established outcome. A correct execution cannot contain both. |
-| No final decision, but an operational site knows PRECOMMIT | Bring READY sites into PRECOMMIT, obtain the required acknowledgements, and finish commit. |
-| All operational participants remain READY, with no PRECOMMIT evidence | The termination protocol may abort only when its timing, membership, and survivor guarantees rule out an unseen commit. |
-
-A returning site with COMMIT redoes as needed; one with ABORT undoes as needed. READY or PRECOMMIT without a final decision requires learning the current outcome and rejoining the termination protocol. A stale PRECOMMIT log from a recovered process alone must not override the outcome selected by the surviving group. Recovery is not an independent timeout-based decision.
-
-### Worked 3PC termination
-
-**Question.** Three participants voted YES. $P_1$ and $P_2$ recorded PRECOMMIT, $P_3$ remains READY, and the coordinator fails before sending COMMIT. Assuming the stated 3PC failure conditions hold and all three participants are reachable, how does a replacement finish?
-
-**Solution.** It gathers states and finds PRECOMMIT evidence. It sends PRECOMMIT to $P_3$, which logs it and acknowledges. Once the required acknowledgements are present, the coordinator logs and sends COMMIT.
-
-**Result.** All three commit through a coordinated termination protocol. If instead every valid survivor were only READY and the protocol's guarantees excluded an unseen commit, the group could abort.
-
-### Costs and limits
-
-For $n$ participants and a separate coordinator, the displayed successful exchange has $5n$ messages before optional final commit acknowledgements: prepare, vote, precommit, acknowledgement, commit. This is five one-way message stages rather than 2PC's three stages through decision delivery, plus extra durable logging.
-
-| Property | 2PC | 3PC |
+| Phase | Coordinator | Participants |
 |---|---|---|
-| Intermediate promise | READY | READY, then PRECOMMIT |
-| Coordinator failure | All reachable sites may be READY and block. | Extra state can allow termination under stronger assumptions. |
-| Network partition | Preserves atomicity by allowing prepared sites to block. | Basic timeout-driven nonblocking reasoning is invalid; additional protection may require blocking. |
-| Main cost | Fewer stages and logs | More stages, logs, and recovery complexity |
-
-No protocol can both preserve atomic commit and guarantee progress under arbitrary communication failure. Likewise, a recovering participant cannot always decide from its local log alone: READY is compatible with different decisions elsewhere. The extra 3PC phase improves progress only inside its failure model; it does not make an asynchronous partition disappear.
-
-## Schedules and conflicts
-
-Operations conflict when they are from different transactions, access the same item, and at least one is a write:
-
-- `R1(X)` and `W2(X)` conflict.
-- `W1(X)` and `R2(X)` conflict.
-- `W1(X)` and `W2(X)` conflict.
-- Two reads do not conflict.
-
-An execution schedule interleaves transaction operations while preserving each transaction’s program order. A serial schedule completes one transaction before beginning the next. A schedule is conflict-serializable exactly when its precedence graph is acyclic. Add edge $T_i\to T_j$ when a conflicting operation of $T_i$ occurs before the one of $T_j$. A topological sort gives an equivalent serial order.
-
-**Question.** For `W1(X), R2(X), W2(Y), R1(Y)`, construct the precedence graph and test conflict serializability. Let X and Y be at different sites. Is acyclicity at each local site sufficient?
-
-**Solution.** The write/read conflict on X gives $T_1\to T_2$. The write/read conflict on Y gives $T_2\to T_1$. Each site's local graph contains only one direction, but their union contains a cycle.
-
-**Result.** The schedule is **not conflict-serializable**. Local acyclicity alone does not establish global serializability. A precedence edge orders conflicting operations; a wait-for edge represents a current block. The graphs answer different questions.
-
-## Two-phase locking
-
-Every transaction has:
-
-- **Growing phase:** acquire/upgrade locks; release none.
-- **Shrinking phase:** release/downgrade locks; acquire no new lock.
-
-Strict 2PL holds all exclusive locks until commit/abort. Rigorous 2PL holds all locks until commit/abort. These stricter forms simplify recovery and avoid cascading aborts.
-
-### Why 2PL is sufficient for conflict serializability
-
-Define a transaction's lock point as the instant it acquires its final lock. If $T_i$ has a conflicting operation before $T_j$, the required lock held by $T_i$ must be released before $T_j$ acquires its conflicting lock. Under 2PL, $T_i$'s lock point is before that release, while $T_j$'s lock point is after its acquisition. Thus every precedence edge follows lock-point order. A cycle would require a lock point to precede itself, impossible.
-
-### Why 2PL is not necessary
-
-The serial schedule
+| **1. Vote** | Sends Request-to-Prepare as in 2PC. Aborts if a participant votes No or if it times out before obtaining all Prepared votes. | Save their work and vote Prepared, or reply No. |
+| **2. Precommit** | After all Prepared votes, forces `PRECOMMIT T` and sends PRECOMMIT. If the preliminary decision is abort, records and sends ABORT instead. | Record the message. On PRECOMMIT they now know all sites voted YES and acknowledge it. On ABORT they undo their work. |
+| **3. Commit** | When the required acknowledgements arrive, forces `COMMIT T` and sends COMMIT. | Finish their local work using that decision. |
 
 ```text
-T1: lock X; W1(X); unlock X; lock Y; W1(Y); unlock Y
-T2: lock X; W2(X); unlock X
+Coordinator                     Participants
+    ───── Request-to-Prepare ────────▶
+    ◀────────── Prepared ─────────────
+    ─────────── PRECOMMIT ───────────▶
+    ◀──────── Acknowledge ────────────
+    ──────────── COMMIT ─────────────▶
 ```
 
-is serial/serializable because all $T_1$ operations precede $T_2$, but $T_1$ acquires `Y` after releasing `X`, violating 2PL. Therefore 2PL is sufficient, not necessary.
+### When missing acknowledgements can be tolerated
 
-### Distributed 2PL
+The lecture's bounded-failure version assumes no network partition, at most $K$ site failures in its model, and at least $K+1$ operational sites. Here $K$ is the number of failures the system is designed to tolerate. Before sending COMMIT, the coordinator holds a durable PRECOMMIT record and has received $K$ acknowledgements from other sites that also recorded it. These $K+1$ records are on distinct sites. Additional witnesses can hold the record if there are too few participants.
 
-Locks are held by data-owning sites or a distributed lock manager. A transaction may wait across sites, creating distributed deadlock; detection/timeout/prevention is needed. Under distributed 2PL, acquisitions at all sites belong to one growing phase. With strict 2PL and 2PC, each prepared participant retains its exclusive locks until it learns and applies the final decision. This prevents other transactions using the same locking protocol from reading uncommitted writes. It also extends blocking when the decision is delayed.
+If $n$ is the total site count and $K+1>n/2$, a majority knows the preliminary decision. If the failure bound is exceeded, the protocol may block. A timeout alone does not justify skipping acknowledgements outside the failure assumptions.
 
-## Timestamp-ordering concurrency control
+### A participant restarts
 
-Assign each transaction timestamp $TS(T)$. Each item $X$ maintains:
+| What the log contains | Recovery action |
+|---|---|
+| `COMMIT T` | Redo as needed. |
+| `ABORT T` | Undo as needed. |
+| `READY T` or `PRECOMMIT T`, with no final decision | Ask the coordinator for the current outcome or stage. Apply COMMIT or ABORT if settled. If the protocol is still in PRECOMMIT, resume there, recording or acknowledging it as required. |
+| No `READY T` and no final decision | Undo the local changes and record ABORT. |
 
-- $readTS(X)$: largest timestamp of a successful reader
-- $writeTS(X)$: largest timestamp of a successful writer
+### The coordinator fails
 
-Basic rules:
+A participant that voted Prepared and times out waiting for PRECOMMIT or COMMIT uses the **termination protocol**. The active sites choose a replacement coordinator. It asks each site for its status from the log: committed, aborted, precommitted, ready, or not ready. A site that failed and just recovered does not use an old PRECOMMIT record as evidence when reporting its status in this election.
 
-- `read_T(X)` is rejected/aborted if $TS(T)<writeTS(X)$; otherwise read and set $readTS(X)\gets\max(readTS(X),TS(T))$.
-- `write_T(X)` is rejected/aborted if $TS(T)<readTS(X)$ or, in the basic rule, if $TS(T)<writeTS(X)$; otherwise write and update $writeTS$.
+The replacement applies the following rules in order:
 
-Thomas's write rule still aborts the write if $TS(T)<readTS(X)$. If that check passes but $TS(T)<writeTS(X)$, it can skip this obsolete write because a newer value is already installed.
+1. **A final decision is known.** If a site reports COMMIT, finish commit. If a site reports ABORT, finish abort.
+2. **No final decision, but an eligible survivor reports PRECOMMIT.** Send PRECOMMIT to sites that are still uncertain and resume from that phase.
+3. **The live sites are all uncertain.** Abort if enough sites have reported under the failure model to rule out a prior COMMIT. If the required survivors cannot be reached, the reasoning for abort no longer holds.
 
-### Applying timestamp rules
-
-**Question.** Initially $readTS(X)=writeTS(X)=0$. In order, $T_{20}$ reads X, $T_{10}$ attempts to write X, $T_{30}$ writes X, and $T_{25}$ attempts to read X. Subscripts are transaction timestamps. Apply basic timestamp ordering. Separately, suppose $readTS(X)=10$, $writeTS(X)=30$ and $T_{20}$ attempts a write: compare basic ordering with Thomas's rule.
-
-**Solution.** Test an operation before changing metadata. An aborted operation does not advance either timestamp.
-
-| Operation | Test and action | $readTS(X)$ | $writeTS(X)$ |
-|---|---|---:|---:|
-| $R_{20}(X)$ | $20\ge0$: allow and record reader | 20 | 0 |
-| $W_{10}(X)$ | $10<20$: abort older writer | 20 | 0 |
-| $W_{30}(X)$ | $30\ge20$ and $30\ge0$: allow | 20 | 30 |
-| $R_{25}(X)$ | $25<30$: abort reader of a too-new value | 20 | 30 |
-
-In the separate case, $20\ge10$ passes the reader test but $20<30$ makes the write obsolete. Basic ordering aborts; Thomas's rule ignores that write and leaves the metadata unchanged.
-
-**Result.** In the first trace, $T_{10}$ and $T_{25}$ abort. Thomas's rule changes the handling of an obsolete write only after the reader test passes; it does not allow an older write to invalidate a newer reader.
-
-## Optimistic concurrency control
-
-Assume conflicts are rare. A transaction has:
-
-1. **Read/execution phase:** read database, buffer writes privately.
-2. **Validation phase:** test whether committing would violate serializability with overlapping transactions.
-3. **Write phase:** if valid, install writes atomically; otherwise abort/restart.
-
-Validation commonly compares read/write sets and transaction phase times. It works well for low contention and read-heavy workloads; under high contention it wastes work through repeated aborts.
-
-For example, if $T_1$ reads $X$ and $T_2$ commits a change to $X$ before $T_1$ validates, a validation policy that orders $T_1$ after $T_2$ must reject $T_1$'s stale read. Distributed OCC needs coordinated global validation and atomic commit. Passing local validation at every site independently is insufficient if the combined global dependency graph can cycle. [Kung and Robinson, original OCC paper](https://www.eecs.harvard.edu/~htk/publication/1981-tods-kung-robinson.pdf)
-
-### A conservative optimistic validation rule
-
-For a simple serial-validation scheme that reads committed database versions and buffers its writes privately, let $RS(T)$ and $WS(T)$ denote the items read and written by transaction T. Serialize validation and write installation so a transaction cannot validate against a state that changes before its buffered writes are installed. A sufficient conservative test is
-
-$$WS(U)\cap RS(T)=\varnothing$$
-
-for every transaction U that committed after T began its read phase and before T validates. An intersection means T may have read a value invalidated by U. The system aborts T rather than committing that stale execution. More permissive OCC protocols distinguish additional overlap cases; this simple test explains one valid approach rather than every implementation.
-
-**Question.** T reads X and buffers a write to Y. During T's read phase, U commits a write to X. Apply the test, then reconsider if U had written only unrelated Z.
-
-**Solution.** With $RS(T)=\{X\}$ and $WS(U)=\{X\}$, the intersection is $\{X\}$, so T fails validation and restarts. If $WS(U)=\{Z\}$, the intersection is empty; this conflict does not prevent validation. Other concurrent transactions must also pass the test.
-
-**Result.** A conflicting update to X causes a restart; a write only to Z does not. In a distributed transaction, all sites must support one compatible validation/serialization decision and atomic outcome. Independent local checks are insufficient.
-
-## Concurrency-control comparison
-
-| Method | Waits? | Deadlock? | Main cost |
-|---|---|---|---|
-| 2PL | Yes | Possible | Lock messages, blocking, deadlock handling |
-| Timestamp ordering | Usually abort rather than wait | No lock deadlock | Restarts and timestamp/version metadata |
-| Optimistic | Read phase avoids lock waits | Depends on validation and commit implementation | Validation and wasted work on abort |
-| Serialization graph testing | Depends | Can detect cycles directly | Maintaining distributed dependency graph |
-
-## Agreement vs atomic commit
-
-Consensus chooses one value despite failures under a stated fault/timing model. Atomic commit has validity tied to transaction votes: a NO must force abort, and commit requires the required YES votes. Basic 2PC relies on a single coordinator log and can block; a consensus-backed replicated coordinator can make the decision service more available, but the transaction vote constraints still apply.
-
-### Consensus properties
-
-Consensus requires:
-
-- **Agreement:** no two correct processes decide different values.
-- **Validity:** the decided value satisfies the proposal validity rule.
-- **Termination:** every correct process eventually decides under the model's progress assumptions.
-
-Crash-tolerant practical protocols divide time into numbered ballots/terms, use a leader/proposer, and require votes from an intersecting majority. In Paxos, the proposer first gathers promises from a quorum of acceptors. It must use the value attached to the highest-numbered accepted proposal reported by that quorum, if any. It then asks acceptors to accept the new proposal. A quorum of acceptances chooses the value. Intersecting quorums and the rule for carrying forward an accepted value preserve agreement. Multi-Paxos repeats agreement across log positions. [Lamport, Paxos Made Simple](https://systems.cs.columbia.edu/ds2-class/papers/lamport-paxos.pdf) Pure asynchronous deterministic consensus cannot guarantee termination with even one crash, so practical protocols assume timeouts/eventual synchrony for leader progress while preserving safety during arbitrary delay.
+3PC reduces some blocking caused by coordinator crashes, at the cost of another exchange, more log records, and more involved recovery. Its progress guarantee depends on the communication and failure assumptions.
 
 ## Course material
 
-Supplied lecture deck: [Distributed commit protocols](sources/01_Distributed_Commit_Protocols.pptx).
-
-This chapter follows the transaction and concurrency-control blocks on [syllabus slide 41](../01_Fundamental_Concepts/sources/01_Introduction-DC.pdf#page=41). See the [past-question index](../00_Course_Guide/PYQ_TOPIC_INDEX.md) for the distributed query plan, commit recovery, and serializability questions.
+[Distributed Commit Protocols lecture PDF](sources/01_Distributed_Commit_Protocols.pdf) · [Original PowerPoint](sources/01_Distributed_Commit_Protocols.pptx)

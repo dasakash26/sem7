@@ -1,21 +1,6 @@
 # Past-question index
 
-Use the [revision plan](REVISION_PLAN.md) to cover all chapters. The longer papers provide mixed practice; shorter papers provide additional topic drills.
-
-## 2021 paper - 100 marks
-
-[Original scan](../10_Past_Questions/sources/Distributed%20ComputingSemester2021.pdf)
-
-| Q | Marks | Topic |
-|---|---:|---|
-| 1 | 20 | Vector-clock trace and Birman-Schiper-Stephenson causal broadcast |
-| 2(a-b) | 6 | AND/OR wait models and WFG tests |
-| 2(c-d) | 14 | Chandy-Misra-Haas in AND and OR models |
-| 3(a) | 8 | Ricart-Agrawala optimization under synchronous delay bound |
-| 3(b) | 12 | Ricart-Agrawala trace with timestamps 47 and 32 |
-| 4 | 20 | NFS architecture/vnode, v3 lookup, v4 open delegation and compound procedures, UNIX/session semantics |
-| 5(a) | 6 | 2PC coordinator recovery before/after durable commit record |
-| 5(b) | 14 | Prove 2PL sufficient but not necessary for serializability |
+The [revision plan](REVISION_PLAN.md) covers the supplied lectures. This separate index records what the other available papers asked, including topics outside the lecture decks.
 
 ## 2022 topic practice - 30 marks
 
@@ -126,7 +111,7 @@ Use the [revision plan](REVISION_PLAN.md) to cover all chapters. The longer pape
 
 ## 2026 additional papers from the supplied notes
 
-The supplied folder contains full scans for the re-test and CT2, and question crops for CT1. The worked calculations are integrated into the chapters below.
+The supplied folder contains full scans for the re-test and CT2, and question crops for CT1. The paper links below let you read the questions directly.
 
 | Paper | Questions | Where to study |
 |---|---|---|

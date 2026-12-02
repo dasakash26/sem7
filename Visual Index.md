@@ -55,5 +55,5 @@ Open a visual or jump to the corresponding notes. Short flows use ASCII, lecture
 | Diagram | Format | Notes |
 |---|---|---|
 | [Wait-for graph across four sites](DC/07_Distributed_Deadlock_Detection/assets/wait-for-graph-lecture.png) | PNG | [AND/OR worked example](DC/07_Distributed_Deadlock_Detection/Distributed%20Deadlock%20Detection.md#reading-a-distributed-wait-for-graph-class) |
-| [GFS architecture](DC/08_Distributed_File_Systems/assets/gfs-architecture-lecture.png) | PNG | [Architecture](DC/08_Distributed_File_Systems/Distributed%20File%20Systems.md#gfs-architecture) |
-| [GFS write control and data flow](DC/08_Distributed_File_Systems/assets/gfs-write-flow-lecture.png) | PNG | [Write path](DC/08_Distributed_File_Systems/Distributed%20File%20Systems.md#gfs-writemutation) |
+| [GFS architecture](DC/08_Distributed_File_Systems/assets/gfs-architecture-lecture.png) | PNG | [Architecture](DC/08_Distributed_File_Systems/Distributed%20File%20Systems.md#the-client-master-and-chunkservers) |
+| [GFS write control and data flow](DC/08_Distributed_File_Systems/assets/gfs-write-flow-lecture.png) | PNG | [Write path](DC/08_Distributed_File_Systems/Distributed%20File%20Systems.md#writing-a-chunk) |

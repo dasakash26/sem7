@@ -1,153 +1,87 @@
 # 1. Fundamental concepts
 
-A **distributed system** is a collection of independent computers whose processes communicate over a network to provide a service or perform a common task. **Distributed computing** studies how those processes coordinate their work. A banking service, for example, may need to accept a withdrawal at one branch and make the new balance visible at another.
+A **distributed system** is a group of independent computers that cooperate over a network. Each can run its own programs and store its own data. They coordinate by exchanging messages. To the user, they can present one service, such as a banking system shared by many branches.
 
-## At a glance
-
-| Focus | Core idea | Key distinction |
-|---|---|---|
-| [**Models**](#communication-timing-and-failure-models) | Correctness depends on timing, communication and failure assumptions. | Asynchrony supplies no fixed message-delay bound. |
-| [**Transparency**](#transparency) | Hide selected aspects of distribution from users. | Transparency is a design choice with costs. |
-| [**Correctness**](#complexity-and-correctness) | Safety forbids bad states; liveness requires progress. | State the assumptions before claiming either property. |
+**Distributed computing** studies how to solve problems using that cooperation. It asks how to divide work, pass messages and combine results. **Distributed systems** also asks how to build and manage the service itself, including what happens when a machine fails during the work.
 
 ## Why distribute computation?
 
-| Goal | What distribution provides | Example |
-|---|---|---|
-| Resource sharing | Several machines can use a common service. | Campus computers share a file server. |
-| Parallel work | Independent parts of a task can run at the same time. | Workers process separate partitions of a dataset. |
-| Geographic reach | Computation can run close to users or data. | Regional servers serve local requests. |
-| Fault tolerance | Redundant components can take over after a failure. | A replica serves reads when a server crashes. |
-| Scalability | Capacity can grow as users or data increase. | A service adds workers as request volume grows. |
+| Goal | How distribution helps |
+|---|---|
+| Share resources | A workstation can use a printer, disk or spare processing power on another machine. |
+| Increase throughput | Separate machines can process different parts of a job at the same time. |
+| Tolerate failures | Redundant components can keep the service available or help it recover. |
+| Scale the service | Adding machines can provide capacity for more work or users. |
+| Serve work that already spans locations | Banks keep local records while branches and ATMs coordinate transfers across sites. |
 
-**Parallel computing** divides a computation into work that runs simultaneously. **Distributed computing** coordinates work across networked computers, which may run tasks in parallel. A multicore program can be parallel within one machine. An ATM network is distributed even when a given withdrawal is processed sequentially.
-
-### Service qualities and design choices
-
-**Availability** means a service can answer requests; **fault tolerance** means specified failures do not prevent correct service; **recoverability** means repaired components can restore state and rejoin. These goals require mechanisms such as replication, durable logs and recovery protocols. **Consistency** specifies which results concurrent clients may observe. Security controls who may access or change resources; predictable performance concerns whether responses meet the application's timing needs.
-
-Middleware sits between applications and local operating systems. It handles common naming, communication and data-representation differences across heterogeneous machines. An operating system manages resources and presents convenient abstractions of hardware. Neither middleware nor a distributed OS automatically guarantees fault tolerance or scalability: those depend on the protocols and deployment.
-
-Decentralizing decisions and doing suitable work near clients can reduce a central bottleneck. The choice has costs: caching requires consistency rules, replicas require coordination, and client computation must respect trust boundaries.
+A service is **fault tolerant** if it can handle failures without doing the wrong thing. **Availability** is about continuing to serve or resuming service. **Recoverability** lets a failed component restart and rejoin. The lecture also calls for consistent results under overlapping work, predictable response times and controlled access to resources.
 
 ## System organization
 
-| Hardware | Communication | Example |
-|---|---|---|
-| Tightly coupled | Processors read and write shared memory. | Multicore server. |
-| Loosely coupled | Machines have private memory and send messages. | Networked server cluster. |
+![Comparison of shared-memory and networked processors](assets/tightly-vs-loosely-coupled.png)
 
-![Tightly coupled and loosely coupled architectures](assets/tightly-vs-loosely-coupled.png)
+*Compare where the memory sits and how processors share information.*
 
-| Software | What it presents |
+In a **tightly coupled system**, several processors share one primary address space. They can use shared memory to communicate. In a **loosely coupled system**, each computer has its own memory and communicates across a network. The communication mechanism determines what an algorithm can assume about access and delay.
+
+Operating systems manage resources such as processors, memory, devices and data. They also give programs an interface that hides hardware details.
+
+| Approach | What the user or application sees |
 |---|---|
-| Distributed operating system | Several machines managed as one system, with system-wide resource and process management. |
-| Network operating system | Separate machines with explicit access to remote resources, such as an SSH host or network share. |
-| Middleware | Shared naming, messaging, RPC, or transaction interfaces above the operating systems. |
+| **Distributed operating system** | A single system view. The OS can automatically assign jobs and manage resources across compatible machines. |
+| **Network operating system** | Separate machines that offer their local services to remote clients. |
+| **Middleware** | A software layer between applications and local operating systems. It gives applications a common interface across different machines and networks. |
 
-A **MIMD** machine has processors executing different instructions on different data. MIMD describes execution style; a shared-memory MIMD machine is one tightly coupled example.
-
-**Openness** comes from published interfaces and standard protocols that let independently developed components interoperate. **Transparency** comes from hiding selected aspects of distribution.
+The lecture identifies four design goals: connect users and resources, hide unnecessary distribution details, support **openness** through common interfaces, and **scale** as demand grows.
 
 ## Transparency
 
-| Type | Detail hidden | Example |
-|---|---|---|
-| Access | Differences in how resources are accessed | The same read operation works for local and remote files. |
-| Location | Where a resource is hosted | A file name stays valid after the file moves servers. |
-| Replication | How many copies exist | A replicated database has one logical address. |
-| Failure | Some component failures and recovery actions | A standby replica takes over a request. |
-| Migration | Movement of a resource or process | A service moves hosts under the same name. |
-| Concurrency | Interleaving caused by simultaneous users | Two withdrawals preserve the correct account balance. |
-| Performance | Reconfiguration to handle changing load | A load balancer sends traffic to less busy servers. |
-| Scaling | Changes made as the system grows | New storage servers can join without a client rewrite. |
+**Transparency** means the system hides some detail of distribution so the user can work with the service as a whole. Each form hides something different.
 
-Growth can be in **size**, **geographic distance**, or **administrative domains**. Centralized metadata can bottleneck a large system. WAN delay can make a protocol designed for a LAN impractical. Independent organizations can impose different access policies. Distribution of work, hierarchy, caching, and replication address different pressures. Replicas also introduce the coordination problem of keeping copies consistent.
+| Form | What it hides |
+|---|---|
+| **Access** | Differences in how local and remote data are represented or accessed. |
+| **Location** | Where a resource is stored. A user can refer to it by the same name from different locations. |
+| **Replication** | The fact that several copies exist. The copies help availability or keep data close to users. |
+| **Failure** | Some link, storage or machine failures. A crashed machine and a slow one can look alike to a remote observer. |
+| **Migration** | Movement of a resource or process. Its name stays the same and messages can still reach it. |
+| **Concurrency** | Concurrent use of shared resources. The system controls event order and shared access while avoiding indefinite waits. |
+| **Performance** | Automatic changes in the arrangement of resources to improve speed. |
+| **Scaling** | Growth in the number of users, machines or resources without disrupting users’ work. |
 
-The Google File System (GFS) illustrates three ways to scale storage. Splitting files into chunks distributes storage and I/O. Replicating chunks tolerates individual machine failures. Keeping metadata separate from bulk data traffic limits the work of the central coordinator. These choices match large, streaming workloads, where aggregate throughput matters more than fast access to many small files.
+## What makes scaling difficult?
+
+- **Size.** More clients can overload one server. Where possible, let machines make local decisions or perform work on the client. Some services still need a central point.
+- **Geography.** A design that waits for every reply on a fast campus network can become slow across long distances. Finding a service can also be harder when local broadcast is unavailable.
+- **Administration.** Different organizations can have different security, cost and resource-sharing policies.
+
+Avoid designing around assumptions that the network is always reliable and secure, that latency and communication cost are negligible, or that bandwidth is unlimited. Topology can change, machines can differ, and participants can be governed by different administrators.
 
 ## Communication, timing, and failure models
 
-```text
-Site A                     Site B                     Site C
-+-------------+            +-------------+            +-------------+
-| local state |<--messages->| local state |<--messages->| local state |
-| process     |            | process     |            | process     |
-+-------------+            +-------------+            +-------------+
+An algorithm needs to say what it assumes. A complete graph lets any machine contact any other directly. In a ring or tree, information may have to pass through intermediate machines. A channel may guarantee delivery in sending order, called **FIFO**, or permit messages to arrive out of order.
 
-No process directly observes the complete global state.
-```
+A **synchronous** model provides known bounds on communication and processing. In an **asynchronous** model, the algorithm cannot rely on a fixed deadline for a message or process step. A timeout can therefore report a slow process as failed, or delay detection of a genuine failure.
 
-*Reason from local state and delivered messages, under the declared timing and failure assumptions.
+![Three cases for a request and its reply over an unreliable network](assets/unreliable-network-interface.png)
 
+*The missing reply looks the same to the sender even when the receiver already did the work.*
 
-| Dimension | Questions to state before analysing an algorithm |
+Suppose a client asks a server to do something and sees no response. The request might have been lost, or the server might have completed it and lost its reply. In the second case, sending the request again could repeat the action. This is one reason recovery decisions need more evidence than silence.
+
+| Fault model | What it permits |
 |---|---|
-| Communication | Do processes use private memory and message passing, or access atomic shared objects? |
-| Network | Is the topology a ring, tree, complete graph, or arbitrary graph? Are links directed, reliable, or FIFO? |
-| Knowledge | Are identifiers unique? Do processes know their neighbours, system size, or diameter? |
-| Timing | Are bounds on processing and message delay known? |
-| Failure | Can a process crash, restart, omit actions, or behave arbitrarily? Can a link fail? |
+| Crash | A process stops executing. |
+| Fail-stop | A process stops, and the model lets other processes detect the stop reliably. |
+| Omission | A process or channel can fail to send, receive or deliver a message. |
+| Byzantine | A process can behave arbitrarily, including giving inconsistent answers. |
 
-An **atomic shared-memory operation** appears to take effect as a single indivisible step. A **FIFO channel** delivers messages sent on that channel in sending order. Reliability and FIFO ordering are separate guarantees.
+## Measuring an algorithm
 
-### Asynchronous shared memory
+**Message complexity** counts how many messages are sent. **Bit complexity** counts how much information they carry. An algorithm can send fewer messages while using more bits if each message is large. **Time complexity** counts rounds in a synchronous model. In an asynchronous model, specify the timing measure, since communication has no shared round clock or guaranteed wall-clock deadline.
 
-In this model, processes take steps at arbitrary relative speeds and communicate through shared registers. A **single-writer** register has one designated writer, while a **multi-writer** register admits several. The read and write restrictions are independent. SRSW means single-reader/single-writer, MRSW means multi-reader/single-writer, and MRMW means multi-reader/multi-writer. The safe and regular guarantees below are for the standard single-writer register model.
-
-| Register guarantee | What a read may observe |
-|---|---|
-| Safe | A read with no overlapping write returns the last written value. An overlapping read may return any allowed value. |
-| Regular | An overlapping read returns the preceding value or a value from an overlapping write. |
-| Atomic | All operations can be ordered as instantaneous steps that respect the real-time order of completed operations. |
-
-### Timing assumptions
-
-| Timing model | Assumption | Meaning of a timeout |
-|---|---|---|
-| Synchronous | Known bounds on processing and delivery. | Missing a known deadline can rule out ordinary delay. |
-| Asynchronous | No known upper bound on these delays. A reliable channel still delivers eventually. | The peer may be slow or crashed. |
-| Partially synchronous | Suitable bounds apply eventually or hold with an initially unknown value. | A timeout can become reliable once the bounds apply and the threshold is large enough. |
-
-**Question.** A reliable request/reply exchange has a maximum one-way delay of 8 ms and maximum server processing time of 4 ms. Find a response deadline and explain what changes under asynchrony.
-
-**Solution.** The request, processing and reply occur sequentially, so add their upper bounds: $8+4+8=20$ ms. The deadline applies to a healthy server under these bounds. In an asynchronous model, the reply may be delayed beyond any selected deadline.
-
-**Result.** The bounded exchange has a **20 ms** deadline. Silence after 20 ms does not prove failure when delays are unbounded. In the fully asynchronous crash model, this uncertainty also underlies the FLP impossibility of guaranteeing deterministic consensus termination.
-
-A **crash-stop** process halts permanently. A **fail-stop** model additionally makes the halt detectable. A **crash-recovery** process can restart. An **omission** is a missed action or lost message. A **Byzantine** fault allows arbitrary behaviour. State which faults a proof allows.
-
-![Failure and uncertainty across an unreliable network](assets/unreliable-network-interface.png)
-
-A lost reply is ambiguous because the server may already have applied the request. A client can retry with the same request ID. For a non-idempotent operation such as a withdrawal, the server must associate that ID with the result as part of the same durable update as the balance change. Otherwise a crash between applying the update and remembering the ID can still produce a double withdrawal. The usual network fallacies assume reliability, zero latency, unlimited bandwidth, security, fixed topology, one administrator, zero transport cost, or uniform infrastructure. Each assumption should be made explicit when it matters.
-
-## Complexity and correctness
-
-| Measure | What to count |
-|---|---|
-| Messages | Total sends under the stated execution model. |
-| Bits | Total transmitted data, including metadata. |
-| Rounds | Synchronous communication steps until completion. |
-| Dependent hops | Length of the longest chain of dependent message deliveries. |
-| Space | Local or total state, as specified. |
-
-For a tree broadcast on $n$ nodes, exactly $n-1$ messages carry the data along the tree edges. A tree of depth $d$ needs $d$ delivery steps with synchronous unit-delay links. Asynchronous delivery gives a dependency chain of length $d$ and permits arbitrary wall-clock delay.
-
-- **Safety** says an execution never violates a rule, such as two processes being in one critical section together.
-- **Liveness** says an expected event eventually occurs under stated progress assumptions, such as a waiting process getting its turn.
-- **Termination** is a liveness property that says the algorithm eventually finishes.
-
-To prove an invariant, show it holds initially, check that every possible operation preserves it, and derive safety from it. For liveness, use fair scheduling, eventual delivery, or a progress measure appropriate to the model.
-
-### A correctness argument for tree broadcast
-
-**Question.** In a connected rooted tree, the root sends one message to every child. Each non-root forwards once to every child on receiving its parent's message. Assume reliable delivery, no crashes and continued process execution. Show that every node receives exactly once, and determine the message count. What fails if one channel permanently loses its message?
-
-**Solution.** The root is the base case. Every other node has exactly one parent, so it has one possible incoming tree transmission. Induct on depth: once all depth-$k$ nodes receive, they send once to their depth-$(k+1)$ children, who eventually receive by reliability. No second parent or repeated forward can create a duplicate.
-
-**Result.** Every non-root receives exactly once and the algorithm uses $n-1$ messages. Permanent loss leaves the affected subtree unreached: termination of dissemination fails, while the no-duplicate property can still hold. Safety and progress therefore need separate arguments.
+These assumptions affect the problems in the later lectures. A clock helps establish event order, a snapshot captures in-transit work, and an election picks a coordinator. If messages are delayed or a machine fails, each method needs a rule for what the other machines can safely conclude.
 
 ## Course material
 
-- [Introduction to Distributed Computing, pp. 2–16](sources/01_Introduction-DC.pdf#page=2) develops the system definition, motivation, organization, and goals.
-- [Introduction to Distributed Computing, pp. 17–39](sources/01_Introduction-DC.pdf#page=17) covers transparency, scaling, network assumptions, models, costs, and the motivation for GFS.
+[Introduction to Distributed Computing](sources/01_Introduction-DC.pdf)

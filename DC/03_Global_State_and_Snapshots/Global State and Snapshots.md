@@ -2,15 +2,6 @@
 
 A **distributed snapshot** records what each process is doing and which messages are in transit, while the system continues running.
 
-## At a glance
-
-| Focus | Core idea | Key distinction |
-|---|---|---|
-| [**Global state**](#global-state) | Record process states and channel states. | A local-state-only picture can omit in-transit work. |
-| [**Consistent cut**](#consistent-cuts) | An included receive must have its send included. | An included send with excluded receive is allowed. |
-| [**FIFO snapshot**](#chandylamport-on-fifo-channels) | Markers delimit which incoming messages to record. | Record local state before sending outgoing markers. |
-| [**Applications**](#applications-of-snapshots) | Test a global predicate on a consistent recorded state. | A recorded cut can precede the time the report arrives. |
-
 ## Global state
 
 Processes communicate by sending messages. Each process has its own memory and runs at its own pace. The snapshot must work without a shared clock that tells everyone when to record.
@@ -58,8 +49,7 @@ Here $h_i^{cut}$ is the prefix selected at process $P_i$. Thus an included send 
 
 ![Which send and receive events belong to the cut?](assets/cut-message-cases.svg)
 
-*A cut may contain an in-transit message. It must never include an effect while excluding that effect’s send event.
-
+*An arrow that starts before the cut and ends after it represents a message in transit.*
 
 - A **cut** picks a prefix from each process history.
 - The **frontier** contains the last event of each nonempty prefix. If the cut takes two events from $P_1$ and one from $P_2$, the frontier contains the second event at $P_1$ and the first at $P_2$.
@@ -131,7 +121,11 @@ Consider one application message and its marker on the same channel.
 - **Sent before the sender records.** The message arrives before the marker. If the receiver has already recorded, it logs the message in the channel state. Otherwise, the delivery is part of its local state.
 - **Sent after the sender records.** The marker arrives first. By the time the receiver handles the application message, it has already recorded its local state and stopped logging that channel. The receive therefore lies outside the cut.
 
-Every recorded receive has a recorded send, and every in-transit message is accounted for. [Chandy and Lamport’s paper](https://lamport.azurewebsites.net/pubs/chandy.pdf)
+Every recorded receive has a recorded send, and every in-transit message is accounted for.
+
+**When the recording finishes.** Each process must receive a trigger to record in finite time, and each marker must arrive in finite time. The recording sends one marker per directed channel, so it uses $O(e)$ messages for $e$ channels. The lecture measures recording propagation as $O(d)$ with $d$ the network diameter under its normalized timing model. Arbitrarily delayed messages can stretch the actual wall-clock time.
+
+**Collecting the result.** Each process can send its process and channel records back to the initiator. The deck also describes forwarding each new report along outgoing links so that every process in a strongly connected network obtains the full snapshot.
 
 **Completion and cost**
 
@@ -221,54 +215,10 @@ If no new work can enter the batch, “the batch has finished” stays true once
 |---|---|
 | Deadlock detection | Both processes waiting for each other’s locks, along with messages that might resolve those waits. |
 | Distributed garbage collection | References held by processes or carried in messages. A reference in transit can still keep an object reachable. |
-| Recovery and debugging | A consistent record of local states and pending messages. |
 
 Counting camels across satellite zones has the same timing problem as counting tokens in a ring. If a camel moves from zone A to zone B, counting A before the move and B after it counts the camel twice.
 
-## Extensions
+## Course material
 
-**Overlapping snapshots**
-
-Give each run an ID, such as `(initiator, sequence-number)`. Put that ID on every marker and report. Each process keeps a separate local record and channel log for each active run.
-
-**Non-FIFO channels**
-
-A marker can overtake a message that was sent before it. If the receiver stops recording at that marker, it can miss a message still in transit.
-
-**Question.** A sender transmits application message $a$, records its state, and then sends a marker. On a non-FIFO channel, the marker overtakes $a$. Explain why the ordinary FIFO marker rule gives a wrong channel state.
-
-**Solution.** The receiver gets its first marker before $a$, records locally and marks that channel empty. Yet $a$'s send is included in the sender's prefix and its receive is outside the receiver's prefix. It belongs to the recorded channel. When $a$ arrives after the marker, the ordinary rule has already closed that channel's log and misses it.
-
-**Result.** The channel should contain **$a$**, rather than be empty. Non-FIFO recording needs additional information, such as colours plus send/receive accounting, as in Lai–Yang below.
-
-**Lai–Yang**
-
-1. Each process starts **white** and turns **red** when it records. Each message carries the sender’s colour at send time.
-2. If a red message arrives at a white process, the receiver records before delivering it.
-3. Each process reports its white sends and receives up to the recording point. For each channel, the collector removes the recorded receives from the recorded sends. The messages left over were in transit.
-
-**Example.** $P_1$ sends white message $a$, records, and sends red message $b$. If $b$ arrives first, $P_2$ records before delivering it. Neither receive is in the cut. The collector puts $a$ in the channel state because $P_1$ sent it before recording. A process that receives no red message must record on its own or receive another trigger. [Lai and Yang’s paper](https://www.cs.mcgill.ca/~lli22/575/distributedsnapshot.pdf)
-
-**Causal delivery**
-
-When application messages and markers use the same causal delivery service, a receiver delivers a marker before any later message that causally depends on it.
-
-**Acharya–Badrinath**
-
-1. The initiator multicasts one snapshot token to every process, including itself, through the causal delivery service.
-2. On delivering the token, each process saves its local state and its sent and received application-message counts for each peer. It sends those records to the initiator.
-3. On a channel with $s$ recorded sends and $r$ recorded receives, messages numbered $r+1$ through $s$ are in transit. Each sender–receiver stream uses its own sequence numbers. Retrieve the payloads from retained messages if the snapshot needs the contents.
-
-A message sent after a process records depends on that process’s delivery of the token. A recipient therefore delivers its own copy of the token and records before it can deliver that message. Token delivery and the reply from each process use $O(n)$ control messages for $n$ processes, counting at the causal delivery interface. [Acharya and Badrinath’s paper](https://citeseerx.ist.psu.edu/document?doi=c0af95fcdacdf6f59701507d9a3ed2411ac4094f&repid=rep1&type=pdf)
-
-**Finding a consistent cut with vector clocks**
-
-1. Count the included events on each process to obtain $(c_1,\ldots,c_n)$.
-2. Take the vector timestamp of the last included event on each process. Use the zero vector for an empty prefix.
-3. Compare each timestamp with the cut counts, component by component. The cut is consistent if every timestamp is at most $(c_1,\ldots,c_n)$.
-
-**Question.** A cut selects one event on each of two processes, with frontier vectors $[1,0]$ and $[2,1]$. Test consistency and describe a repair.
-
-**Solution.** Cut counts are $(1,1)$. The second frontier vector has first component 2, exceeding the included count 1 at $P_1$. It requires a predecessor absent from the cut. Include that predecessor at $P_1$ and recheck all frontier requirements, or shorten $P_2$'s prefix to exclude the dependent event.
-
-**Result.** The original cut is **inconsistent**. A repair must remove the missing-predecessor condition throughout the resulting cut, not merely change its drawn boundary.
+- [Global Snapshots Part I](sources/Global-Snapshot-Part-I.pdf)
+- [Global Snapshot Part II](sources/Global-Snapshot-Part-II.pdf)
