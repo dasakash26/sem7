@@ -6,17 +6,9 @@
 
 This chapter answers two questions: **how reliable is a learned model's measured performance**, and **how should evidence change a prediction**? The first uses sampling and evaluation; the second uses Bayesian reasoning.
 
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Evaluation**](#21-estimate-performance-from-a-sample) | A confusion matrix separates the two kinds of error. | Declare the positive class and matrix axes. |
-| [**Bayesian decisions**](#22-bayes-rule-concept-learning-and-optimal-decisions) | Posterior is proportional to likelihood times prior. | Normalize probabilities; distinguish ML from MAP. |
-| [**Naive Bayes**](#23-naive-bayes-and-belief-networks) | Multiply feature likelihoods conditional on a class. | Conditional independence is an assumption, not marginal independence. |
-
 ## 2.1 Estimate performance from a sample
 
-A classifier can make two different errors: flag a negative case or miss a positive one. A **confusion matrix** separates them. Accuracy alone can hide failure on a rare class: predicting “not fraud” for every record is 99% accurate if only 1% are fraud.
+A **confusion matrix** shows whether errors come from flagging negatives or missing positives. Declare the positive class first. If fraud is 1% of cases, predicting “not fraud” every time reaches 99% accuracy with zero fraud recall.
 
 Let $TP$, $TN$, $FP$, and $FN$ denote true positives, true negatives, false positives, and false negatives. Let $n$ be their total. In the F1 formula, $P$ is precision and $R$ is recall.
 
@@ -24,7 +16,8 @@ Let $TP$, $TN$, $FP$, and $FN$ denote true positives, true negatives, false posi
 | --- | --- | --- |
 | Accuracy | $(TP+TN)/n$ | What fraction of predictions are correct? |
 | Precision | $TP/(TP+FP)$ | Of the predicted positives, how many are positive? |
-| Recall | $TP/(TP+FN)$ | Of the actual positives, how many were found? |
+| Recall (sensitivity) | $TP/(TP+FN)$ | Of the actual positives, how many were found? |
+| Specificity | $TN/(TN+FP)$ | Of the actual negatives, how many were correctly cleared? |
 | F1 | $2PR/(P+R)$ | How well do precision and recall balance? |
 
 **Sampling uncertainty.** Test accuracy is measured on a sample, so a different sample can give a different score. For a fixed classifier on independent, representative cases:
@@ -65,6 +58,18 @@ $$
 
 Read **down the predicted-positive column** to calculate precision, $30/(30+10)$. Read **across the actual-positive row** to calculate recall, $30/(30+10)$.
 
+**Worked spam classification.**
+
+> **Question**
+>
+> Of 50 spam emails, a classifier flags 40. Of 50 other emails, it clears 30. Find its accuracy, precision, recall and F1 with spam as the positive class.
+
+**Solution**
+
+The remaining 10 spam emails are misses and the other 20 normal emails are false alarms. There are $40+20=60$ flagged emails and $40+10=50$ actual spam emails. Thus precision is $40/60$ and recall is $40/50$. Accuracy counts both correct groups, $(40+30)/100$. Using the same counts, $F_1=2TP/(2TP+FP+FN)=80/110$.
+
+**Result:** Accuracy $70\%$, precision $66.7\%$, recall $80\%$, and F1 $72.7\%$.
+
 **Arithmetic mean and F1.** The confusion matrix above gives equal precision and recall, so both means are 75%. These separate examples show what happens when the scores differ.
 
 | Precision | Recall | Arithmetic mean | Harmonic mean (F1) |
@@ -74,13 +79,17 @@ Read **down the predicted-positive column** to calculate precision, $30/(30+10)$
 
 Both pairs have the same arithmetic mean. F1 is lower for the first pair because the model finds only one in four actual positives.
 
-When comparing trained classifiers, test them on the same examples and compare their disagreements. McNemar's test uses the two counts $b$ and $c$ where only one classifier is correct. With enough discordant cases, $(b-c)^2/(b+c)$ is approximately chi-squared with one degree of freedom under equal error rates. To compare **learning algorithms**, use comparable tuning budgets, common data splits, and repeated evaluations where possible. Report variability alongside the score.
-
 ### ROC, tied scores and the ranking interpretation of AUC
 
 For a declared positive class, $TPR=TP/(TP+FN)$ and $FPR=FP/(FP+TN)$. Vary a score threshold to trace ROC; one threshold produces one operating point.
 
-**Worked example.** Positive examples have scores $0.9,0.6$; negatives have scores $0.6,0.1$. Predict positive when score $\ge t$. Move equal-score examples together.
+> **Question**
+>
+> Positive examples have scores $0.9,0.6$ and negatives have scores $0.6,0.1$. Predict positive when score $\ge t$. Trace the ROC and find its area.
+
+**Solution**
+
+Move equal-score examples together as the threshold falls.
 
 | Threshold $t$ | TP | FP | TPR | FPR |
 |---|---:|---:|---:|---:|
@@ -95,7 +104,7 @@ $$
 AUC=\frac12\frac{0.5+1}{2}+\frac12\frac{1+1}{2}=0.875.
 $$
 
-Check all four positive–negative pairs: three wins and one tie give $(3+0.5)/4=0.875$. Breaking the tie in a favorable order would overstate discrimination. AUC measures ranking across thresholds; it does not establish calibration or choose the best threshold for error costs.
+**Result.** AUC is 0.875. The ranking check gives three wins and one tie out of four positive–negative pairs. AUC measures ranking across thresholds.
 
 ### Sampling and comparison design
 
@@ -105,7 +114,7 @@ Check all four positive–negative pairs: three wins and one tie give $(3+0.5)/4
 | Two fixed classifiers on the same test cases | Use paired outcomes. McNemar’s statistic uses the cases on which only one classifier was correct. For few disagreements, use an exact binomial test on those cases. |
 | Two algorithms that must be trained and tuned | Train and tune both under the same split protocol, then compare scores on the same held-out data. Repeated splits or nested cross-validation can assess sensitivity to training data. Overlapping folds do not give independent scores. |
 
-For example, if A alone gets 18 cases right and B alone gets 6 right, the uncorrected McNemar statistic is $(18-6)^2/(18+6)=6$. The cases both models agree on do not distinguish them.
+For McNemar’s test, let $b$ count test cases only A gets right and $c$ count cases only B gets right. With enough discordant cases, $(b-c)^2/(b+c)$ is approximately chi-squared with one degree of freedom under equal error rates. For $b=18,c=6$, the statistic is 6. Use comparable tuning budgets when comparing learning algorithms.
 
 ## 2.2 Bayes' rule, concept learning, and optimal decisions
 
@@ -144,6 +153,23 @@ For events $A$ and $B$, $P(A\mid B)=P(A,B)/P(B)$ when $P(B)>0$. Conditional inde
 | Likelihood $P(D\mid h)$ | Probability of observing the data under a specified hypothesis. | The probability of a positive result given that the condition is present. |
 | Evidence $P(D)$ | Overall probability of the observed data, summed over the possible hypotheses. | The probability of a positive test across the entire population. |
 | Posterior $P(h\mid D)$ | Updated probability of a hypothesis after observing the data. | The probability of the condition given a positive result. |
+
+### Worked study habits problem
+
+> **Question**
+>
+> A student studies regularly with probability $0.60$. The probability of high marks is $0.80$ for regular study and $0.30$ for irregular study. Given high marks, which study habit is more likely?
+
+**Solution**
+
+Let $H$ denote high marks and $R$ regular study. The two ways to obtain high marks have joint probabilities $0.60(0.80)=0.48$ and $0.40(0.30)=0.12$. Their sum is $P(H)=0.60$. Restrict attention to that group and normalize:
+
+$$
+P(R\mid H)=\frac{0.48}{0.60}=0.80,\qquad
+P(R^c\mid H)=\frac{0.12}{0.60}=0.20.
+$$
+
+**Result:** Regular study is more likely, with posterior probability 80% versus 20%.
 
 ### Total probability and a diagnostic test
 
@@ -189,7 +215,7 @@ Use an expected population of 100,000:
 2. **Condition absent:** 99,200; positive results $99200(0.03)=2976$.
 3. **Normalize positive results:** $784/(784+2976)\approx0.2085$.
 
-**Result:** The posterior is about 20.9%. The base rate affects the result even with high sensitivity.
+**Result:** The posterior is about 20.9%. With equal costs for the two types of error, the more probable hypothesis is absence of the condition. A decision with different error costs may use a different threshold.
 
 **Follow both positive branches.** Of the 3,760 positive results, 784 come from people with the condition.
 
@@ -233,7 +259,7 @@ Enumerating hypotheses to compute the exact posterior can be expensive. In the B
 
 **Why the naive assumption helps.** Estimating a probability for every possible combination of features may require enormous data. Naive Bayes instead estimates each feature's distribution within each class. Multiplying those terms is justified by conditional independence given the class; it is an approximation when features remain dependent.
 
-Naive Bayes assumes features are conditionally independent given the class. It compares $P(c)\prod_j P(x_j\mid c)$. For a categorical feature with $K$ possible values, add-one smoothing gives $(\text{count}+1)/(\text{class count}+K)$. For multinomial text classification, class priors count **documents** and word likelihoods count **tokens**.
+For each candidate class $c$, compute the score $P(c)\prod_j P(x_j\mid c)$. For a categorical feature with $K$ possible values, add-one smoothing gives $(\text{count}+1)/(\text{class count}+K)$. For multinomial text classification, class priors count **documents** and word likelihoods count **tokens**.
 
 **Naive Bayes: fit, score, choose**
 

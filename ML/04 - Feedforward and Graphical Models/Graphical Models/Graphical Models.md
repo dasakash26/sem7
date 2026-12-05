@@ -13,19 +13,11 @@ A graphical model represents dependencies between variables. Its edges tell us w
 | Markov network | Which neighboring assignments are compatible? |
 | CRF | Which output labels best fit the observed input and one another? |
 
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**HMM**](#43-hidden-markov-models) | Hidden states generate the observed sequence. | Forward sums paths; Viterbi selects a best path. |
-| [**Markov networks**](#44-markov-networks-belief-propagation-and-entropy) | Local factors combine into a normalized distribution. | A potential is not automatically a probability. |
-| [**CRF**](#45-linear-chain-crfs) | Score label sequences conditional on the observed input. | Normalize across candidate label paths, not across input sequences. |
-
 ## 4.3 Hidden Markov models
 
 ![Lecture figure: hidden states and their emitted observations](assets/hmm-lecture-p009.png)
 
-*Read the diagram:* The top z-chain contains hidden states; lower x-nodes are observations. Horizontal arrows are transitions and vertical arrows are emissions. [Source slide: PDF page 9](sources/01_HMM_Foundations.pdf#page=9).
+The top chain contains hidden states, called $y_t$ here and $z_t$ in the figure. The lower nodes are observed. Horizontal arrows show transitions. Vertical arrows show emissions.
 
 Suppose daily weather is hidden but umbrella use is observed. Rain affects umbrella use, yet an umbrella is not a perfect weather report. An **HMM** combines uncertainty about the current state with the tendency of states to persist or change.
 
@@ -90,7 +82,10 @@ Apply the forward recurrence:
 - $\alpha_1=(0.30,0.08)$.
 - $\alpha_2(1)=0.5(0.30\cdot0.7+0.08\cdot0.4)=0.121$.
 - $\alpha_2(2)=0.2(0.30\cdot0.3+0.08\cdot0.6)=0.0276$.
-**Result:** $P(aa)=0.1486$. Viterbi selects $1\to1$, with joint probability $0.105$.
+
+Viterbi starts with the same first column. To end in state 1, take $0.5\max(0.30\cdot0.7,0.08\cdot0.4)=0.105$. To end in state 2, take $0.2\max(0.30\cdot0.3,0.08\cdot0.6)=0.018$. Both maxima use state 1 as predecessor, and the larger final value ends in state 1.
+
+**Result:** $P(aa)=0.1486$. The best path is $1\to1$, with joint probability $0.105$.
 
 ![HMM state and observation arrows with a four-edge trellis. Forward sums end at 0.121 and 0.0276. The best path is state 1 to state 1.](../../Figures/hmm-trellis.svg)
 
@@ -220,12 +215,13 @@ Z(x)&=\sum_{y'}e^{S(x,y')}.
 \end{aligned}
 $$
 
-| Model | Distribution | Observation features |
-| --- | --- | --- |
-| HMM | Joint $P(x,y)$ | Emission probabilities model how each hidden state generates an observation. |
-| Linear-chain CRF | Conditional $P(y\mid x)$ | Label scores can use overlapping clues such as capitalization, suffixes, and surrounding words. |
+| | HMM | Linear-chain CRF |
+|---|---|---|
+| What it models | Joint probability of states and observations | Probability of labels given the observed input |
+| Local terms | Transition and emission probabilities | Weighted input and label-transition features |
+| Where the input enters | Each emission depends on its hidden state | A feature can inspect context in the input sequence |
 
-Both can decode with Viterbi. An HMM scores transitions and emissions with probabilities. A CRF uses feature scores and normalizes over label sequences for the given input. Dense linear-chain inference costs $O(nK^2)$ for $n$ positions and $K$ labels.
+Both can use Viterbi to decode a highest-scoring path. Dense linear-chain inference costs $O(nK^2)$ for $n$ positions and $K$ labels.
 
 These dependencies are useful when nearby output labels should be consistent. In named-entity recognition they label spans such as people and locations. In part-of-speech tagging they use words and nearby tags as clues. Grid CRFs can also link neighboring pixels or regions for image segmentation. The next example shows how token and transition scores work together in named-entity recognition.
 
@@ -255,7 +251,7 @@ Decoding needs the highest score; training needs model expectations. Therefore a
 
 **Solution**
 
-Calculate the best prefix score for each possible final label:
+Read transition rows as **previous label** and columns as **current label**. Each cell stores the best score so far among paths ending in its label. It also records which previous label gave that score.
 
 | Token | Token scores | Best prefix scores |
 | --- | --- | --- |
@@ -264,7 +260,7 @@ Calculate the best prefix score for each possible final label:
 | in | $(-0.6,0.8,-0.5)$ | $(3.9,6.5,5.7)$ |
 | Kolkata | $(-1.0,0.1,2.8)$ | $(5.0,7.3,10.5)$ |
 
-Initialize $V_1=E_1$. For each next token, compute $V_t(b)=E_t(b)+\max_a[V_{t-1}(a)+T(a,b)]$. At “in”, the L entry is $5.0+1.2-0.5=5.7$, from the preceding O. For the final L entry, the best predecessor is O, giving $6.5+1.2+2.8=10.5$. Following the stored predecessors gives **P, O, O, L**. Since $Z(x)$ is shared by all labelings of this sentence, decoding can maximize the score directly.
+Initialize $V_1=E_1$. For each next token, compute $V_t(b)=E_t(b)+\max_a[V_{t-1}(a)+T(a,b)]$. At “in”, the L entry is $5.0+1.2-0.5=5.7$, from the preceding O. To end in L at “Kolkata”, compare the three predecessor totals $3.9-0.5=3.4$, $6.5+1.2=7.7$, and $5.7-0.5=5.2$. O wins. Add the token score $2.8$ to get $10.5$, then follow the stored predecessors. $Z(x)$ is shared by the paths for this sentence, so decoding can compare scores directly.
 
 **Result:** the best labeling is **P, O, O, L**, with score **10.5**.
 
@@ -311,7 +307,7 @@ $$
 
 In the two-token example, $\alpha_2(P)=e^2+1$ and $\alpha_2(L)=e^5+e^2$. To find expected feature counts, sum node marginals $\alpha_t(b)\beta_t(b)/Z$ where a token feature fires, or edge marginals $\alpha_{t-1}(a)\psi_t(a,b)\beta_t(b)/Z$ where a transition feature fires. For an L2-regularized log-likelihood, the ascent gradient is observed minus expected minus $\lambda w$.
 
-**Count the edges before updating.** For the gold sequences POL, POL, LOO, LOO, each of P→O, O→L, L→O, and O→O occurs twice. The total is eight edges.
+**Count the edges before updating.** Each three-label gold sequence has two transitions. The sequences POL, POL, LOO, LOO therefore contribute eight transitions. A feature for P→O fires twice, once in each POL. Compare that observed count with the sum of its expected counts across the four sentences.
 
 ### Extensions beyond a linear chain
 

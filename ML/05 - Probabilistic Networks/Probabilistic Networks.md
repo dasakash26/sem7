@@ -4,17 +4,7 @@
 
 [Hopfield](#51-hopfield-networks-and-associative-recall) · [Boltzmann and RBM](#52-boltzmann-machines-and-restricted-boltzmann-machines) · [Sigmoid and autoencoders](#53-sigmoid-networks-and-autoencoders) · [Exercises](#exercises)
 
-A neural network transforms numbers using adjustable connection strengths called **weights**. This chapter studies three tasks: recovering a damaged pattern, learning which patterns are likely, and compressing an input while retaining enough information to reconstruct it.
-
-A pattern such as $x=(1,0,1,0)$ can represent four black/white pixels. Weights control how neurons influence one another; biases shift their activation tendencies. Training changes these parameters, while recall or inference uses them to compute outputs.
-
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Hopfield**](#51-hopfield-networks-and-associative-recall) | Recall changes states under fixed learned weights. | Energy descent needs the stated symmetry and update assumptions. |
-| [**BM and RBM**](#52-boltzmann-machines-and-restricted-boltzmann-machines) | Energy defines probabilities; learning changes correlations. | Include temperature and the partition function. |
-| [**Autoencoders**](#53-sigmoid-networks-and-autoencoders) | Encode → latent representation → reconstruct. | Reconstruction is the target; recall and training are different operations. |
+Hopfield networks recover stored patterns, Boltzmann machines model their probabilities, and autoencoders learn compressed representations by reconstructing inputs.
 
 ## 5.1 Hopfield networks and associative recall
 
@@ -63,7 +53,7 @@ A neuron flips only when its state opposes its field. **Weights stay fixed durin
 
 ### Energy and convergence
 
-**Meaning.** Energy measures how well the states satisfy the learned relationships; it is a mathematical score.
+Lower energy means the current states agree more closely with the learned weights and biases.
 
 - **Pair contribution:** $-w_{ij}s_is_j$. Positive weights favor equal states; negative weights favor opposite states.
 - **Bias contribution:** $-b_is_i$. A bias favors alignment with its sign.
@@ -121,7 +111,9 @@ $$
 1. Update neuron 2: $h_2=1-1+1+1=2$, restoring it to $+1$.
 2. Using that new state, update neuron 3: $h_3=-1-1-1-1=-4$, restoring it to $-1$.
 
-**Limitation.** A zero-bias single-pattern network also stabilizes $-p$; arbitrary corruption need not recover the intended memory.
+**Result:** Both inputs recover $(1,1,-1,1,-1)$ in the specified update order. The single-bit correction lowers energy by 8.
+
+A zero-bias single-pattern network also stabilizes $-p$. Other corruptions can reach that state instead.
 
 ### Interference between stored patterns
 
@@ -201,7 +193,7 @@ $$
 | $0.72<0.8808$ | 1 |
 | $0.95>0.8808$ | 0 |
 
-Weights and biases determine the probabilities; the random draw selects an outcome.
+**Result:** State 110 is most probable, with probability about 0.563. With $x_1=1,x_3=0$, the two draws set unit 2 to 1 and 0, respectively.
 
 In $P(x_i=1\mid x_{-i})$, $x_{-i}$ denotes all other units' current states. Sampling realizes the conditional probability: if $p=0.8$, the interval $r<0.8$ occupies 80% of possible uniform draws. Repeated draws therefore turn the unit on about 80% of the time.
 
@@ -249,11 +241,7 @@ $$
 
 ### Restricted Boltzmann machines
 
-The original lecture figure below shows the restricted visible–hidden connections.
-
-**Why restrict a Boltzmann machine?** Removing within-layer connections makes units conditionally independent given the opposite layer. This simplifies alternating sampling and learning. Hidden activations encode features; sampling back to the visible layer reconstructs a pattern.
-
-An **RBM** has visible units $v$ and hidden units $h$ with connections only across the layers. Given one layer, the other layer's units can be sampled independently. At unit temperature, with visible bias $a$, hidden bias $b$, and $W$ shaped visible by hidden, use
+An **RBM** has connections only between the visible and hidden layers. Once the visible values are given, each hidden unit can be sampled independently. Fix those hidden values and sample the visible units to get a reconstruction. At unit temperature, let $a$ be the visible biases, $b$ the hidden biases, and $W_{ij}$ the weight from visible unit $i$ to hidden unit $j$:
 
 $$
 P(h_j=1\mid v)=\sigma(b_j+(W^Tv)_j),\qquad
@@ -268,7 +256,7 @@ $$
 - **Negative phase:** model coactivations offset patterns already generated too often.
 - **Approximation:** contrastive divergence replaces a slow equilibrium calculation with a short chain. The restricted connections make each Gibbs step efficient.
 
-Visible units have no connections to one another, and neither do hidden units. The layer sizes are unrestricted; a smaller hidden layer illustrates compression.
+The layer sizes may be equal or different. A smaller hidden layer can give a compact feature representation.
 
 The learning procedure alternates conditional samples: $v^0\to h^0\to v^1\to h^1$, from the data pair to a reconstructed pair. This is one alternating **Gibbs sampling** step. **Contrastive divergence with one step**, or CD-1, compares the original pair with the reconstructed pair. The outer product $vh^T$ contains every visible–hidden coactivation product.
 
@@ -299,9 +287,11 @@ These are one-sample estimates; averages over a batch or hidden probabilities ca
 1. Compute $P(h^0=1\mid v^0)=\sigma(1)\approx0.731$. A draw of $0.6$ gives $h^0=1$.
 2. Both visible probabilities are now $\sigma(1)$. Draws $0.3,0.4$ give a reconstruction $v^1=(1,1)$.
 3. Compute $P(h^1=1\mid v^1)=\sigma(2)\approx0.881$. A draw of $0.8$ gives $h^1=1$.
-4. For the second weight, $v_2^0h^0-v_2^1h^1=0-1=-1$. A sampled CD-1 update with $\eta=0.1$ takes $w_2$ from 1 to $0.9$. This reduces the model's tendency to activate the second visible bit with that hidden state.
+4. For the second weight, the data pair contributes $v_2^0h^0=0$ and the reconstructed pair contributes $v_2^1h^1=1$. The update is $0.1(0-1)=-0.1$.
 
-CD-1 uses reconstructed coactivations to approximate the equilibrium model expectation. Hidden activation probabilities may replace sampled hidden states in the correlation estimates. [Hinton’s RBM training guide](https://www.cs.toronto.edu/~hinton/absps/guideTR.pdf)
+**Result:** $h^0=1$, $v^1=(1,1)$, $h^1=1$, and $w_2$ becomes $0.9$.
+
+The unwanted visible bit fired with the hidden bit during reconstruction, so their coactivation is subtracted. CD-1 uses this contrast to approximate the equilibrium model expectation. Hidden activation probabilities may also estimate the coactivations. [Hinton’s RBM training guide](https://www.cs.toronto.edu/~hinton/absps/guideTR.pdf)
 
 ## 5.3 Sigmoid networks and autoencoders
 
@@ -323,9 +313,11 @@ $$
 \begin{aligned}
 z_1&=2x_1-x_2-0.5=1.5, & h_1&=0.8176,\\
 z_2&=-x_1+2x_2=-1, & h_2&=0.2689,\\
-\hat y&=\sigma(2h_1-h_2-0.5)\approx0.7040.
+\hat y&=\sigma(2h_1-h_2-0.5).
 \end{aligned}
 $$
+
+**Result:** The hidden activations are about $(0.8176,0.2689)$ and the prediction is $0.7040$.
 
 **Learning the weights**
 
@@ -342,7 +334,9 @@ $$
 
 **Solution**
 
-For loss $\frac12(\hat y-1)^2$, the output-score gradient is $(\hat y-1)\hat y(1-\hat y)\approx-0.0617$. The gradient of the weight from $h_1$ is approximately $-0.0504$; learning rate 0.1 increases that weight from 2 to about 2.0050.
+For loss $\frac12(\hat y-1)^2$, the output-score gradient is $(\hat y-1)\hat y(1-\hat y)\approx-0.0617$. Multiply by the input $h_1\approx0.8176$ to get the gradient of its outgoing weight.
+
+**Result:** The gradient is about $-0.0504$, so the weight increases from $2$ to $2-0.1(-0.0504)\approx2.0050$.
 
 ### Autoencoders
 
@@ -430,7 +424,9 @@ $$
 \frac{\partial L}{\partial W_{d,ij}}=\delta_i z_j.
 $$
 
-**One weight update:**  $\delta_1\approx-0.03266$, so $\partial L/\partial W_{d,11}\approx-0.02388$. At learning rate 0.1, $W_{d,11}$ changes from 0.8 to approximately 0.80239.
+For the first output, $\delta_1\approx-0.03266$. Multiply by $z_1\approx0.7311$ to obtain the weight gradient.
+
+**Result:** $\partial L/\partial W_{d,11}\approx-0.02388$ and the updated weight is $0.8-0.1(-0.02388)\approx0.80239$.
 
 **Encoder gradient:** $\delta_{e,j}=z_j(1-z_j)\sum_iW_{d,ij}\delta_i$; its weight gradients are $\delta_{e,j}x_k$. The sum combines contributions from all decoder outputs. Evaluate both sets of gradients before applying the joint update.
 

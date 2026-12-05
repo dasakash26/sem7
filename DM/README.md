@@ -1,6 +1,6 @@
 # Data Warehousing and Data Mining
 
-[Visual index](../Visual%20Index.md#data-mining)
+[Semester README](../README.md)
 
 | Chapter | Notes |
 |---|---|

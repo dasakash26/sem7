@@ -4,15 +4,6 @@
 
 [Framework and bandits](#81-from-immediate-rewards-to-sequential-decisions) · [Values and Bellman equations](#82-returns-values-and-bellman-equations) · [Learning methods](#83-dynamic-programming-monte-carlo-and-td) · [Policy search and UCT](#84-policy-search-reinforce-and-uct) · [Exercises](#exercises)
 
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Framework**](#81-from-immediate-rewards-to-sequential-decisions) | An action changes reward and possibly future state. | A contextual bandit has no sequential state-control objective. |
-| [**Values**](#82-returns-values-and-bellman-equations) | Return accumulates rewards; value is an expected return. | Keep the reward timing and discount convention explicit. |
-| [**Learning**](#83-dynamic-programming-monte-carlo-and-td) | Methods differ in their target and model requirements. | Q-learning uses a greedy target even with exploratory behavior. |
-| [**Policy and search**](#84-policy-search-reinforce-and-uct) | Optimize action selection directly or use a search tree. | State whether the policy, value estimate or visit count is updated. |
-
 ## 8.1 From immediate rewards to sequential decisions
 
 ```text
@@ -23,8 +14,6 @@
             +-----------------------+
               reward r_(t+1), state s_(t+1)
 ```
-
-*Read the diagram:* Actions can affect immediate reward and future state. The agent chooses actions; the environment returns outcomes.
 
 A robot must reach a goal while avoiding obstacles. It is not given the correct move for every position; it tries actions and receives feedback. **Reinforcement learning** learns how to act from that interaction.
 
@@ -45,14 +34,26 @@ A robot must reach a goal while avoiding obstacles. It is not given the correct 
 
 *An action changes what happens next. The route has three ordinary moves and a final goal move, giving an undiscounted return of 7.*
 
-A **value function** estimates future return. A **model** predicts next states and rewards. Value-based methods learn values and derive actions from them; policy-based methods adjust the action-selection rule directly.
+### Types of RL and what is learned
+
+These distinctions answer different questions and can overlap.
+
+| Distinction | Mechanism and use |
+|---|---|
+| Model-based / model-free | A model-based method predicts transitions and rewards to plan; a model-free method learns values or a policy directly from experience. A model can be supplied or learned. |
+| Value-based / policy-based | Value-based methods estimate returns and derive action choices; policy-based methods optimize the action distribution itself. |
+| Actor–critic | An actor selects actions using a learned policy; a critic estimates value and supplies a learning signal, often the TD error. This allows policy updates before a complete episode ends. |
+| On-policy / off-policy | On-policy learning evaluates or improves the policy generating the data. Off-policy learning targets a policy that can differ from the behavior producing the data. |
+| Tabular / deep | A table stores separate estimates for discrete states/actions; deep RL approximates a value or policy with a neural network when a table is impractical. A DQN estimates action values. |
+| Online / offline | Online learning collects new interactions; offline RL learns from an existing dataset and must handle poor coverage of actions. |
+| Episodic / continuing | Episodic tasks terminate; continuing tasks have no natural endpoint and need an appropriate discounted or average-reward objective. |
 
 ### Immediate decisions and bandits
 
 | Setting | What matters | Example |
 |---|---|---|
 | Multi-armed bandit | Immediate expected reward of each action | Choose one ad variant. |
-| Contextual bandit | Immediate reward conditioned on current context | Choose an ad using page features. |
+| Contextual bandit | Immediate reward conditioned on current context. Actions are evaluated for their immediate payoff. | Choose an ad using page features. |
 | Markov decision process (MDP) | Actions affect future states and rewards | Choose a route to a goal. |
 
 A bandit receives feedback only for the selected action. **Exploration** gathers information about uncertain actions; **exploitation** uses the action currently estimated best. A greedy action is best under current estimates and may differ from the truly best arm.
@@ -85,9 +86,23 @@ The count becomes 4, so $Q'=4+(8-4)/4=5$.
 
 **Optimality and regret.** For stationary known reward means, the optimal arm has the largest mean. When means are unknown, exploration helps identify it. Regret compares expected accumulated reward with always selecting the true best arm. A contextual bandit learns a context-dependent reward estimate $Q(x,a)$, observing only the chosen action's outcome.
 
+### Worked bandit means and regret
+
+> **Question**
+>
+> Arms A, B and C pay 10 on success and 0 otherwise, with success probabilities 0.2, 0.5 and 0.8. Find their expected rewards and the best arm. Calculate expected regret if B is selected ten times. Five observed rewards for A are $0,10,0,0,10$; estimate its mean from these samples.
+
+**Solution**
+
+The expected reward is success probability times 10, giving means $2,5,8$. C is best. Choosing B sacrifices $8-5=3$ in expectation per choice, so ten choices give regret $10(3)=30$. The observed sample mean of A is $20/5=4$; finite samples need not equal its true mean 2.
+
+**Result:** true means $(2,5,8)$; best arm C; expected regret 30; sample estimate for A 4.
+
+For a unique greedy arm among $K$ arms, uniform exploration in $\epsilon$-greedy chooses that arm with probability $1-\epsilon+\epsilon/K$, since exploration can select it too. Non-greedy arms each have probability $\epsilon/K$.
+
 ## 8.2 Returns, values, and Bellman equations
 
-An MDP specifies possible states and actions, transition/reward probabilities, and a discount factor $\gamma$. The **Markov property** says that the current state and action contain the information needed to predict the next state and reward; earlier history adds nothing once they are known.
+An MDP specifies states, actions, transition and reward probabilities, and a discount factor $\gamma$. For example, a robot's position can be its state if that position and the chosen move determine the probabilities of the next position and reward. If the battery level also affects movement, include it in the state. This is the **Markov property**: the stated information and action suffice to predict the distribution of the next outcome. A deterministic policy chooses one action per state. A stochastic policy specifies the chances of each action.
 
 ### Return and discounting
 
@@ -111,7 +126,9 @@ $$
 
 **Solution**
 
-Rewards 2 then 4, followed by termination, give $G_0=2+0.5(4)=4$ when $\gamma=0.5$. At the terminal time $T$, set $G_T=0$.
+At the terminal time $T$, set $G_T=0$. Work backward: the last return is 4, then $G_0=2+0.5(4)=4$.
+
+**Result:** $G_0=4$.
 
 ### State values and action values
 
@@ -141,15 +158,13 @@ Here $L^\pi$ names the backup operation; it is not a training loss. The true pol
 
 **Solution**
 
-From S, Stop pays 2 and terminates. Continue pays 1 and reaches a state currently valued at 4. Let $\gamma=0.9$.
-
 | Action | Immediate reward | Discounted continuation | Backup value |
 |---|---:|---:|---:|
 | Stop | 2 | 0 | 2 |
 | Continue | 1 | $0.9(4)$ | 4.6 |
 
-- **Evaluate a policy:** if it chooses Stop with probability 0.25 and Continue with 0.75, the backup is $0.25(2)+0.75(4.6)=3.95$.
-- **Choose the best action:** the optimal backup is $\max(2,4.6)=4.6$.
+The policy-weighted backup is $0.25(2)+0.75(4.6)=3.95$. Compare the two action values to choose an action.
+**Result.** The policy backup is 3.95. The optimal backup is 4.6, from Continue.
 
 The optimal Bellman operator therefore replaces the policy average with a maximum:
 
@@ -177,6 +192,56 @@ $$
 2. **Value iteration:** repeatedly update values with a maximum over actions. Extract a greedy policy from the resulting values.
 
 For the two-action example, a Continue successor value of 4 gives a value-iteration backup of 4.6. If that estimate falls to 1, Continue gives $1+0.9=1.9$, so Stop becomes best at 2.
+
+### Worked policy iteration and value iteration
+
+> **Question**
+>
+> A deterministic continuing MDP has transitions A–Left→A with reward 2, A–Right→B with reward 5, B–Left→A with reward 1, and B–Right→B with reward 3. Let $\gamma=0.5$. Starting with Left in both states, perform policy iteration. Also show synchronous value iteration from zero.
+
+**Solution**
+
+**1. Evaluate the initial policy.** Solve $V(A)=2+0.5V(A)$, giving $V(A)=4$; then $V(B)=1+0.5(4)=3$.
+
+**2. Improve it.** In A, Left gives 4 and Right gives $5+0.5(3)=6.5$. In B, Left gives 3 and Right gives $3+0.5(3)=4.5$. Choose Right in both states.
+
+**3. Evaluate and check again.** Now $V(B)=3+0.5V(B)=6$ and $V(A)=5+0.5(6)=8$. At these values, the action comparisons are A: Left 6 versus Right 8; B: Left 5 versus Right 6. The policy remains unchanged.
+
+For **synchronous value iteration**, use only the preceding row for every backup:
+
+| Sweep | $V(A)$ | $V(B)$ |
+|---:|---:|---:|
+| 0 | 0 | 0 |
+| 1 | $\max(2,5)=5$ | $\max(1,3)=3$ |
+| 2 | $\max(4.5,6.5)=6.5$ | $\max(3.5,4.5)=4.5$ |
+| 3 | 7.25 | 5.25 |
+| 4 | 7.625 | 5.625 |
+
+**Result:** both methods produce Right in both states, with limiting values $(8,6)$. Policy iteration evaluates a policy before improving it; value iteration interleaves optimal backups. For a finite discounted MDP, policy improvement cannot reduce value. With exact evaluation and consistent tie handling, policy iteration reaches an optimal policy.
+
+### Worked discounted MDP with a rewarding loop
+
+> **Question**
+>
+> A–Left→A pays 2; A–Right→B pays 5; B–Left→A pays 1; B–Right→T pays 10 and terminates. All transitions are deterministic and $\gamma=0.9$. Find the optimal values and policy, allowing the agent to continue indefinitely.
+
+**Solution**
+
+Candidate Left in both states gives $V(A)=2+0.9V(A)=20$ and $V(B)=1+0.9(20)=19$. Verify every alternative using these same continuation values:
+
+| State | Left backup | Right backup | Best |
+|---|---:|---:|---|
+| A | $2+0.9(20)=20$ | $5+0.9(19)=22.1$ | Right |
+| B | $1+0.9(20)=19$ | 10 | Left |
+
+The candidate fails at A. Instead choose Right at A and Left at B. Then $V(A)=5+0.9V(B)$ and $V(B)=1+0.9V(A)$, so $0.19V(A)=5.9$.
+
+| State | Left backup | Right backup | Best |
+|---|---:|---:|---|
+| A | $2+0.9(590/19)=566/19$ | $5+0.9(550/19)=590/19$ | Right |
+| B | $1+0.9(590/19)=550/19$ | 10 | Left |
+
+**Result:** $V^*(A)=590/19\approx31.0526$, $V^*(B)=550/19\approx28.9474$; choose Right at A and Left at B. The reward-maximizing policy loops A→B→A instead of terminating. If reaching the goal is compulsory, that constraint must be part of the task formulation.
 
 ### Learning from a target
 
@@ -211,7 +276,68 @@ The term in brackets is a prediction error; learning rate $\alpha$ controls how 
 | MC | $1+0.9(4)=4.6$ after the episode | $2+0.5(4.6-2)=3.3$ |
 | TD(0) | $1+0.9(3)=3.7$ after one transition | $2+0.5(3.7-2)=2.85$ |
 
-MC uses the reward later observed; TD uses the current estimate of later rewards. Both are sample-based, unlike an exact expectation over a known model.
+**Result:** MC updates the value to $3.3$ after observing the rest of the episode. TD(0) updates it to $2.85$ after one transition, using the current successor estimate.
+
+### Monte Carlo prediction and control
+
+After a complete episode, calculate returns backward with $G_t=r_{t+1}+\gamma G_{t+1}$. Average the returns observed for each state to estimate its value. An incremental sample mean uses $V(s)\leftarrow V(s)+[G-V(s)]/N(s)$, where $N(s)$ counts included returns after adding the new one.
+
+- **First-visit MC:** include only the return after the first occurrence of a state in each episode.
+- **Every-visit MC:** include a return after every occurrence. Visits within an episode are correlated; they are not independent episodes.
+- **MC control:** estimate $Q(s,a)$ from returns following state–action visits, then improve the policy toward high-Q actions while retaining exploration. A purely greedy policy can leave useful actions untried.
+
+**Worked repeated-state episode**
+
+> **Question**
+>
+> The episode is A→B→A→C→T, with rewards $2,3,4,10$ and $\gamma=1$. With no earlier samples, calculate the first-visit and every-visit MC estimates of A.
+
+**Solution**
+
+The first A has return $2+3+4+10=19$; the later A has return $4+10=14$. First-visit includes only 19; every-visit averages both returns.
+
+**Result:** first-visit $V(A)=19$; every-visit $V(A)=(19+14)/2=16.5$.
+
+**Worked MC estimates across episodes**
+
+> **Question**
+>
+> Use first-visit MC with $\gamma=1$ on: (1) A→B→C→T with rewards $(2,3,5)$; (2) A→C→T with rewards $(1,6)$; (3) B→C→T with rewards $(4,2)$. Calculate the final state estimates.
+
+**Solution**
+
+| Episode | Return from A | Return from B | Return from C |
+|---:|---:|---:|---:|
+| 1 | $2+3+5=10$ | $3+5=8$ | 5 |
+| 2 | $1+6=7$ | Not visited | 6 |
+| 3 | Not visited | $4+2=6$ | 2 |
+
+Average only episodes visiting the state; a missing visit contributes no sample.
+
+**Result:** $V(A)=17/2=8.5$, $V(B)=14/2=7$, $V(C)=13/3\approx4.3333$.
+
+### Worked TD(0) across two episodes
+
+> **Question**
+>
+> Repeat A→B→C→T twice, with rewards $(2,3,10)$, $\alpha=0.5$, $\gamma=0.9$ and all initial values zero. Update online in travel order. Find values after each episode and the true values of this deterministic chain.
+
+**Solution**
+
+Use the successor estimate available when each transition occurs. Later updates in an episode do not retroactively change earlier ones.
+
+| Episode | State | TD target | Updated value |
+|---:|---|---|---|
+| 1 | A | $2+0.9(0)=2$ | $0+0.5(2)=1$ |
+| 1 | B | $3+0.9(0)=3$ | 1.5 |
+| 1 | C | $10+0=10$ | 5 |
+| 2 | A | $2+0.9(1.5)=3.35$ | $1+0.5(3.35-1)=2.175$ |
+| 2 | B | $3+0.9(5)=7.5$ | $1.5+0.5(7.5-1.5)=4.5$ |
+| 2 | C | 10 | $5+0.5(10-5)=7.5$ |
+
+**Result:** after episode 1, $(V(A),V(B),V(C))=(1,1.5,5)$; after episode 2, $(2.175,4.5,7.5)$. The true values are $V(C)=10$, $V(B)=3+0.9(10)=12$, $V(A)=2+0.9(12)=12.8$. Reward information travels backward through estimates over repeated episodes.
+
+MC targets can have high variance because they include many sampled future rewards. TD can learn sooner and often has lower target variance, but inaccurate successor values introduce bootstrap error. Neither method automatically succeeds without suitable state coverage and learning-rate assumptions.
 
 ### Q-learning
 
@@ -234,9 +360,19 @@ $$
 1. **Current estimate:** $Q(s,a)=2$.
 2. **Target:** reward 1 plus $0.9$ times the best next value 4 gives 4.6.
 3. **Error:** $4.6-2=2.6$.
-4. **Update:** at $\alpha=0.5$, the new estimate is $2+0.5(2.6)=3.3$.
+**Result:** The target is $4.6$, the error is $2.6$, and the new estimate is $2+0.5(2.6)=3.3$.
 
 **Terminal transition:** remove the continuation term; the target is just the final reward. The behavior policy may explore while the update targets greedy behavior, making Q-learning **off-policy**.
+
+### SARSA versus Q-learning
+
+**SARSA** is on-policy TD control: its target uses the next action $a'$ actually selected by the current policy, including exploration:
+
+$$
+Q(s,a)\leftarrow Q(s,a)+\alpha[r+\gamma Q(s',a')-Q(s,a)].
+$$
+
+The name records the sampled sequence **state, action, reward, next state, next action**. Q-learning instead uses the largest next-state action value. If the next state has action values 8 and 4 but exploration selects the action valued at 4, SARSA bootstraps from 4; Q-learning bootstraps from 8. Both omit continuation when the next state is terminal.
 
 ### Off-policy Monte Carlo
 
@@ -261,6 +397,8 @@ For action-probability ratios $0.8/0.4$ and $0.5/0.5$, the trajectory weight is 
 | Ordinary importance sampling | $\frac1m\sum_i\rho_iG_i$ | 5 |
 | Weighted importance sampling | $\sum_i\rho_iG_i/\sum_i\rho_i$ | $10/3$ |
 
+**Result:** Both numerators are $2(4)+1(2)=10$. The ordinary estimate divides by the sample count 2 to give $5$. The weighted estimate divides by the total weight 3 to give $10/3$.
+
 The weighted denominator must be positive. Long products can create high variance, so a few trajectories may dominate an estimate.
 
 ## 8.4 Policy search, REINFORCE, and UCT
@@ -281,7 +419,7 @@ $$
 \Delta\theta_t=\alpha\gamma^tG_t\nabla_\theta\log\pi_\theta(a_t\mid s_t).
 $$
 
-The log-policy gradient gives the direction that increases the selected action's probability; the return weights its contribution. A baseline depending on the state can reduce variance by replacing $G_t$ with $G_t-b(s_t)$, without changing the expected gradient under the usual assumptions.
+The log-policy gradient describes how to increase the selected action's probability. The return tells the update how strongly to move in that direction. A state-dependent baseline $b(s_t)$ lets the update use $G_t-b(s_t)$, the return above or below a reference for that state. This can reduce variance while preserving the expected gradient.
 
 **Small policy update.**
 
@@ -359,4 +497,9 @@ UCT requires a way to simulate future states. Its backup here averages rollout r
 
 ---
 
-[← Chapter 7](../07%20-%20Classification/Classification.md) · [Contents](../readme.md)
+[← Chapter 7](../07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md) · [Contents](../readme.md)
+
+## Sources
+
+- [Completed teacher-shared RL lessons](../References/Teacher%20Chats/RL%20-%20Complete%20Lessons.md)
+- [Syllabus map](../References/Syllabus.md#8-reinforcement-learning)

@@ -42,7 +42,7 @@ Deep-learning perspectives and issues; deep feedforward networks; regularization
 
 Linear classification; logistic regression; LDA; separating hyperplanes; SVM formulation, interpretation and analysis; nonlinearly separable data. The syllabus heading mentions clustering but does not enumerate clustering algorithms in this block.
 
-[Material](../07%20-%20Classification/Classification.md)
+[Material](../07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md)
 
 ## 8. Reinforcement Learning
 

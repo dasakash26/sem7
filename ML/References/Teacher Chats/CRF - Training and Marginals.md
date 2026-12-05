@@ -2,6 +2,8 @@
 
 [Original teacher-shared chat](https://chatgpt.com/share/6aad5ee0-88f0-83e9-9dbb-f7fd0b282a34)
 
+[Earlier teacher share](https://chatgpt.com/share/6aac0b76-691c-83ee-9663-87356ff52c76)
+
 Text transcript from the shared page. Interactive elements, images, and original formatting may differ.
 
 ---

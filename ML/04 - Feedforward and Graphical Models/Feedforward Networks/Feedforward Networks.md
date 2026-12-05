@@ -4,15 +4,9 @@
 
 [Risk and loss](#41-risk-prediction-and-loss) · [Backpropagation](#42-forward-pass-and-backpropagation) · [Exercises](#exercises)
 
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Objective**](#41-risk-prediction-and-loss) | Optimize the declared loss, not the class label directly. | State sum/mean and squared/half-squared conventions. |
-| [**Backpropagation**](#42-forward-pass-and-backpropagation) | Multiply derivatives along a path; add across branches. | Compute gradients with the same forward-pass weights. |
-| [**Practice**](#exercises) | Show forward values, local derivatives and updates. | Separate parameter learning from validation-based selection. |
-
 ## 4.1 Risk, prediction, and loss
+
+A network fits parameters by reducing a loss calculated on its predictions. When doing a numerical, state whether the loss sums or averages examples and whether squared error includes a factor of one half.
 
 A multilayer network must learn hidden features even though only the final target is supplied. Training first measures output error, then traces how each parameter contributed to it.
 
@@ -57,7 +51,7 @@ Accumulate parameter gradients, then apply the optimizer update.
 
 A **delta** is the loss derivative with respect to a neuron's pre-activation score. Backpropagation computes deltas from output to input, multiplying by local sensitivities and adding contributions from outgoing paths.
 
-Use column vectors throughout. For one hidden layer,
+Use one column for an example. For $d$ input features, $m$ hidden units and $k$ outputs, $W_h$ has shape $m\times d$ and $W_o$ has shape $k\times m$. Each row contains the incoming weights for one receiving unit.
 
 $$
 \begin{aligned}
@@ -65,6 +59,8 @@ z_h&=W_hx+b_h, & h&=g(z_h),\\
 z_o&=W_oh+b_o, & \hat y&=g_o(z_o).
 \end{aligned}
 $$
+
+Here $z_h$ and $z_o$ are the scores before activation, $h$ is the hidden output, and $g$ and $g_o$ are the hidden and output activations. The output may be a single value or a vector.
 
 **Output delta depends on the loss**
 
@@ -181,7 +177,9 @@ Identical hidden units lose the capacity to learn different features; that does 
 
 ### From one example to a batch
 
-For layer widths $d_{\mathrm{in}}$ and $d_{\mathrm{out}}$, there are $d_{\mathrm{out}}(d_{\mathrm{in}}+1)$ parameters including biases. With $m$ examples as columns of $X$, the layer computes $Z=WX+b\mathbf{1}^T$. If $D$ contains one pre-activation gradient per example, the mean batch gradients are $DX^T/m$ for $W$ and $D\mathbf{1}/m$ for $b$. All examples in the batch use the same current weights.
+A layer with $d_{\mathrm{in}}$ inputs and $d_{\mathrm{out}}$ units has $d_{\mathrm{in}}d_{\mathrm{out}}$ weights and $d_{\mathrm{out}}$ biases. A fully connected $5\to3\to3$ network therefore has $15+9=24$ weights and $3+3=6$ biases.
+
+With $B$ examples as columns of $X$, the layer computes $Z=WX+b\mathbf{1}^T$, adding the same bias to each column. Some slides put examples in rows instead. The equivalent expression is $Z_{\rm rows}=X_{\rm rows}W^T+\mathbf{1}b^T$. If the columns of $D$ are the examples' deltas, mean batch gradients are $DX^T/B$ for the weights and $D\mathbf{1}/B$ for the biases. Compute every example gradient with the same current weights.
 
 Xavier scaling is common for tanh-like activations; He scaling suits ReLU. Chapter 6 develops optimization and regularization with worked examples.
 

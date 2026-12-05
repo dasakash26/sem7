@@ -1,42 +1,36 @@
 # Machine Learning
 
-[Visual index](../Visual%20Index.md#machine-learning)
+[Semester README](../README.md)
 
 **Study Notes · IT/PC/B/T/411**
 
-## Contents
+[Three-day study plan](Study%20Plan.md) · [Past questions and practice](PY%20Question%20Bank.md) · [Original papers](Past%20Papers/) · [References](References/README.md)
 
-Open a chapter below or jump to the [chapter sources](#chapter-sources).
+## Chapters
 
-1. [ML Basics](01%20-%20ML%20Basics/ML%20Basics.md)
-2. [Evaluating Hypotheses and Bayesian Learning](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md)
-3. [Artificial Neural Networks](03%20-%20Neural%20Networks/Neural%20Networks.md)
-4. [Feedforward Networks](04%20-%20Feedforward%20and%20Graphical%20Models/Feedforward%20Networks/Feedforward%20Networks.md) · [Graphical Models](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md)
-5. [Probabilistic Neural Networks](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md)
-6. [Modern Practical Deep Networks](06%20-%20Deep%20Learning/Deep%20Learning.md)
-7. [Classification and Clustering](07%20-%20Classification/Classification.md)
-8. [Reinforcement Learning](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md)
+| Module | Read | Be able to explain or calculate |
+|---:|---|---|
+| 1 | [ML Basics](01%20-%20ML%20Basics/ML%20Basics.md) | Learning settings and formal model; applications; data/features; system design; generalization; runtime |
+| 2 | [Evaluation and Bayes](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md) | Accuracy and uncertainty; sampling/comparison; Bayes; concept learning; ML/MAP/Bayes-optimal decisions; naive Bayes; belief networks |
+| 3 | [Neural Networks](03%20-%20Neural%20Networks/Neural%20Networks.md) | Early neuron models; activations; perceptron learning; multilayer structure; logic gates and XOR |
+| 4A | [Feedforward Networks](04%20-%20Feedforward%20and%20Graphical%20Models/Feedforward%20Networks/Feedforward%20Networks.md) | Risk/loss; forward pass and backpropagation; initialization; optimization; validation, regularization and model selection |
+| 4B | [Graphical Models](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md) | HMM; Markov networks; partition functions; belief propagation; entropy; CRF features, decoding and training |
+| 5 | [Probabilistic Networks](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md) | Hopfield storage/recall; BM probabilities/learning; RBM reconstruction/CD-1; sigmoid nets; autoencoders |
+| 6 | [Deep Learning](06%20-%20Deep%20Learning/Deep%20Learning.md) | Perspectives/issues; deep feedforward training; regularization/optimization; CNN; recurrent and recursive networks |
+| 7 | [Classification and Clustering](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md) | Linear/logistic models; LDA; separating hyperplanes; hard/soft-margin SVM; kernels; KNN, K-means, hierarchical linkage and trees |
+| 8 | [Reinforcement Learning](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md) | Framework; immediate/contextual bandits; values and MDPs; DP; MC; policy/value iteration; off-policy MC; TD(0); Q-learning; policy search/REINFORCE; UCT |
 
-For a written answer, define the model and state its assumptions. Draw the architecture or boundary if it helps. Write the governing equation, show one complete calculation, and interpret the result.
+The [official syllabus map](References/Syllabus.md) defines the eight blocks. Classroom Day 31 covers KNN, K-means, and trees. Its clustering slides also explain the linkage methods used in the semester papers.
 
-[Study guide](Study%20Guide.md) · [Study plan](Study%20Plan.md) · [Practice](Practice.md) · [References](References/README.md)
+## Exam preparation
 
-## Past questions
-
-[Past paper — Set B](pyq/ml_26ct1_b.png) · 30 marks, 1 hour. The worked answers are in the relevant chapters.
-
-| Question | Where to read the answer |
-|---|---|
-| 1(a) Feature engineering and dimensionality reduction | [Why feature engineering matters](01%20-%20ML%20Basics/ML%20Basics.md#why-feature-engineering-matters) |
-| 1(b) Total probability and the meningitis calculation | [Total probability and a diagnostic test](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#total-probability-and-a-diagnostic-test) |
-| 1(c) Neural network topologies and activation functions | [From a threshold neuron to an MLP](03%20-%20Neural%20Networks/Neural%20Networks.md#31-from-a-threshold-neuron-to-an-mlp) |
-| 2(a) NAND using a perceptron | [Worked NAND gate](03%20-%20Neural%20Networks/Neural%20Networks.md#worked-nand-gate) |
-| 2(b) Day 11 weather and observable versus hidden states | [Worked weather prediction](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#worked-weather-prediction-with-a-markov-chain) |
-| 2(c) CRF applications and comparison with HMMs | [Linear-chain CRFs](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#45-linear-chain-crfs) |
+- **Recurring finals:** K-means updates, CNN architecture, and RL control or Q-learning appear in all four papers. Single- and complete-linkage dendrograms appear in the three newer papers. The 2024 and 2025 finals share every question except Q12. Use 2023 for a fresh rehearsal after practising either of those papers. [Semester papers](PY%20Question%20Bank.md#semester-papers)
+- **Derivations to reconstruct:** Bayes and MAP, backpropagation, HMM/CRF sum versus max, Hopfield energy descent, Fisher projection and SVM margins, and the Bellman backup. Start with the problem and assumptions, then show the equation and the steps that justify it.
+- **Readiness check:** Explain the method from memory, draw its flow or architecture where relevant, and solve a class example with changed numbers. Use the mark value to decide how much working to show.
 
 ## Chapter sources
 
-The notes group repeated material by topic and retain representative worked examples. Chapters 1–7 have local lecture PDFs. Chapter 8 follows the syllabus and the textbook and paper linked below. The shared [SEC1609 compilation](References/SEC1609.pdf) includes neural networks on pp. 2–46 and separate fuzzy logic units on pp. 47–72. The fuzzy logic units remain in the source PDF.
+The [Classroom archive](References/classroom%20contents.md) maps class days to sources. The shared [SEC1609 compilation](https://drive.google.com/file/d/17nV4s48Js33bDt0soihfh6dizBUo3o4E/view?usp=classroom_web&authuser=0) covers neural networks on pp. 2–46.
 
 ### 1. Introduction to Machine Learning
 
@@ -88,6 +82,7 @@ The notes group repeated material by topic and retain representative worked exam
 
 ### 6. Modern Practical Deep Networks
 
+- [Classroom deep-learning revision notes](06%20-%20Deep%20Learning/sources/07_Deep_Learning_Revision.pdf)
 - [Deep feedforward networks, CNNs, and RNNs, pp. 4–60](06%20-%20Deep%20Learning/sources/01_Deep_Learning_Overview.pdf#page=4)
 - [Regularization, pp. 5–40](06%20-%20Deep%20Learning/sources/03_Regularization_Methods.pdf#page=5)
 - [Regularization and optimization, pp. 9–27](06%20-%20Deep%20Learning/sources/02_Training_and_Regularization.pdf#page=9)
@@ -98,16 +93,19 @@ The notes group repeated material by topic and retain representative worked exam
 
 ### 7. Classification and Clustering
 
-- [LDA tutorial, pp. 7–31](07%20-%20Classification/sources/04_LDA_Tutorial.pdf#page=7)
-- [Zisserman, SVMs, pp. 10–19 and 30–39](07%20-%20Classification/sources/06_SVM_Linear_Margins.pdf#page=10)
-- [Hoiem, regression and logits, pp. 5–27](07%20-%20Classification/sources/01_Linear_and_Logistic_Regression.pdf#page=5)
-- [Harvard CS109A, logistic regression, pp. 17–36](07%20-%20Classification/sources/02_Logistic_Regression_Slides.pdf#page=17)
-- [Unit II notes, pp. 6–10](07%20-%20Classification/sources/08_Classification_Methods.pdf#page=6)
-- [Fisher discriminants, pp. 3–13 and 21–28](07%20-%20Classification/sources/05_Linear_Discriminant_Functions.pdf#page=3)
-- [Rakotomalala, SVMs, pp. 5–33](07%20-%20Classification/sources/07_SVM_Margins_and_Kernels.pdf#page=5)
-- [Logistic regression notes, pp. 1–5](07%20-%20Classification/sources/03_Logistic_Regression_Derivation.pdf)
+- [Clustering overview](07%20-%20Classification%20and%20Clustering/sources/09_Clustering.pdf) · [K-means and hierarchical linkage](07%20-%20Classification%20and%20Clustering/sources/10_K_Means_and_Hierarchical_Clustering.pdf)
+- [LDA tutorial, pp. 7–31](07%20-%20Classification%20and%20Clustering/sources/04_LDA_Tutorial.pdf#page=7)
+- [Zisserman, SVMs, pp. 10–19 and 30–39](07%20-%20Classification%20and%20Clustering/sources/06_SVM_Linear_Margins.pdf#page=10)
+- [Hoiem, regression and logits, pp. 5–27](07%20-%20Classification%20and%20Clustering/sources/01_Linear_and_Logistic_Regression.pdf#page=5)
+- [Harvard CS109A, logistic regression, pp. 17–36](07%20-%20Classification%20and%20Clustering/sources/02_Logistic_Regression_Slides.pdf#page=17)
+- [Unit II notes, pp. 6–10](07%20-%20Classification%20and%20Clustering/sources/08_Classification_Methods.pdf#page=6)
+- [Fisher discriminants, pp. 3–13 and 21–28](07%20-%20Classification%20and%20Clustering/sources/05_Linear_Discriminant_Functions.pdf#page=3)
+- [Rakotomalala, SVMs, pp. 5–33](07%20-%20Classification%20and%20Clustering/sources/07_SVM_Margins_and_Kernels.pdf#page=5)
+- [Logistic regression notes, pp. 1–5](07%20-%20Classification%20and%20Clustering/sources/03_Logistic_Regression_Derivation.pdf)
 
 ### 8. Reinforcement Learning
 
+- [Classroom RL slides](08%20-%20Reinforcement%20Learning/sources/01_Reinforcement_Learning.pdf)
+- [Completed teacher chat](References/Teacher%20Chats/RL%20-%20Complete%20Lessons.md)
 - [Sutton and Barto, chapters 2–6 and 13](https://msdnaa.eecs.berkeley.edu/~cs188/fa19/assets/files/SuttonBartoIPRLBook2ndEd.pdf)
 - [Original UCT paper](https://sites.ualberta.ca/~szepesva/papers/ecml06.pdf)

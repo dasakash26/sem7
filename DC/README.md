@@ -1,6 +1,6 @@
 # Distributed Computing
 
-[Visual index](../Visual%20Index.md#distributed-computing)
+[Semester README](../README.md)
 
 **IT/PC/B/T/413** · [Official syllabus, pp. 40–41](01_Fundamental_Concepts/sources/01_Introduction-DC.pdf#page=40)
 

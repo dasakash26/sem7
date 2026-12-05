@@ -6,15 +6,7 @@
 
 Machine learning uses examples to learn a prediction or decision rule. For a house-price model, floor area and location are **features**; the sale price is the **target**. Training fits the rule to past sales. Inference applies it to a new house.
 
-The central requirement is **generalization**: useful behavior on new examples, rather than merely reproducing the training records.
-
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Learning settings**](#11-what-a-learner-learns) | The learning signal determines the task. | Labels, rewards and unlabeled structure are different signals. |
-| [**System design**](#12-design-a-learning-system) | Define the prediction before choosing a model. | Use only features available when the prediction is made. |
-| [**Generalization**](#13-generalization-and-runtime) | Judge performance on new cases, with suitable splits. | Fit preprocessing inside each training fold; protect the test set. |
+A learned rule **generalizes** when it works on new examples.
 
 ![Learning workflow from examples through training and validation to predictions.](../Figures/ml-learning-pipeline.svg)
 
@@ -27,8 +19,6 @@ Learning signal
 +-- Unlabeled structure ---> Unsupervised learning
 +-- Interaction rewards ---> Reinforcement learning
 ```
-
-*Read the diagram:* Choose the family from the learning signal; then choose a method for the required output.
 
 A program learns when experience $E$ improves its performance $P$ on task $T$. In spam detection, the task is labeling messages, experience is a set of labeled messages, and performance can be measured by precision and recall on unseen mail.
 
@@ -54,16 +44,16 @@ Semi-supervised learning combines a small labeled set with unlabeled examples. S
 
 ### Batch, online, instance-based and model-based learning
 
-These are different ways to classify a learning system; they do not replace the supervised/unsupervised distinction.
+The update schedule and the form of the predictor are separate choices.
 
 | Distinction | Meaning | Example |
 |---|---|---|
 | Batch versus online learning | Refit a model from an accumulated dataset versus update its state incrementally as observations arrive | Periodic demand-model retraining versus adapting to a changing stream |
 | Instance-based versus model-based learning | Predict by comparing stored examples versus using a fitted parameterized rule | KNN versus linear regression |
 
-Online learning does not mean merely serving predictions through a website. Nor is it identical to mini-batch gradient descent: a fixed offline dataset can be revisited in mini-batches for many epochs. **Learning rate controls update magnitude; the update schedule controls when updates happen.** A large step can adapt rapidly while forgetting useful older behavior.
+Online learning updates the model as observations arrive. Mini-batch training can also be done offline by revisiting a fixed dataset. The learning rate controls the size of each update.
 
-If the input distribution changes, monitor input drift; if the relationship between inputs and targets changes, the prediction rule itself may need adaptation. Validate new data, monitor recent errors, and retain a previous model for recovery from harmful updates.
+Input drift changes what the model sees, such as more orders from a new region. The relationship the model learned can also change, such as rush hour shifting to a different time. Check recent prediction errors before deciding whether to retrain.
 
 ### From examples to rules
 
@@ -83,13 +73,19 @@ If both rows with **weather = warm** are labeled Yes and no No row is warm, the 
 3. **Prepare the inputs.** Impute, encode, scale, or select features. Fit all data-dependent transformations on training data and apply them to validation and test data. In cross-validation, repeat fitting within each training fold.
 4. **Train, select, and evaluate.** Fit parameters on training data, choose hyperparameters on validation data, and report final performance on a held-out test set. After deployment, monitor errors and changes in the input distribution.
 
-**Project lifecycle**
+### Seven stages of machine learning
 
-1. **Define value:** select a decision, target population and measurable goal.
-2. **Build a proof of concept:** collect, prepare, explore and model the data.
-3. **Operate:** deploy, monitor input drift and errors, and decide when to retrain.
+| Phase | Stage | What you do |
+|---|---|---|
+| Business value | 1. Problem definition | Define the target, decision and measure of success. |
+| Proof of concept | 2. Data collection | Gather examples and check that they represent the target population. |
+| Proof of concept | 3. Data preparation | Clean, validate and split the data. |
+| Proof of concept | 4. Data visualization | Plot distributions and relationships to spot patterns and problems. |
+| Proof of concept | 5. ML modelling | Fit candidate models and evaluate them with the chosen metric. |
+| Proof of concept | 6. Feature engineering | Create, transform or select inputs, then refit and reassess the model. |
+| Production | 7. Model deployment | Integrate the selected model and monitor data drift and errors. |
 
-A validation score supports the proof of concept; operation also requires usable latency and stable inputs.
+The proof of concept is iterative. Initial features are prepared before fitting. Results from a first model often motivate another round of feature engineering.
 
 | Goal | Typical output | Example |
 | --- | --- | --- |
@@ -135,6 +131,8 @@ A feature is a measurable input available when the prediction is made. The aim i
 | Extraction | How can we summarize several inputs in fewer values? | Replace seven daily purchase counts with their mean and standard deviation. |
 | Selection | Which existing inputs should the model retain? | Keep purchase amount and quantity if validation shows that receipt ID adds no value. |
 | Scaling | How can we put numeric inputs on comparable scales? | Express purchase amount and quantity in standard deviations from their respective training means. |
+
+**Encoding and scaling.** With the column order (red, green, blue), green becomes $(0,1,0)$. Each entry answers a yes/no question, so the encoding adds no order to the colours. **Min–max scaling** uses $(x-x_{\min})/(x_{\max}-x_{\min})$. If the training temperatures run from $-10$ to $50$ °C, $20$ °C maps to $30/60=0.5$. **Standardization** uses $(x-\mu)/\sigma$, where $\mu$ and $\sigma$ are the training mean and standard deviation. Fit both transforms on training data and reuse them for new inputs.
 
 ### Why feature engineering matters
 
@@ -253,9 +251,11 @@ An ordinary threshold tree generally does not require scaling. A pipeline contai
 
 A learner must prefer some rules over others: a linear model favors straight boundaries; a small tree favors short decision paths. This **inductive bias** makes generalization possible because finite data cannot determine an arbitrary rule everywhere.
 
-- **Too little flexibility:** important structure is missed, causing underfitting.
-- **Too much effective flexibility:** noise may be memorized, causing overfitting.
+- **Underfitting:** a high-bias model misses structure, so both training and validation errors can be high. A line fitted to curved data is a typical example.
+- **Overfitting:** a high-variance model is sensitive to the training sample. A very deep tree can have low training error and high validation error because it learns noise.
 - **Distribution shift:** even a good validation result may fail when future inputs differ from the evaluation population.
+
+**Ensembles.** Combining classifiers can improve accuracy when their mistakes differ. Bagging trains models on resampled data and votes to reduce variance. Boosting builds learners in sequence to correct earlier errors. Stacking trains a model to combine predictions from the base models. Check the gain on held-out data.
 
 ## Exercises
 

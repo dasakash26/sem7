@@ -4,26 +4,11 @@
 
 [Architecture](#61-architecture-and-training) · [Training](#62-batch-size-loss-curves-and-regularization) · [CNN](#63-convolutional-networks) · [RNN](#64-recurrent-and-recursive-networks) · [Exercises](#exercises)
 
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Architecture**](#61-architecture-and-training) | Depth composes learned representations. | Match shapes, initialization and training/inference behavior. |
-| [**Training**](#62-batch-size-loss-curves-and-regularization) | Forward → loss → gradients → update. | Keep batch averaging, loss normalization and learning rate consistent. |
-| [**CNN**](#63-convolutional-networks) | Local receptive fields reuse filter weights. | Track channels, stride, padding and shared-gradient contributions. |
-| [**RNN**](#64-recurrent-and-recursive-networks) | State carries context; weights are shared across time. | Sequence length changes computation, not the shared parameter count. |
-
 ## 6.1 Architecture and training
 
 A neural network learns a mapping from **input to prediction**: pixels → cat/dog, or a sequence of words → sentiment.
 
-| Building block | Meaning |
-|---|---|
-| Weight | Controls an input's influence. Training adjusts it. |
-| Bias | Shifts a neuron's score independently of its inputs. |
-| Activation | Transforms the score, usually nonlinearly. |
-| Hidden layer | An intermediate representation between input and prediction. |
-| Deep network | Uses multiple hidden layers to build representations in stages. |
+A deep network uses multiple hidden layers to learn representations in stages.
 
 **One layer, in three operations**
 
@@ -70,9 +55,7 @@ Larger datasets, parallel hardware and better optimization made deep models prac
 
 | Choice | Why it matters |
 |---|---|
-| Shallow versus deep | Width provides capacity; depth can efficiently compose simpler features into complex ones. |
 | Xavier / He initialization | Scale weights to limit shrinking or growing signals and gradients. Xavier suits tanh-like layers; He suits ReLU-like layers. |
-| Batch normalization | Normalize activations, then learn a scale and shift. Inference usually uses accumulated statistics. This differs from preprocessing raw inputs. |
 | Hyperparameter search | Grid search tests fixed combinations; random search samples them. Choose using validation data. |
 
 **Batch normalization in operation**
@@ -393,7 +376,7 @@ For $a=0.2,\lambda=0.3$, L1 gives 0 while L2 gives approximately 0.1538. At zero
 | L1 | $0.1(2+1+0.5)$ | 0.35 |
 | L2 | $(0.1/2)(2^2+(-1)^2+0.5^2)$ | 0.2625 |
 
-Add the chosen penalty to the data loss.
+**Result:** Add $0.35$ to the data loss for L1 or $0.2625$ for L2.
 
 ### Dropout
 
@@ -644,7 +627,7 @@ Move one position at a time to fill each pooled map:
 | Average pooling | $\begin{bmatrix}1&2\\0.25&0.5\end{bmatrix}$ |
 | Row-major flattening of max pool | $q=(3,3,1,1)$ |
 
-At stride 2, max pooling instead gives a single value. The pooling stride therefore changes the result.
+The $3\times3$ ReLU map has two valid window starts per axis at stride 1: positions 0 and 1. At stride 2 it has only the start at 0, giving a single maximum of 3. Flattening lists the pooled values in order, so each dense weight still refers to a specific pooled position.
 
 A dense layer produces class scores (**logits**). Softmax normalizes them into probabilities:
 
@@ -654,11 +637,7 @@ $$
 
 The largest logit gives the largest probability and the predicted class.
 
-**3. Dense layer and prediction.** Dot each weight vector with $q=(3,3,1,1)$:
-
-- **Class A:** $0.5(3)+0(3)+0.5(1)+0(1)=2$.
-- **Class B:** $0(3)+0(3)+0.5(1)+0.5(1)=1$.
-- **Normalize:** $P(A)=e^2/(e^2+e^1)=0.7311$ and $P(B)=1-P(A)=0.2689$.
+**3. Dense layer and prediction.** Dot each weight vector with $q=(3,3,1,1)$. For class A the score is $0.5(3)+0.5(1)=2$. Softmax gives $P(A)=e^2/(e^2+e^1)$.
 
 | Class | Weights | Logit | Softmax probability |
 |---|---|---:|---:|
@@ -678,7 +657,7 @@ The sliding operation above is cross-correlation, commonly called convolution in
 | Inception or GoogLeNet | Runs parallel operations at different spatial scales. $1\times1$ convolutions can reduce channel cost. |
 | ResNet | Learns a residual $F(x)$ and adds a shortcut, $y=x+F(x)$, when dimensions match. Use a projection if the shortcut needs a different shape. |
 
-A typical image pipeline resizes and normalizes input, uses training augmentation, then trains a stack of filters and a classification head. Validate accuracy and loss with a consistent split. For expensive models, also compare parameter count and inference cost.
+Resize and normalize images before passing them to the network. Use augmentation on training images and compare accuracy, parameter count, and inference cost during model selection.
 
 ### Backpropagation through convolution, pooling and flattening
 
@@ -755,6 +734,8 @@ Substitute each previous state into $h_t=\tanh(0.3+0.8h_{t-1})$, then apply $\si
 |---|---:|---:|
 | $0$ | $0.291$ | $0.642$ |
 | $-0.762$ from negative context | $-0.300$ | $0.354$ |
+
+**Result:** The same “good” input gives a positive prediction at threshold 0.5 with a fresh state, and a negative prediction with the supplied context.
 
 **Unrolling** draws the same cell at successive time steps; weights remain shared.
 
@@ -846,9 +827,9 @@ Because both copies represent one parameter, $\partial L/\partial w=5+1.25=6.25$
 **Solution**
 
 1. **Combine two children:** $h_L=0.2$, $h_R=0.4$ give $h_P=\tanh(0.5h_L+h_R)=\tanh(0.5)\approx0.46212$.
-2. **Combine with a third child:** using the same rule with child value 0.1 gives $\tanh(0.5(0.46212)+0.1)\approx0.31947$.
+2. **Combine with a third child:** using the same rule with child value 0.1 gives $\tanh(0.5(0.46212)+0.1)$.
 
-Shared composition follows a tree rather than time. Training propagates gradients backward through the composition operations.
+**Result:** The lower parent is about $0.46212$ and the root is about $0.31947$. Training propagates gradients backward through these composition operations.
 
 ### Sequence outputs and gated recurrence
 
@@ -859,13 +840,25 @@ Shared composition follows a tree rather than time. Training propagates gradient
 | One output per input step | Token tagging |
 | Input and output sequences of different lengths | Translation with an encoder and decoder |
 
-Next-token training compares vocabulary probabilities with the observed next token. Generation feeds selected or sampled tokens back as subsequent inputs.
+Next-token training compares vocabulary probabilities with the observed next token. During generation, the chosen token becomes the next input.
+
+For a one-hot token vector $x_t=e_j$, entry $j$ is 1 and the rest are zero. Multiplying by $W_x$ selects column $j$. For example, in vocabulary order (Riya, drinks, tea, coffee, water), tea selects column 3. If that column is $(0.8,0.2)^T$, its input contribution is exactly $(0.8,0.2)^T$. Add $W_hh_{t-1}$ and the bias before applying the hidden activation.
+
+**Worked next-word prediction.**
+
+> **Question**
+>
+> After reading “Riya drinks a cup of”, a toy RNN gives scores $(2.0,1.4,0.5)$ for tea, coffee and water. Find their probabilities and the most likely next word.
+
+**Solution**
+
+The final hidden state represents the preceding words. The output layer turns that state into the given scores. Softmax divides each exponential by the same total. For tea, this is $e^2/(e^2+e^{1.4}+e^{0.5})\approx0.5644$.
+
+**Result:** Tea $0.5644$, coffee $0.3097$, and water $0.1259$. Tea has the largest probability. This toy vocabulary has three outputs. A language model with a larger vocabulary includes a score for each of its output tokens.
 
 An **LSTM** adds a cell-memory path $c_t$ with learned **gates** controlling retention, writing and output. A gate near 0 blocks information; near 1 passes it.
 
-Gates and candidate memory depend on the current input and previous hidden state.
-
-**Read the memory update as keep + write:**
+The gates apply sigmoids to learned combinations of the input and previous hidden state. The candidate memory uses a tanh of its own learned combination. In the update below, $\odot$ multiplies corresponding coordinates.
 
 $$
 c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t,\qquad
@@ -881,7 +874,7 @@ $$
 | Truncated BPTT | Limits how far gradients are propagated through a long sequence, even if state is carried forward. |
 | Recursive network | Uses the same composition rule across tree nodes, such as combining child phrases into a parent phrase. |
 
-**Why it helps:** the additive cell path carries information and gradients more directly when the forget gate retains them. It does not guarantee unlimited memory.
+The additive cell path can preserve memory and gradients across steps when the forget gate stays near 1.
 
 **Character-level modeling:** predict one character at a time from the running state. An $n$-gram uses a fixed context window; an RNN can carry earlier information, although useful retention is learned and limited. Held-out next-character loss measures prediction quality. Cell-activation plots may suggest sensitivity to quotes or bracket positions, but they are qualitative evidence.
 
@@ -896,17 +889,7 @@ $$
 | Autoencoder and GAN hybrids | A reconstruction objective links a code to a specific input. An adversarial objective can encourage more realistic outputs or regularize latent codes. |
 | Other examples | ImageNet supplies labeled images for benchmarking and pretraining. Word2Vec learns distributional word vectors. WaveNet generates audio with causal convolutions. CNNs can also predict keypoint locations, such as joints. |
 
-### Check training and inference separately
-
-| Component | During training | During ordinary inference |
-|---|---|---|
-| Dropout | Sample a mask; with keep probability $q$, inverted dropout uses $mh/q$ | Use the activation without sampling that mask |
-| Batch normalization | Use batch statistics and update running estimates in the common running-statistics formulation | Use the stored estimates |
-| Early stopping | Select the checkpoint using validation performance | Load that checkpoint and predict |
-
-For example, $h=4$ and $q=0.8$ gives output 5 with probability 0.8 and 0 otherwise; its conditional expected value is 4. Randomly dropping units at ordinary inference would change the specified prediction procedure. Inverted-dropout expectation preservation does not mean the entire nonlinear network's prediction equals the average over all masks.
-
-**Sequence recall check:** processing twice as many time steps normally doubles the unrolled computation, while the RNN parameter count stays fixed because its recurrent weights are shared. State size and sequence length are different quantities.
+The number of time steps controls unrolled RNN computation. The number of recurrent parameters stays fixed because the weights are shared across steps.
 
 ## Exercises
 
@@ -930,4 +913,4 @@ For example, $h=4$ and $q=0.8$ gives output 5 with probability 0.8 and 0 otherwi
 
 ---
 
-[← Chapter 5](../05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md) · [Contents](../readme.md) · [Chapter 7 →](../07%20-%20Classification/Classification.md)
+[← Chapter 5](../05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md) · [Contents](../readme.md) · [Chapter 7 →](../07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md)

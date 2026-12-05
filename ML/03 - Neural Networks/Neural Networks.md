@@ -4,14 +4,6 @@
 
 [Neurons and networks](#31-from-a-threshold-neuron-to-an-mlp) · [Learning and logic gates](#32-perceptron-learning-and-logic-gates) · [Exercises](#exercises)
 
-## At a glance
-
-| Focus | Core idea | Check before solving |
-|---|---|---|
-| [**Neuron and MLP**](#31-from-a-threshold-neuron-to-an-mlp) | Weighted sum → bias → activation. | Stacked affine layers remain affine without nonlinear activations. |
-| [**Perceptron**](#32-perceptron-learning-and-logic-gates) | A mistake moves the separating boundary. | Match 0/1 versus signed targets and the zero-score tie rule. |
-| [**Practice**](#exercises) | Trace scores, predictions and updates by hand. | A single perceptron cannot separate XOR in its original coordinates. |
-
 ## 3.1 From a threshold neuron to an MLP
 
 A neuron turns several input signals into one output. Its weights determine which signals matter; the bias shifts when it activates. A network combines many such units so simple decisions can build more complex ones.
@@ -26,7 +18,7 @@ A neuron turns several input signals into one output. Its weights determine whic
 
 *Inputs contribute through their weights; the activation turns the combined score into an output.*
 
-A McCulloch–Pitts neuron uses a threshold on binary inputs. A perceptron adds a learning rule for its weights. A modern unit computes a weighted sum $z=w^Tx+b$ and an activation $a=g(z)$. The **activation function** $g$ determines how the score becomes an output. It can make a binary decision, produce a bounded value, or pass positive scores through. The vector $w$ is normal to the decision boundary $w^Tx+b=0$, and $b$ shifts that boundary.
+The **activation function** $g$ maps the weighted score to the output $a=g(z)$. It can make a binary decision, produce a bounded value, or pass positive scores through. The weights $w$ are normal to the boundary $w^Tx+b=0$ and the bias $b$ shifts it.
 
 | Activation | Formula | Use or limitation |
 | ---------- | ------------------------ | ---------------------------------------------------------------------------------------- |
@@ -62,7 +54,7 @@ An **MLP** passes outputs through nonlinear hidden layers without recurrent feed
 
 ### Early models and network topologies
 
-The biological analogy supplies a vocabulary: dendrites receive signals, the cell body integrates them, and the axon transmits an output. An artificial unit summarizes this with inputs, weights, a bias, and an activation.
+In the biological analogy, dendrites receive signals, the cell body integrates them, and the axon transmits the output.
 
 A **neuron model** describes how one unit computes or learns. A **network topology** describes how units or subnetworks connect.
 
@@ -140,8 +132,21 @@ Do not put a 0/1 label directly into $y(w^Tx+b)$: when $y=0$, the product is alw
 | OR | $(1,1)$ | $-0.5$ |
 | NAND | $(-1,-1)$ | $1.5$ |
 | NOT | $-1$ | $0.5$ |
+| NOR | $(-1,-1)$ | $0.5$ |
 
-For AND, the threshold on the weighted sum before adding the bias must accept 2 and reject 0 and 1. With unit weights, choosing $b=-1.5$ does exactly that. For OR, use a threshold between 0 and 1. This method derives the parameters from the truth table and works for other linearly separable gates.
+For OR, use a threshold between 0 and 1 on the sum of the inputs. The same approach works for other linearly separable gates.
+
+### Worked AND gate
+
+> **Question**
+>
+> Realize AND with one perceptron. Use binary inputs and output 1 when the score is nonnegative.
+
+**Solution**
+
+Set both weights to 1. The threshold on the input sum must accept 2 and reject 0 and 1. A threshold of 1.5 gives the score $z=x_1+x_2-1.5$. For inputs $(0,0),(0,1),(1,0),(1,1)$, the scores are $-1.5,-0.5,-0.5,0.5$.
+
+**Result:** The outputs are $0,0,0,1$, the AND truth table.
 
 ### Worked NAND gate
 
@@ -162,7 +167,7 @@ Choose $w_1=w_2=-1$, $b=1.5$, giving $z=1.5-x_1-x_2$.
 
 **Result:** only $(1,1)$ produces output 0, so the truth table is NAND. NAND can also serve as one of the hidden units in a network for XOR.
 
-**XOR.** The two positive corners and the two negative corners each lie on crossing diagonals. One line cannot separate the classes. Use OR and NAND as two hidden units, then take their AND at the output. On input $(1,1)$ the hidden outputs are $(1,0)$, so the output is 0.
+**Why XOR needs a hidden layer.** Using the rule that a score of zero fires, input $(0,0)$ requires $b<0$. Inputs $(1,0)$ and $(0,1)$ each need to fire, so $w_1\ge-b$ and $w_2\ge-b$. But that gives $(1,1)$ a score $w_1+w_2+b\ge-b>0$. XOR needs 0 there, so a single threshold unit cannot implement it. Use OR and NAND as hidden units, then take their AND at the output.
 
 ![XOR has positive corners at (0,1) and (1,0). Both inputs feed OR and NAND, whose outputs feed AND.](../Figures/xor.svg)
 
@@ -177,7 +182,7 @@ The two class diagonals cross. The hidden units supply two intermediate decision
 | 10 | 1 | 1 | 1 |
 | 11 | 1 | 0 | 0 |
 
-Each hidden unit supplies one useful intermediate decision. The final unit combines them into a rule no single threshold neuron can express.
+For **XNOR**, the required output is 1 when the inputs agree. Use AND to detect two ones and NOR to detect two zeros. Their OR gives outputs $1,0,0,1$ in the same input order.
 
 ### Several outputs and expressive power
 
