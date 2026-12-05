@@ -2,7 +2,7 @@
 
 [Contents](../../readme.md)
 
-[Risk and loss](#41-risk-prediction-and-loss) · [Backpropagation](#42-forward-pass-and-backpropagation) · [Exercises](#exercises)
+[[#4.1 Risk, prediction, and loss|Risk and loss]] · [[#4.2 Forward pass and backpropagation|Backpropagation]] · [[#Exercises]]
 
 ## 4.1 Risk, prediction, and loss
 

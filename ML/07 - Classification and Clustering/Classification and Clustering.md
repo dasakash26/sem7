@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Logistic regression](#71-linear-classification-and-logistic-regression) · [LDA](#72-fisher-lda-and-gaussian-lda) · [SVM](#73-support-vector-machines) · [KNN](#74-k-nearest-neighbors) · [K-means](#75-k-means-clustering) · [Trees](#76-decision-trees) · [Hierarchical clustering](#77-agglomerative-hierarchical-clustering) · [Exercises](#exercises)
+[[#7.1 Linear classification and logistic regression|Logistic regression]] · [[#7.2 Fisher LDA and Gaussian LDA|LDA]] · [[#7.3 Support vector machines|SVM]] · [[#7.4 K nearest neighbors|KNN]] · [[#7.5 K means clustering|K-means]] · [[#7.6 Decision trees|Trees]] · [[#7.7 Agglomerative hierarchical clustering|Hierarchical clustering]] · [[#Exercises]]
 
 Examples are represented by **features**, such as study hours and attendance. In **supervised learning**, examples also have known targets $y$: classification predicts a category, whereas regression predicts a numerical quantity. **Clustering** instead groups unlabeled examples by similarity.
 

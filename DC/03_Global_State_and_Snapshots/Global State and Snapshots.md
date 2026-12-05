@@ -123,9 +123,9 @@ Consider one application message and its marker on the same channel.
 
 Every recorded receive has a recorded send, and every in-transit message is accounted for.
 
-**When the recording finishes.** Each process must receive a trigger to record in finite time, and each marker must arrive in finite time. The recording sends one marker per directed channel, so it uses $O(e)$ messages for $e$ channels. The lecture measures recording propagation as $O(d)$ with $d$ the network diameter under its normalized timing model. Arbitrarily delayed messages can stretch the actual wall-clock time.
+**When the recording finishes.** Each process must receive a trigger to record in finite time, and each marker must arrive in finite time. The recording sends one marker per directed channel, so it uses $O(e)$ messages for $e$ channels. With a bounded time per hop, recording takes $O(d)$ time, where $d$ is the network diameter. Arbitrarily delayed messages can stretch the actual wall-clock time.
 
-**Collecting the result.** Each process can send its process and channel records back to the initiator. The deck also describes forwarding each new report along outgoing links so that every process in a strongly connected network obtains the full snapshot.
+**Collecting the result.** Each process can send its process and channel records back to the initiator. To give every process the full snapshot in a strongly connected network, forward each new report along outgoing links.
 
 **Completion and cost**
 

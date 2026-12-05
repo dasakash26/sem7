@@ -14,7 +14,7 @@ A **distributed system** is a group of independent computers that cooperate over
 | Scale the service | Adding machines can provide capacity for more work or users. |
 | Serve work that already spans locations | Banks keep local records while branches and ATMs coordinate transfers across sites. |
 
-A service is **fault tolerant** if it can handle failures without doing the wrong thing. **Availability** is about continuing to serve or resuming service. **Recoverability** lets a failed component restart and rejoin. The lecture also calls for consistent results under overlapping work, predictable response times and controlled access to resources.
+A service is **fault tolerant** if it can handle failures without doing the wrong thing. **Availability** is about continuing to serve or resuming service. **Recoverability** lets a failed component restart and rejoin. Other design goals include consistent results under overlapping work, predictable response times and controlled access to resources.
 
 ## System organization
 
@@ -32,7 +32,9 @@ Operating systems manage resources such as processors, memory, devices and data.
 | **Network operating system** | Separate machines that offer their local services to remote clients. |
 | **Middleware** | A software layer between applications and local operating systems. It gives applications a common interface across different machines and networks. |
 
-The lecture identifies four design goals: connect users and resources, hide unnecessary distribution details, support **openness** through common interfaces, and **scale** as demand grows.
+A distributed system connects users to resources, hides distribution details, supports **openness** through common interfaces, and **scales** as demand grows.
+
+**Distributed and parallel computing.** Parallel computing divides work to run parts at the same time, for example several cores multiplying different blocks of a matrix. Distributed computing coordinates independent computers over a network, for example replicas serving a shared file system. A cluster can do both when its machines process different parts of the same job in parallel. Separate failure, communication delay and the lack of shared physical memory shape the distributed design.
 
 ## Transparency
 
@@ -69,18 +71,18 @@ A **synchronous** model provides known bounds on communication and processing. I
 
 Suppose a client asks a server to do something and sees no response. The request might have been lost, or the server might have completed it and lost its reply. In the second case, sending the request again could repeat the action. This is one reason recovery decisions need more evidence than silence.
 
-| Fault model | What it permits |
-|---|---|
-| Crash | A process stops executing. |
-| Fail-stop | A process stops, and the model lets other processes detect the stop reliably. |
-| Omission | A process or channel can fail to send, receive or deliver a message. |
-| Byzantine | A process can behave arbitrarily, including giving inconsistent answers. |
+| Fault model | What it permits                                                               |
+| ----------- | ----------------------------------------------------------------------------- |
+| Crash       | A process stops executing.                                                    |
+| Fail-stop   | A process stops, and the model lets other processes detect the stop reliably. |
+| Omission    | A process or channel can fail to send, receive or deliver a message.          |
+| Byzantine   | A process can behave arbitrarily, including giving inconsistent answers.      |
 
 ## Measuring an algorithm
 
 **Message complexity** counts how many messages are sent. **Bit complexity** counts how much information they carry. An algorithm can send fewer messages while using more bits if each message is large. **Time complexity** counts rounds in a synchronous model. In an asynchronous model, specify the timing measure, since communication has no shared round clock or guaranteed wall-clock deadline.
 
-These assumptions affect the problems in the later lectures. A clock helps establish event order, a snapshot captures in-transit work, and an election picks a coordinator. If messages are delayed or a machine fails, each method needs a rule for what the other machines can safely conclude.
+These assumptions shape the algorithms that follow. A clock helps establish event order, a snapshot captures in-transit work, and an election picks a coordinator. If messages are delayed or a machine fails, each method needs a rule for what the other machines can safely conclude.
 
 ## Course material
 

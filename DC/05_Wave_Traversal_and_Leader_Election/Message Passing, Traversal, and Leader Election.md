@@ -33,6 +33,12 @@ In a **convergecast**, leaves send toward the root. An internal process waits fo
 
 Together, broadcast followed by convergecast is a tree wave with $2(n-1)$ messages and causal depth $2h$. Without a message-delay bound, its asynchronous wall-clock time is unbounded.
 
+**Question.** S1 is the root, with children S2 and S3. S2 has children S4 and S5, and S3 has S6. The measurements at S1 through S6 are 10, 20, 15, 30, 25, and 40. Find the aggregate and the number of synchronous rounds.
+
+**Solution.** Round 1 sends S4 and S5 to S2, and S6 to S3. Round 2 sends the subtree totals $20+30+25=75$ and $15+40=55$ to S1.
+
+**Result.** S1 computes $10+75+55=\mathbf{140}$ in **2 rounds**, using five messages.
+
 ### Constructing a rooted tree
 
 1. The root sends `EXPLORE` to every neighbour.
@@ -91,21 +97,52 @@ $$n+\sum_{i=0}^{n-1}(i+1)=n+\frac{n(n+1)}2$$
 
 transmissions including the final notification. Causal distance to declaration is $O(n)$, but asynchronous elapsed time is not finitely bounded.
 
-![Worst-case candidate traffic in LCR](assets/lcr-worst-case.png)
+![Animated LCR worst case. Candidate IDs travel clockwise until they reach ID 4. ID 4 returns to itself and announces the result.](assets/lcr-worst-case.gif)
+
+*Purple packets carry candidate IDs. Green marks the leader announcement. The counter reaches 15 election hops and 20 total hops.* [Static ring diagram](assets/lcr-worst-case.png)
+
+#### Worked example · Counting each candidate's hops
+
+**Question.** All nodes start LCR on the clockwise ring $3\to7\to2\to8\to1\to6\to4\to5\to3$. Find the winner and count each ID's transmissions. The final 3 marks the return to the start.
+
+**Solution.** Count the hop that delivers each ID to the first larger ID. The maximum returns to itself.
+
+| ID | Path after leaving its source | Hops |
+|---:|---|---:|
+| 3 | 7 | 1 |
+| 7 | 2 → 8 | 2 |
+| 2 | 8 | 1 |
+| 8 | 1 → 6 → 4 → 5 → 3 → 7 → 2 → 8 | 8 |
+| 1 | 6 | 1 |
+| 6 | 4 → 5 → 3 → 7 | 4 |
+| 4 | 5 | 1 |
+| 5 | 3 → 7 | 2 |
+
+**Result.** **8 wins** after **20 election messages**. A separate winner announcement takes eight more.
 
 ### Hirschberg-Sinclair on a bidirectional ring
 
-Assumptions: reliable bidirectional ring, unique comparable IDs, no crashes, and initially unknown ring size.
+**Assumptions.** Reliable two-way ring, unique comparable IDs, no crashes, and initially unknown ring size.
 
-In phase $k=0,1,2,\ldots$, an active candidate probes up to $2^k$ hops in both directions. Each node drops an **outgoing** probe carrying an ID smaller than its own. At the radius, the receiver turns the probe into a reply that intermediate nodes relay back to its origin. A candidate receiving both replies starts the next phase. If one of its own probes returns as an outgoing probe after circling the ring, it declares itself the maximum and announces the result.
+#### Protocol
 
-![Exponentially expanding probes in Hirschberg-Sinclair](assets/hs-probes.png)
+1. **Probe both ways.** Every process starts as a candidate. In phase $k$, each candidate sends its ID in both directions with radius $2^k$ hops, starting at 1.
+2. **Handle outgoing probes.** Drop a lower ID. Forward a higher ID while hops remain, or turn it into a **reply** at the limit. Replies follow the reverse path without ID checks. Inactive processes still handle probes and replies.
+3. **Advance or win.** Two replies let a candidate double its radius. If its own **outgoing probe** returns, it has completed a full lap. The candidate becomes leader and announces its ID.
 
-Survivors in phase $k$ are separated by distance at least $2^{k-1}$, so there are only $O(n/2^k)$ of them. Each generates $O(2^k)$ probe/reply traffic; therefore each phase costs $O(n)$ and the $O(\log n)$ phases cost
+#### Worked example · Eight-node ring
 
-$$O(n\log n) \text{ messages}.$$
+**Question.** The clockwise IDs are $8,2,5,1,7,3,6,4$. Which candidates advance at each radius, and when is a leader declared?
 
-The matching $\Omega(n\log n)$ lower bound is for the relevant comparison-based election model on asynchronous rings of unknown size. It is not an unconditional bound for every stronger model; synchrony and non-comparison operations can change what is achievable.
+**Solution.** At 1 hop, **8, 7, 6, and 5** beat both neighbors. At 2 hops, larger IDs block **5 and 6**. At 4 hops, **8** blocks **7** and gets both replies.
+
+![Animated Hirschberg-Sinclair election. Candidates probe in both directions at radii 1, 2, 4, and 8. ID 8 wins when its own outgoing probe circles back.](assets/hs-probes.gif)
+
+*Purple packets are outgoing probes. Green packets are replies.* [Static probe-and-reply diagram](assets/hs-probes.png)
+
+**Result.** ID **8** becomes leader in the **8-hop phase** when its own outgoing probe returns.
+
+**Message cost.** On a ring of $n$ processes, phase-$k$ candidates are more than the previous radius $2^{k-1}$ apart, since a closer higher ID would have blocked the lower one. Thus $O(n/2^k)$ candidates send $O(2^k)$ messages each, for $O(n)$ per phase. The first phase also costs $O(n)$. Doubling the radius gives $O(\log n)$ phases and **$O(n\log n)$ messages** total. The matching lower bound applies to comparison-based election on asynchronous rings of unknown size.
 
 ## Failure-triggered election
 
@@ -139,7 +176,23 @@ The highest live ID eventually wins after failures and timing stabilize. When th
 
 $$ (n-1)+(n-2)+\cdots+1=\frac{n(n-1)}2,$$
 
-so total traffic is $O(n^2)$. If the next-highest process detects the old leader’s failure and already knows it is the highest live one, it can announce itself directly. The lecture counts one transmission time in that best case. When the lowest ID initiates and no further processes fail, the lecture’s worst-case timeline is five transmission times, including the wait for the failed leader’s reply. Repeated failures or unbounded delays can prevent that timing guarantee.
+so total traffic is $O(n^2)$. If the next-highest process detects the old leader’s failure and already knows it is the highest live one, it can announce itself directly. The announcement takes one transmission time. When the lowest ID initiates and no further processes fail, the worst-case timeline under the stated timing model is five transmission times, including the wait for the failed leader’s reply. Repeated failures or unbounded delays can prevent that timing guarantee.
+
+### Synchronous election in a complete graph
+
+In a fault-free complete graph, each process sends its ID to all other processes in round 1. By the end of that round, every process has the full ID set and elects the maximum locally. For five nodes this is **one round and 20 point-to-point messages**. A separate declaration round adds four messages if the problem requires the winner to send one. This model has a common round boundary and the membership needed to know when the round is complete.
+
+## Distributed maximal independent set
+
+A **maximal independent set (MIS)** selects nonadjacent nodes so that every unselected node has a selected neighbor. Selected nodes can act together without interfering, and every remaining node is already covered.
+
+**Luby's randomized selection.** In each synchronous iteration, undecided nodes exchange fresh random priorities, breaking ties by node ID. A node with the smallest priority among its undecided neighbors joins the MIS, tells its neighbors, and removes itself and those neighbors from future contention. Isolated nodes join directly. Adjacent nodes cannot both win a comparison. Every excluded node has a winner beside it. The random-priority algorithm finishes in expected $O(\log n)$ iterations.
+
+| Graph | How the selection plays out |
+|---|---|
+| Star | If the center wins, it alone forms the MIS. If a leaf wins before the center, the center drops out and all remaining leaves can join. |
+| Ring | Each candidate compares with its two undecided neighbors. For a six-node ring, $\{1,3,5\}$ is one possible result. A selected node excludes both adjacent nodes. |
+| Complete | The minimum-priority node wins the first iteration and excludes every other node. |
 
 ## Distributed minimum spanning tree
 
@@ -165,7 +218,7 @@ In this version, the endpoint with the larger UID leads the merged fragment. The
 - time: $O(n\log n)$;
 - communication: $O((n+m)\log n)$.
 
-The deck also gives $O(m+n\log n)$ in its earlier analysis, counting edge checks separately from tree communication across the levels. The direct per-level bound above counts them at each level.
+Counting edge checks separately from tree communication across the levels gives $O(m+n\log n)$. The per-level bound above counts edge checks at each level.
 
 After the tree exists, a unique tree leader can be chosen with max-ID convergecast plus broadcast in $2(n-1)$ messages. This final election is separate from constructing the MST.
 
@@ -187,7 +240,7 @@ Leader election picks a process. **Consensus** lets processes agree on a propose
 
 A **proposer** offers a numbered proposal. **Acceptors** make promises and accept proposals. **Learners** find out which value was chosen. A proposal needs acceptances from a **quorum**, usually a majority.
 
-**Question.** The lecture has three nodes A, B and C. A sends Prepare(1) to B and C. Both promise to honor proposal 1 and neither has an earlier acceptance. A proposes value X and both accept. Has X been chosen?
+**Question.** Three nodes, A, B and C, take part in Paxos. A sends Prepare(1) to B and C. Both promise to honor proposal 1 and neither has an earlier acceptance. A proposes value X and both accept. Has X been chosen?
 
 **Solution.** The prepare replies let A proceed with proposal 1. After A sends X, B and C both accept it. Two acceptances out of three form a majority.
 
@@ -199,7 +252,7 @@ A **proposer** offers a numbered proposal. **Acceptors** make promises and accep
 
 **Chubby** uses a group of replicas for a lock service. A candidate for master asks replicas for votes. Each votes for at most one leader in the election. A candidate with a majority becomes the new master and informs the others.
 
-**ZooKeeper** maintains shared configuration and uses Zab to coordinate its servers. The lecture’s election illustration assigns increasing sequence IDs and selects the highest. If everyone watches the leader, its crash can wake all contenders. The illustrated alternative has each process monitor its next higher ID so that the successor’s failure triggers a smaller response. This is the model used by the deck’s example.
+**ZooKeeper client election.** Each contender creates an ephemeral sequential entry. The lowest sequence number leads, and every other contender watches the entry immediately before its own. When the leader's session expires, ZooKeeper removes its entry. The next contender rechecks the list and becomes leader if it is now first. Watching one predecessor avoids waking every contender at once. A highest-ID convention uses the reverse comparison and watches the next higher entry. This client recipe runs on top of ZooKeeper's server coordination.
 
 ## Election comparison
 
@@ -216,3 +269,5 @@ A **proposer** offers a numbered proposal. **Acceptors** make promises and accep
 - [Classical leader election](sources/04_Classical-Leader-Election-Algorithms.pdf)
 - [Distributed leader election and consensus](sources/05_Distributed-Leader-Election-Protocols.pdf)
 - [Distributed spanning trees](sources/07_Distributed-Spanning-Tree.pdf)
+- [Luby's maximal independent set algorithm](https://courses.csail.mit.edu/6.852/08/papers/Luby.pdf)
+- [ZooKeeper leader-election recipe](https://zookeeper.apache.org/doc/current/recipes.html#sc_leaderElection)

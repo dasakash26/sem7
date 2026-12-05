@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Learning](#11-what-a-learner-learns) · [System design](#12-design-a-learning-system) · [Generalization and runtime](#13-generalization-and-runtime) · [Exercises](#exercises)
+[[#1.1 What a learner learns|Learning]] · [[#1.2 Design a learning system|System design]] · [[#1.3 Generalization and runtime|Generalization and runtime]] · [[#Exercises]]
 
 Machine learning uses examples to learn a prediction or decision rule. For a house-price model, floor area and location are **features**; the sale price is the **target**. Training fits the rule to past sales. Inference applies it to a new house.
 

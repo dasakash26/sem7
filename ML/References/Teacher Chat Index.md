@@ -8,7 +8,7 @@ Use the chapter notes for worked calculations. These local copies preserve the t
 |---|---|
 | [CRF decoding and training](Teacher%20Chats/CRF%20-%20Training%20and%20Marginals.md) | Viterbi on “Riya lives in Kolkata”, partition function, transition marginals and observed-minus-expected updates |
 
-[Worked CRF calculations](../04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#45-linear-chain-crfs)
+[[ML/04 - Feedforward and Graphical Models/Graphical Models/Graphical Models#4.5 Linear-chain CRFs|Worked CRF calculations]]
 
 ## Unit 5 · Probabilistic networks
 
@@ -49,7 +49,7 @@ Use the chapter notes for worked calculations. These local copies preserve the t
 | [K-means](Teacher%20Chats/K-means%20-%20Simulation.md) | Eight-point assignments, centroid updates and WCSS |
 | [Decision trees](Teacher%20Chats/Decision%20Trees%20-%20Simulation.md) | Categorical counts, information gain and complete ID3 tree |
 
-[Worked calculations](../07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#74-k-nearest-neighbors)
+[[ML/07 - Classification and Clustering/Classification and Clustering#7.4 K nearest neighbors|Worked calculations]]
 
 ## Unit 8 · Reinforcement learning
 

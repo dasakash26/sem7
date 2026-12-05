@@ -46,7 +46,7 @@ The converse is false because concurrent events can receive different scalar tim
 
 ### Worked example: receiving a later timestamp
 
-**Question.** In the lecture trace, $P_2$ is at 4 when it receives a message that $P_1$ sent with timestamp 6. What timestamp should $P_2$ assign to the receive?
+**Question.** $P_2$ is at 4 when it receives a message that $P_1$ sent with timestamp 6. What timestamp should $P_2$ assign to the receive?
 
 **Solution.** Compare the local clock with the message's timestamp. The receive must be later than both, so use $\max(4,6)+1$.
 
@@ -55,6 +55,14 @@ The converse is false because concurrent events can receive different scalar tim
 ![Lamport scalar-clock trace](assets/lamport-clock-trace.png)
 
 *Follow the arrow from the send at time 6 to the receive on the lower timeline.*
+
+### Worked example · Causality across three processes
+
+**Question.** Start at zero. P1 does $a$, sends $m_1$ to P2, then does $e$. P2 receives $m_1$, does $b$, and sends $m_2$ to P3. P3 does $c$, receives $m_2$, then does $d$. Assign scalar timestamps and identify the causal relationships.
+
+**Solution.** Each local or send event adds 1. Receiving $m_1$ stamped 2 gives P2 time 3. Receiving $m_2$ stamped 5 gives P3 time $\max(1,5)+1=6$. Combine the per-process chains with the two send-to-receive arrows. The message path from $a$ through $b$ to $d$ orders those three events. Event $c$ is concurrent with $a$, $b$, and $e$. Event $e$ follows $a$ and the send of $m_1$, and is concurrent with $b$ and $d$.
+
+**Result.** P1's timestamps are **1, 2, 3**. P2's are **3, 4, 5**. P3's are **1, 6, 7**. Even though $L(e)=3<L(d)=7$, $e$ and $d$ are concurrent.
 
 ## Vector clocks
 
@@ -83,7 +91,7 @@ Incomparable vectors represent concurrent events. This equivalence is called **s
 
 ### Worked example: merge what two processes know
 
-**Question.** In the lecture trace, $P_2$ has vector $[0,1,0]$ and receives a message from $P_1$ carrying $[2,0,0]$. What is the receive event's vector?
+**Question.** $P_2$ has vector $[0,1,0]$ and receives a message from $P_1$ carrying $[2,0,0]$. What is the receive event's vector?
 
 **Solution.** Take the componentwise maximum to get $[2,1,0]$. Now increment the second component because the receive is another event at $P_2$.
 
@@ -174,7 +182,7 @@ For BSS, $V_i[k]$ counts causal broadcasts from $P_k$ known at $P_i$; it is not 
 
 ### Worked example: a dependent broadcast arrives first
 
-**Question.** In the lecture diagram, $P_0$ broadcasts $m$. After delivering $m$, $P_1$ broadcasts $m^*$. At $P_2$, $m^*$ arrives before $m$. All broadcast counters begin at zero. Find the delivery order and $P_2$'s final vector.
+**Question.** $P_0$ broadcasts $m$. After delivering $m$, $P_1$ broadcasts $m^*$. At $P_2$, $m^*$ arrives before $m$. All broadcast counters begin at zero. Find the delivery order and $P_2$'s final vector.
 
 **Solution.** Check both the sender's sequence number and the counts from other senders.
 
@@ -210,7 +218,7 @@ External synchronization within $D$ implies pairwise disagreement of at most $2D
 
 *A rate error accumulates, so clock offset grows between synchronizations.*
 
-A **local clock** is maintained by one node. A **global time reference** is a shared scale, such as UTC, that nodes can only estimate with synchronization. If $A$ is 3 ms ahead of UTC and $B$ is 2 ms behind, their local clocks disagree by 5 ms. Logical clocks supply coordination when a physical reference is absent or insufficiently precise.
+A **local clock** is maintained by one node. A **global time reference** is a shared scale, such as UTC, that nodes can only estimate with synchronization. If $A$ is 3 ms ahead of UTC and $B$ is 2 ms behind, their local clocks disagree by 5 ms. With a synchronous graph model, the common round number supplies a global logical time. In a line $A-B-C$, a broadcast from A reaches B after round 1 and C after round 2. An asynchronous graph has no common round boundary. Local logical clocks can still track the causal order of the sends and receives.
 
 ### Sources of physical time
 
@@ -224,7 +232,7 @@ $$\sqrt{(x-x_s)^2+(y-y_s)^2+(z-z_s)^2}=c(t_r-b-t_s).$$
 
 Here $c$ is signal propagation speed and $(x,y,z)$ is the unknown receiver position. Four satellites supply four equations for three coordinates and $b$, ignoring propagation and measurement corrections.
 
-The lecture’s build example shows why this matters. If the editor and compiler use different clocks, an edited source file can appear older than the compiled output even though the edit happened later.
+If a build system’s editor and compiler use different clocks, an edited source file can appear older than the compiled output even though the edit happened later.
 
 ### Cristian's method
 
@@ -238,7 +246,7 @@ The estimate is uncertain because the two network delays need not be equal.
 
 ### Four-timestamp exchange
 
-The lecture’s Cristian exchange records client send $t_1$, server receive $t_2$, server send $t_3$, and client receive $t_4$:
+In a four-timestamp Cristian exchange, $t_1$ and $t_4$ are the client’s send and receive times. The server receives at $t_2$ and replies at $t_3$.
 
 $$\delta=(t_4-t_1)-(t_3-t_2),$$
 
@@ -262,7 +270,41 @@ NTP arranges time sources in layers called **strata**. Stratum 0 provides the re
 
 ### Ordering with synchronised clocks
 
-The lecture assumes synchronized clocks and a known upper bound $\Delta$ on delivery delay. Each sender adds its local time to the message. A receiver holds a message stamped $t$ until time $t+\Delta$, then delivers eligible messages in timestamp order. Waiting gives earlier-stamped messages their full delivery window. This reasoning requires a common time and a known delay bound.
+This ordering method assumes synchronized clocks and a known upper bound $\Delta$ on delivery delay. Each sender adds its local time to the message. A receiver holds a message stamped $t$ until time $t+\Delta$, then delivers eligible messages in timestamp order. Waiting gives earlier-stamped messages their full delivery window. This reasoning requires a common time and a known delay bound.
+
+### Clock skew and authentication
+
+Kerberos checks that an authenticator's timestamp is close to the server clock. Clock skew can make a fresh request look stale or keep an old timestamp inside the server's acceptance window. A replay cache separately records authenticators already seen, and synchronized clocks keep the window meaningful.
+
+### Worked example · Cristian or Berkeley
+
+**Question.** A client sends at 10:15:20.200, receives the reply at 10:15:20.500 and reads server time 10:15:20.320 in it. Estimate the time at receipt. Which method suits hospital servers that need to agree internally and lack a consistently available central time source?
+
+**Solution.** The round trip is $500-200=300$ ms. Assuming symmetric delays and negligible processing, add $150$ ms to the server timestamp. A longer return path makes the half-round-trip estimate too small. Berkeley can align the hospitals to a group average using an elected coordinator. They need a way to replace that coordinator if it fails.
+
+**Result.** Set the clock to about **10:15:20.470**. Use **Berkeley** for internal agreement, and account for variable delays and coordinator replacement.
+
+### Worked example · Ten events on two processes
+
+**Question.** Start both clocks at zero. Process P runs $a,b,c,d,e$ and Q runs $f,g,h,i,j$. The messages are $a\to f$, $b\to h$, $c\to j$, $g\to d$, and $i\to e$. Find the scalar and vector timestamps.
+
+**Solution.** Follow each process in order and resolve sends before their matching receives. At $d$, for instance, P's scalar is 3 and $g$ carries 3, so $d$ gets 4. Merge $(3,0)$ and $(1,2)$, then increment P's component to get $(4,2)$.
+
+**Result.** Vector components are in the order $(P,Q)$.
+
+| Event | Scalar | Vector | Event | Scalar | Vector |
+|---|---:|---|---|---:|---|
+| $a$ | 1 | $(1,0)$ | $f$ | 2 | $(1,1)$ |
+| $b$ | 2 | $(2,0)$ | $g$ | 3 | $(1,2)$ |
+| $c$ | 3 | $(3,0)$ | $h$ | 4 | $(2,3)$ |
+| $d$ | 4 | $(4,2)$ | $i$ | 5 | $(2,4)$ |
+| $e$ | 6 | $(5,4)$ | $j$ | 6 | $(3,5)$ |
+
+### Version vectors and replica convergence
+
+A **version vector** tracks an object's update history, with one counter per replica. A replica increments its own component when it writes. Componentwise comparison tells whether a version descends from another or whether both are concurrent. For example, $(2,1)$ supersedes $(1,1)$, and $(2,1)$ and $(1,2)$ represent concurrent updates. To reconcile them, resolve the values, merge the counters to $(2,2)$, and advance the resolver's counter for the new write.
+
+**Eventual consistency** means replicas converge once new updates stop and communication resumes. Version vectors identify which histories to keep or reconcile. Replicas still need to exchange updates and agree on how to resolve concurrent values.
 
 ## Choosing a clock
 
@@ -278,3 +320,5 @@ The lecture assumes synchronized clocks and a known upper bound $\Delta$ on deli
 
 - [Logical Clocks and Event Ordering](sources/02_Logical-Clocks-and-Event-Ordering.pdf)
 - [Synchronization of Clocks](sources/03_Synchronization-of-Clocks.pdf)
+- [Dynamo object versioning](https://www.amazon.science/publications/dynamo-amazons-highly-available-key-value-store)
+- [Kerberos V5, RFC 4120](https://www.rfc-editor.org/rfc/rfc4120.html)

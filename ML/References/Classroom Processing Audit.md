@@ -22,7 +22,7 @@ Cross-checked the chapters against the teacher-share examples and the saved vide
 - **Day 31 K-means.** Both teacher-shared simulations start at $(2,3)$ and $(8,7)$. Gemini gives a different second seed. The chapter uses the teacher-chat data and the recomputed WCSS of 6.5.
 - **Day 31 ID3.** The ten records give Humidity High $(3Y,2N)$ and Normal $(4Y,1N)$. Outlook still gives the highest information gain.
 - **Day 33 Bellman example.** Checking both actions at both states gives Right at A and Left at B, with values $590/19$ and $550/19$. The teacher chat and Gemini summary give a different final policy.
-- **Final papers.** Four distinct papers were identified by the printed year and marks. Paper filenames now follow the printed dates. The file previously named `ML_SEM_QP_2024.pdf` was the 2025 paper. The byte-identical second copy of the 2021–22 paper was removed from the exam folder. [Paper map](../PY%20Question%20Bank.md#semester-papers)
+- **Final papers.** Four distinct papers were identified by the printed year and marks. Paper filenames now follow the printed dates. The file previously named `ML_SEM_QP_2024.pdf` was the 2025 paper. The byte-identical second copy of the 2021–22 paper was removed from the exam folder. [[ML/PY Question Bank#Semester papers|Paper map]]
 
 ## Verification limits
 

@@ -2,7 +2,7 @@
 
 [Contents](../../readme.md)
 
-[HMM](#43-hidden-markov-models) · [Markov networks](#44-markov-networks-belief-propagation-and-entropy) · [CRF](#45-linear-chain-crfs) · [Exercises](#exercises)
+[[#4.3 Hidden Markov models|HMM]] · [[#4.4 Markov networks, belief propagation, and entropy|Markov networks]] · [[#4.5 Linear-chain CRFs|CRF]] · [[#Exercises]]
 
 A graphical model represents dependencies between variables. Its edges tell us which local relationships combine into a joint or conditional distribution.
 

@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Neurons and networks](#31-from-a-threshold-neuron-to-an-mlp) · [Learning and logic gates](#32-perceptron-learning-and-logic-gates) · [Exercises](#exercises)
+[[#3.1 From a threshold neuron to an MLP|Neurons and networks]] · [[#3.2 Perceptron learning and logic gates|Learning and logic gates]] · [[#Exercises]]
 
 ## 3.1 From a threshold neuron to an MLP
 

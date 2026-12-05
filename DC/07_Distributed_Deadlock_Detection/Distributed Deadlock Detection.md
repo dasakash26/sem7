@@ -18,6 +18,8 @@ Detection itself requires both maintaining dependency information and searching 
 
 ## Wait-for graphs and request models
 
+**Resource-allocation graph.** A request edge points from a process to a resource. An allocation edge points from a resource instance to its holder. With one instance per resource and AND waits, a cycle means every process on the cycle waits for a holder that is also blocked. With multiple instances a cycle can have an escape. Suppose A holds S and waits for R, B holds one instance of R and waits for S, and active C holds a second instance of R. There is a cycle through A and B, but C can release its R instance, which lets A finish and release S.
+
 ![An OR-wait cycle can have an escape](assets/or-cycle-escape.svg)
 
 *Arrows point from each waiter to a process it depends on. P3 gives P1 an escape under OR waits.*
@@ -37,7 +39,7 @@ In the OR model, a cycle can have an escape. If $P_1$ waits for either $P_2$ or 
 
 A P-out-of-Q request is AND when $P=Q$ and OR when $P=1$. A single threshold over the original resources does not express every AND–OR formula: requiring $R_a$ and either $R_b$ or $R_c$ differs from simply requiring any two of the three. General reductions must preserve such groupings. The unrestricted model assumes a stable deadlock predicate: without an external intervention, the deadlock cannot disappear just because the computation continues.
 
-### Reading a distributed wait-for graph #class
+### Reading a distributed wait-for graph
 
 ![Wait dependencies within and between four sites](assets/wait-for-graph-lecture.png)
 
@@ -58,7 +60,7 @@ A P-out-of-Q request is AND when $P=Q$ and OR when $P=1$. A single threshold ove
 | Diffusing computation | Queries and replies | An outward search and return messages account for all alternatives. |
 | Global-state detection | Local and channel snapshot records | A collector applies the graph test to a consistent view. |
 
-In the lecture’s **diffusing computation**, a blocked process forwards its first query for a detection run along its outgoing wait edges. It waits for the replies to those queries before answering the first one. It answers repeat queries for the same run immediately. The initiator waits for replies to every query it sent. This accounts for branches in the dependency search instead of deciding from the first cycle it finds. A consistent snapshot gives a different way to test deadlock because a deadlock is stable while no process intervenes to break it.
+In **diffusing computation**, a blocked process forwards its first query for a detection run along its outgoing wait edges. It waits for the replies to those queries before answering the first one. It answers repeat queries for the same run immediately. The initiator waits for replies to every query it sent. This accounts for branches in the dependency search instead of deciding from the first cycle it finds. A consistent snapshot gives a different way to test deadlock because a deadlock is stable while no process intervenes to break it.
 
 ## Mitchell–Merritt for single-resource waits
 
@@ -71,7 +73,7 @@ Each blocked process has at most one outgoing WFG edge. It carries a unique nond
 
 On a cycle, the largest label travels backwards from one waiter to the next. Its owner recognizes the label when it comes back, so only that process reports the cycle. The detector can then abort itself to break the deadlock.
 
-### Worked public/private-label trace #class
+### Worked public/private-label trace
 
 **Question.** Initially $P_1,P_3,P_5$ have public and private labels $(1,1),(3,3),(5,5)$ respectively. A label is an ordered pair `(counter, origin ID)`, compared lexicographically to break ties. The waits are created in order $P_1\to P_3$, $P_5\to P_1$, and $P_3\to P_5$. Apply Block and Transmit and identify the detector.
 
@@ -104,9 +106,9 @@ On a cycle, the largest label travels backwards from one waiter to the next. Its
 2. On receiving a probe, check that the receiving process is still blocked, has not already recorded this initiator’s dependency, and has not already sent positive replies for all of the probe sender’s outstanding requests. These tests avoid following work that can already proceed and sending the same search repeatedly.
 3. Record the dependency. If the probe reaches the initiator, it has returned along a chain of required waits. Otherwise follow local waits and forward probes on the next intersite edges.
 
-A probe carries three identifiers. For one detection run, the algorithm sends at most one probe along each relevant intersite wait edge. The lecture gives a bound of $m(n-1)/2$ messages for its analysis of a deadlock involving $m$ processes over $n$ sites, with $O(n)$ detection delay in that analysis.
+A probe carries three identifiers. For one detection run, the algorithm sends at most one probe along each relevant intersite wait edge. Under the site-based analysis, detecting a deadlock involving $m$ processes over $n$ sites takes at most $m(n-1)/2$ messages and has $O(n)$ detection delay.
 
-### Branched probe trace #class
+### Branched probe trace
 
 **Question.** Assume the processes on the cycle stay blocked under AND waits. The dependencies are $P_1\to P_2$, $P_2\to P_3$, $P_2\to P_4$, $P_4\to P_5$, $P_5\to P_6$, $P_6\to P_7$, and $P_7\to P_1$. Processes $P_1,P_2$ are at site 1, $P_3,P_4,P_5$ at site 2, and $P_6,P_7$ at site 3. Start detection at $P_1$ and trace the probes.
 
@@ -125,7 +127,7 @@ The branch to $P_3$ does not return to the initiator. The other branch closes a 
 
 **Result.** $P_1$ detects the cycle $P_1\to P_2\to P_4\to P_5\to P_6\to P_7\to P_1$. There are seven process-level probe steps but four intersite probe messages. Message counts must specify which representation is being counted.
 
-![Lecture graph of the branched probe trace](assets/cmh-branched-trace-lecture.png)
+![Wait-for graph for the branched probe trace](assets/cmh-branched-trace-lecture.png)
 
 *Follow the branch that returns to P1. The branch toward P3 does not return.*
 
@@ -135,6 +137,30 @@ A detector needs **progress**, meaning it eventually reports a deadlock that per
 
 After confirming a deadlock, roll back one or more of the blocked processes and release their resources. This breaks dependencies so other processes can resume.
 
+**Probe-based versus graph collection.** An edge-chasing probe carries a few IDs and follows only relevant wait paths. Collecting an explicit graph requires shipping and storing edge information and coordinating which versions of edges belong together. Probe-based detection still needs freshness checks and the assumptions of its request model.
+
+**Release during detection.** If $P_3$ has already released the resource $P_2$ needs before $P_1$ starts probing, that wait no longer closes a cycle. In CMH, the blocked-state and positive-reply checks prevent an obsolete dependency from being forwarded under the protocol assumptions. A collector that combines an old edge from before rollback with a new edge from after rollback can report a phantom cycle. A consistent snapshot, or coordinated ordering of detection and resolution, avoids that combination.
+
+## Kshemkalyani–Singhal for P-out-of-Q waits
+
+A blocked process needs **any $p$ replies out of $q$ outstanding requests**. Requiring all replies gives AND waits, and requiring one gives OR waits. The algorithm records reachable waits from a blocked initiator and simulates grants to see whether it can unblock.
+
+**Assumptions.** Nodes exchange messages over reliable logical channels. Application `REQUEST`, `REPLY`, and `CANCEL` messages maintain the local waits. Logical timestamps distinguish detection runs. A blocked node becomes active after receiving enough grants and cancels its remaining requests.
+
+1. **FLOOD outward.** The initiator records its own waits and sends `FLOOD` along them. On the first valid flood, a blocked receiver records its dependencies and spreads the flood. An active receiver can answer with an `ECHO`. The protocol checks that a wait still exists and associates messages with the proper snapshot.
+2. **ECHO inward.** An echo represents a grant in the recorded graph. A process that receives the required number of distinct echoes can unblock in the simulation. It sends echoes back along recorded incoming waits. Flooding and reduction can overlap.
+3. **Collect the detection weight.** The initiator starts with weight 1 and splits it across outgoing floods. A receiver that spreads work splits the incoming weight. An echo carries weight during reduction. A `SHORT` returns weight directly when a message creates no more work, for example after a repeat flood to an already recorded blocked node. The total weight stays 1. When the initiator has recovered all of it, no detection work remains. If it still cannot unblock in the recorded graph, it is deadlocked.
+
+**Question.** Four blocked processes A, B, C and D form a ring. Each waits for grants from both neighbors. What happens when A starts detection?
+
+**Solution.** A sends half its weight to B and half to D. Each expands once. If B's flood reaches C first, C expands with two weights of $1/8$. The branch D → C was already recorded and returns $1/4$. The returns from B → A and D → A account for $1/4$ each, and C's two repeated branches account for the remaining $1/8+1/8$. No process is active to start an echo reduction.
+
+**Result.** The weight returns to **1**, and A remains blocked. The recorded ring is deadlocked.
+
+For a reachable graph with $e$ edges, $n$ nodes, and $\ell$ leaves, the algorithm's message analysis gives $4e-2n+2\ell$, with a detection delay of $2d$ hops for graph diameter $d$ under its analysis model.
+
 ## Course material
 
 [Distributed Deadlock lecture PDF](sources/01_Distributed_Deadlock.pdf) · [Original PowerPoint](sources/01_Distributed_Deadlock.pptx)
+
+- [Kshemkalyani and Singhal, generalized deadlock detection](https://www.cs.uic.edu/~ajayk/Chapter10.pdf)

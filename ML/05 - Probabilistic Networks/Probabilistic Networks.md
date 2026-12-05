@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Hopfield](#51-hopfield-networks-and-associative-recall) · [Boltzmann and RBM](#52-boltzmann-machines-and-restricted-boltzmann-machines) · [Sigmoid and autoencoders](#53-sigmoid-networks-and-autoencoders) · [Exercises](#exercises)
+[[#5.1 Hopfield networks and associative recall|Hopfield]] · [[#5.2 Boltzmann machines and restricted Boltzmann machines|Boltzmann and RBM]] · [[#5.3 Sigmoid networks and autoencoders|Sigmoid and autoencoders]] · [[#Exercises]]
 
 Hopfield networks recover stored patterns, Boltzmann machines model their probabilities, and autoencoders learn compressed representations by reconstructing inputs.
 

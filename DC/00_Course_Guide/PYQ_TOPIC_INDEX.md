@@ -1,6 +1,16 @@
 # Past-question index
 
-The [revision plan](REVISION_PLAN.md) covers the supplied lectures. This separate index records what the other available papers asked, including topics outside the lecture decks.
+The chapter notes explain the concepts tested in the supplied papers below. This index maps the papers to their topics. The [revision plan](REVISION_PLAN.md) gives the study order.
+
+| Topic across papers | Where it is explained |
+|---|---|
+| Clock calculations, causal traces, version vectors, physical-clock security | [Clocks and event ordering](../02_Clocks_and_Event_Ordering/Clocks%20and%20Event%20Ordering.md) |
+| Snapshot recording, consistent cuts, and detecting termination | [Global state and snapshots](../03_Global_State_and_Snapshots/Global%20State%20and%20Snapshots.md) · [Termination detection](../04_Termination_Detection/Termination%20Detection.md) |
+| Convergecast, LCR, complete-graph election, ZooKeeper and Luby MIS | [Message passing and election](../05_Wave_Traversal_and_Leader_Election/Message%20Passing%2C%20Traversal%2C%20and%20Leader%20Election.md) |
+| Shared-memory models, centralized and distributed permission, and the 100-site comparison | [Distributed mutual exclusion](../06_Distributed_Mutual_Exclusion/Distributed%20Mutual%20Exclusion.md) |
+| CMH probes, release races, and generalized deadlock detection | [Distributed deadlock detection](../07_Distributed_Deadlock_Detection/Distributed%20Deadlock%20Detection.md) |
+| GFS, file naming, and cache consistency | [Distributed file systems](../08_Distributed_File_Systems/Distributed%20File%20Systems.md) |
+| Distributed query plans, serializability, and atomic commit | [Distributed transactions and concurrency control](../09_Distributed_Transactions_and_Concurrency_Control/Distributed%20Transactions%20and%20Concurrency%20Control.md) |
 
 ## 2022 topic practice - 30 marks
 

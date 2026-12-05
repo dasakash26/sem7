@@ -1,6 +1,6 @@
 # 4. Termination detection
 
-The snapshot lecture uses **termination detection** as an application. The aim is to tell whether a distributed computation has finished, even though each process can only see its own activity.
+**Termination detection** determines whether a distributed computation has finished, even though each process can only see its own activity. A consistent snapshot lets us check whether any work remains in the system.
 
 ## Model and detection condition
 
@@ -27,7 +27,7 @@ In a closed computation with no outside work arriving, once both conditions hold
 
 *The message can wake P1 even though both processes are passive.*
 
-The lecture’s [token-counting example](../03_Global_State_and_Snapshots/Global%20State%20and%20Snapshots.md#token-counting-in-a-ring) illustrates the same channel-state issue. The token can be absent from every local count and still exist in a channel.
+The [token-counting example](../03_Global_State_and_Snapshots/Global%20State%20and%20Snapshots.md#token-counting-in-a-ring) illustrates the same channel-state issue. The token can be absent from every local count and still exist in a channel.
 
 ## Course material
 

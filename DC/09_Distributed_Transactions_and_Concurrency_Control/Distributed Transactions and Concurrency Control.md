@@ -1,6 +1,6 @@
 # 9. Distributed transactions and concurrency control
 
-When one transaction changes data at several sites, every site must follow the same decision. This chapter follows how the lecture builds that idea: [the problem](#the-atomic-commit-problem) → [2PC](#two-phase-commit) → [failure and recovery](#two-phase-commit-recovery) → [3PC](#three-phase-commit).
+When one transaction changes data at several sites, every site must follow the same decision. Start with [the problem](#the-atomic-commit-problem) → [2PC](#two-phase-commit) → [failure and recovery](#two-phase-commit-recovery) → [3PC](#three-phase-commit).
 
 ## The atomic commit problem
 
@@ -16,11 +16,11 @@ A **resource** is something a transaction uses, such as data or messages. A **re
 
 Call the transaction `T`. The place where it starts is its **home site**, written `home(T)`. The **coordinator** at the home site runs the commit protocol. A **participant** is a resource manager that `T` used. In the transfer, the account managers at A and B are participants. The coordinator starts 2PC after the transaction has finished its local operations.
 
-The lecture assumes **fail-stop** failures. A failed site stops working rather than sending incorrect protocol messages. When it recovers, it can read the records it saved to **stable storage**, such as a log on disk that survives the crash.
+This protocol assumes **fail-stop** failures. A failed site stops working rather than sending incorrect protocol messages. When it recovers, it can read the records it saved to **stable storage**, such as a log on disk that survives the crash.
 
 ### What does ready mean?
 
-An **after-image** is the value left by an update. If a credit changes a balance from ₹200 to ₹300, the after-image is ₹300. A participant is **ready** once it can finish its part after a restart. In the lecture's model, that means all of the transaction's after-images at that participant are in stable storage.
+An **after-image** is the value left by an update. If a credit changes a balance from ₹200 to ₹300, the after-image is ₹300. A participant is **ready** once it can finish its part after a restart. In this recovery model, all of the transaction’s after-images at that participant must reach stable storage.
 
 Suppose the coordinator commits while B has ₹300 only in memory. A keeps its debit, but B crashes and loses its new balance. When B returns, it may know the decision and still be unable to restore the credit. That is why the coordinator needs every participant to be ready before it can commit.
 
@@ -87,7 +87,7 @@ A **network partition** divides the sites into groups that cannot communicate wi
 
 A transaction is **in doubt** at a recovering site if the log contains `READY T` but neither a COMMIT nor an ABORT record. The site must contact other sites to find out what happened. In the meantime, another transaction must not read or overwrite data that still needs protection.
 
-The slide's recovery method saves `READY T, L`, where `L` lists the locks held for `T` when the record was written. The slide allows read locks to be omitted from that list. The recovering site reacquires the recorded locks before accepting new work. Work on other data can then proceed while the site learns and applies the final decision for `T`.
+The recovery method saves `READY T, L`, where `L` lists the locks held for `T` when the record was written. The method allows the site to omit read locks from that list. The recovering site reacquires the recorded locks before accepting new work. Work on other data can then proceed while the site learns and applies the final decision for `T`.
 
 ### What commit protocols cannot guarantee
 
@@ -121,7 +121,7 @@ Coordinator                     Participants
 
 ### When missing acknowledgements can be tolerated
 
-The lecture's bounded-failure version assumes no network partition, at most $K$ site failures in its model, and at least $K+1$ operational sites. Here $K$ is the number of failures the system is designed to tolerate. Before sending COMMIT, the coordinator holds a durable PRECOMMIT record and has received $K$ acknowledgements from other sites that also recorded it. These $K+1$ records are on distinct sites. Additional witnesses can hold the record if there are too few participants.
+The bounded-failure version of 3PC assumes no network partition, at most $K$ site failures, and at least $K+1$ operational sites. Here $K$ is the number of failures the system is designed to tolerate. Before sending COMMIT, the coordinator holds a durable PRECOMMIT record and has received $K$ acknowledgements from other sites that also recorded it. These $K+1$ records are on distinct sites. Additional witnesses can hold the record if there are too few participants.
 
 If $n$ is the total site count and $K+1>n/2$, a majority knows the preliminary decision. If the failure bound is exceeded, the protocol may block. A timeout alone does not justify skipping acknowledgements outside the failure assumptions.
 
@@ -145,6 +145,43 @@ The replacement applies the following rules in order:
 3. **The live sites are all uncertain.** Abort if enough sites have reported under the failure model to rule out a prior COMMIT. If the required survivors cannot be reached, the reasoning for abort no longer holds.
 
 3PC reduces some blocking caused by coordinator crashes, at the cost of another exchange, more log records, and more involved recovery. Its progress guarantee depends on the communication and failure assumptions.
+
+## Global and local execution plans
+
+The **global plan** decides where filters, joins and other operations run and which intermediate data crosses the network. A **local plan** decides how one site performs its assigned work, for example using an index lookup, a scan, or a hash join.
+
+**Question.** Site 0 receives a query. Site 1 stores Person, site 2 stores Car, and site 3 stores Home. Find car and home address information for each person earning more than $100,000. All three relations contain SSN.
+
+**Solution.**
+
+1. **Filter at site 1.** Site 0 sends the salary condition to site 1. Site 1 scans or uses a salary index, projects the eligible SSNs, and returns them to site 0.
+2. **Fetch matching details.** Site 0 sends the eligible SSNs to sites 2 and 3. Each filters its own relation by SSN, projects the requested details, and returns the matched rows with their join keys. These two requests can run in parallel.
+3. **Join at site 0.** Site 0 joins the returned rows on SSN and outputs the result. It can build a hash table on one side or use another local join strategy.
+
+```text
+Site 0 ── salary filter ─→ Site 1 ── eligible SSNs ─→ Site 0
+Site 0 ── eligible SSNs ─→ Site 2 ── car rows ───────→ Site 0
+Site 0 ── eligible SSNs ─→ Site 3 ── home rows ──────→ Site 0
+Site 0 joins car and home rows on SSN
+```
+
+**Result.** Filter and project at the data sites, then join at site 0. Counting each request and each reply as one message gives **six logical messages** for this plan.
+
+## Serializability and concurrency control
+
+A schedule is **serializable** if the interleaved execution has the effect of some order in which the transactions run one at a time. For conflict serializability, draw one node per transaction and an edge $T_i\to T_j$ when $T_i$ does an operation before $T_j$ on the same item and at least one operation writes it. An acyclic graph has a topological order that gives an equivalent serial order. The graph for a distributed transaction includes conflicts across all sites.
+
+**Example.** If both transactions read the original value of X and then both write a new value, $r_1(X)$ before $w_2(X)$ gives $T_1\to T_2$, while $r_2(X)$ before $w_1(X)$ gives $T_2\to T_1$. The cycle exposes the risk of a lost update.
+
+| Method | How it enforces a serial order |
+|---|---|
+| Two-phase locking | Acquire locks in a growing phase. Once a transaction releases its first lock, it acquires no more. Conflicting operations wait. Strict 2PL keeps exclusive locks until commit or abort. |
+| Timestamp ordering | Process conflicting operations in transaction timestamp order. Abort and retry an operation's transaction if it would violate that order under the basic protocol. |
+| Optimistic validation | Let transactions work on tentative results, then check for conflicts at validation before publishing writes. Restart a failed validation. |
+
+**Connection to atomic commit.** Concurrency control orders transactions that overlap. Atomic commit gives all participants in one transaction the same final decision. A participant that votes Prepared in 2PC keeps the locks its recovery protocol needs until it can apply that decision.
+
+**Connection to consensus.** Consensus chooses one proposed value despite failures under its model. An atomic commit decision additionally requires every participant's willingness to commit. Paxos agreement is described in the [leader election and consensus chapter](../05_Wave_Traversal_and_Leader_Election/Message%20Passing%2C%20Traversal%2C%20and%20Leader%20Election.md#paxos).
 
 ## Course material
 

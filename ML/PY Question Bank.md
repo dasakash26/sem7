@@ -4,16 +4,16 @@ Past questions are grouped by topic. The source column links to the original pap
 
 ### Chapters
 
-1. [ML Basics](#1-ml-basics)
-2. [Evaluation and Bayes](#2-evaluation-and-bayes)
-3. [Neural Networks](#3-neural-networks)
-4. [Feedforward and Graphical Models](#4-feedforward-and-graphical-models)
-5. [Probabilistic Networks](#5-probabilistic-networks)
-6. [Deep Learning](#6-deep-learning)
-7. [Classification and Clustering](#7-classification-and-clustering)
-8. [Reinforcement Learning](#8-reinforcement-learning)
+1. [[#1. ML Basics|ML Basics]]
+2. [[#2. Evaluation and Bayes|Evaluation and Bayes]]
+3. [[#3. Neural Networks|Neural Networks]]
+4. [[#4. Feedforward and Graphical Models|Feedforward and Graphical Models]]
+5. [[#5. Probabilistic Networks|Probabilistic Networks]]
+6. [[#6. Deep Learning|Deep Learning]]
+7. [[#7. Classification and Clustering|Classification and Clustering]]
+8. [[#8. Reinforcement Learning|Reinforcement Learning]]
 
-[Semester papers](#semester-papers) · [Class tests](#class-tests) · [Extra practice answers](#extra-practice-answers)
+[[#Semester papers]] · [[#Class tests]] · [[#Extra practice answers]]
 
 ## 1. ML Basics
 
@@ -21,24 +21,24 @@ Past questions are grouped by topic. The source column links to the original pap
 
 ### Learning settings and applications
 
-| Question | Marks | Source | Review |
-|---|---:|---|---|
-| State and briefly describe the types of machine learning algorithms. | 6 | [2025 Final Q1][final-2025] · [2024 Final Q1][final-2024] · [2023 Final Q1][final-2023] | [Learning types](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) |
-| State the types of machine learning algorithms. | 2 | [2021–22 Final Q1][final-2021-22] | [Learning types](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) |
-| Explain supervised and unsupervised learning, give examples, and compare them. | 6 | [2026 CT1 A Q1(a)][ct1-2026-a] | [Learning settings](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) |
-| Define machine learning and describe applications in three domains. | 4 | [2022 CT1 Q3][ct1-2022] · [2024 CT1 Q3][ct1-2024] | [Learning types](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) |
-| Describe ML applications in three domains. | 3 | [Undated CT1 Q3][ct1-undated] | [Learning types](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) |
+| Question                                                                       | Marks | Source                                                                                  | Review                                                                            |
+| ------------------------------------------------------------------------------ | ----: | --------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| State and briefly describe the types of machine learning algorithms.           |     6 | [2025 Final Q1][final-2025] · [2024 Final Q1][final-2024] · [2023 Final Q1][final-2023] | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning types]]    |
+| State the types of machine learning algorithms.                                |     2 | [2021–22 Final Q1][final-2021-22]                                                       | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning types]]    |
+| Explain supervised and unsupervised learning, give examples, and compare them. |     6 | [2026 CT1 A Q1(a)][ct1-2026-a]                                                          | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning settings]] |
+| Define machine learning and describe applications in three domains.            |     4 | [2022 CT1 Q3][ct1-2022] · [2024 CT1 Q3][ct1-2024]                                       | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning types]]    |
+| Describe ML applications in three domains.                                     |     3 | [Undated CT1 Q3][ct1-undated]                                                           | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning types]]    |
 
 ### Learning workflow and system design
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Design a multilingual fake-blogger classifier. Justify features (2), explain extraction and storage (2), choose an algorithm and draw the workflow (4), and choose evaluation metrics (2). | 10 | [2023 Final Q9][final-2023] · [2021–22 Final Q7][final-2021-22] | [Full givens](#shared-design-question-fake-bloggers) |
-| Briefly explain the stages of machine learning. | 4 | [2026 CT1 A Q1(b)][ct1-2026-a] | [Seven stages](01%20-%20ML%20Basics/ML%20Basics.md#seven-stages-of-machine-learning) |
+| Design a multilingual fake-blogger classifier. Justify features (2), explain extraction and storage (2), choose an algorithm and draw the workflow (4), and choose evaluation metrics (2). | 10 | [2023 Final Q9][final-2023] · [2021–22 Final Q7][final-2021-22] | [[#Shared design question: fake bloggers\|Full givens]] |
+| Briefly explain the stages of machine learning. | 4 | [2026 CT1 A Q1(b)][ct1-2026-a] | [[ML/01 - ML Basics/ML Basics#Seven stages of machine learning\|Seven stages]] |
 
 #### Shared design question: fake bloggers
 
-A blogger is labelled fake when at least 10% of their posts are fake. Posts may be multilingual or mix languages. You have identifiers for about 1,000 bloggers and are told that at least 20% post fake blogs. Propose and justify features, explain extraction and storage, choose a model and draw its workflow, and specify evaluation metrics. Keep all posts by the same blogger in one evaluation split. [Design a learning system](01%20-%20ML%20Basics/ML%20Basics.md#12-design-a-learning-system) · [Classifier metrics](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#21-estimate-performance-from-a-sample)
+A blogger is labelled fake when at least 10% of their posts are fake. Posts may be multilingual or mix languages. You have identifiers for about 1,000 bloggers and are told that at least 20% post fake blogs. Propose and justify features, explain extraction and storage, choose a model and draw its workflow, and specify evaluation metrics. Keep all posts by the same blogger in one evaluation split. [[ML/01 - ML Basics/ML Basics#1.2 Design a learning system|Design a learning system]] · [[ML/02 - Evaluation and Bayes/Evaluation and Bayes#2.1 Estimate performance from a sample|Classifier metrics]]
 
 **Extra practice**
 
@@ -50,18 +50,18 @@ A blogger is labelled fake when at least 10% of their posts are fake. Posts may 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Justify the need for dimensionality reduction in ML. | 3 | [2025 Final Q4][final-2025] · [2024 Final Q4][final-2024] | [Dimensionality reduction](01%20-%20ML%20Basics/ML%20Basics.md#why-feature-engineering-matters) |
-| Justify dimensionality reduction. | 2, 3 | [2021–22 Final Q5][final-2021-22] (2) · [2023 Final Q5][final-2023] (3) | [Dimensionality reduction](01%20-%20ML%20Basics/ML%20Basics.md#why-feature-engineering-matters) |
-| Explain why feature engineering matters with an example, and define dimensionality reduction. | 5 | [2026 CT1 B Q1(a)][ct1-2026-b] | [Why feature engineering matters](01%20-%20ML%20Basics/ML%20Basics.md#why-feature-engineering-matters) |
+| Justify the need for dimensionality reduction in ML. | 3 | [2025 Final Q4][final-2025] · [2024 Final Q4][final-2024] | [[ML/01 - ML Basics/ML Basics#Why feature engineering matters\|Dimensionality reduction]] |
+| Justify dimensionality reduction. | 2, 3 | [2021–22 Final Q5][final-2021-22] (2) · [2023 Final Q5][final-2023] (3) | [[ML/01 - ML Basics/ML Basics#Why feature engineering matters\|Dimensionality reduction]] |
+| Explain why feature engineering matters with an example, and define dimensionality reduction. | 5 | [2026 CT1 B Q1(a)][ct1-2026-b] | [[ML/01 - ML Basics/ML Basics#Why feature engineering matters]] |
 
 ### Generalization and ensembles
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Compare overfitting and underfitting using bias and variance. Give examples. | 6 | [2025 Final Q5][final-2025] · [2024 Final Q5][final-2024] | [Generalization and ensembles](01%20-%20ML%20Basics/ML%20Basics.md#inductive-bias-and-practical-limits) |
-| Explain how an ensemble improves classification accuracy. | 2, 3 | [2021–22 Final Q4][final-2021-22] (2) · [2023 Final Q4][final-2023] (3) | [Generalization and ensembles](01%20-%20ML%20Basics/ML%20Basics.md#inductive-bias-and-practical-limits) |
-| Explain overfitting and underfitting. | 4 | [2022 CT1 Q4][ct1-2022] · [2024 CT1 Q4][ct1-2024] | [Generalization and ensembles](01%20-%20ML%20Basics/ML%20Basics.md#inductive-bias-and-practical-limits) |
-| Describe any two ensemble-learning techniques. | 4 | [2022 CT1 Q5][ct1-2022] · [2024 CT1 Q5][ct1-2024] · [Undated CT1 Q4][ct1-undated] | [Generalization and ensembles](01%20-%20ML%20Basics/ML%20Basics.md#inductive-bias-and-practical-limits) |
+| Compare overfitting and underfitting using bias and variance. Give examples. | 6 | [2025 Final Q5][final-2025] · [2024 Final Q5][final-2024] | [[ML/01 - ML Basics/ML Basics#Inductive bias and practical limits\|Generalization and ensembles]] |
+| Explain how an ensemble improves classification accuracy. | 2, 3 | [2021–22 Final Q4][final-2021-22] (2) · [2023 Final Q4][final-2023] (3) | [[ML/01 - ML Basics/ML Basics#Inductive bias and practical limits\|Generalization and ensembles]] |
+| Explain overfitting and underfitting. | 4 | [2022 CT1 Q4][ct1-2022] · [2024 CT1 Q4][ct1-2024] | [[ML/01 - ML Basics/ML Basics#Inductive bias and practical limits\|Generalization and ensembles]] |
+| Describe any two ensemble-learning techniques. | 4 | [2022 CT1 Q5][ct1-2022] · [2024 CT1 Q5][ct1-2024] · [Undated CT1 Q4][ct1-undated] | [[ML/01 - ML Basics/ML Basics#Inductive bias and practical limits\|Generalization and ensembles]] |
 
 ## 2. Evaluation and Bayes
 
@@ -71,8 +71,8 @@ A blogger is labelled fake when at least 10% of their posts are fake. Posts may 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Define precision, recall, F-score and accuracy. | 4 | [2022 CT1 Q2][ct1-2022] · [2024 CT1 Q2][ct1-2024] | [Classification metrics](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#21-estimate-performance-from-a-sample) |
-| Define sensitivity, specificity, precision and accuracy. | 4 | [Undated CT1 Q2][ct1-undated] | [Classification metrics](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#21-estimate-performance-from-a-sample) |
+| Define precision, recall, F-score and accuracy. | 4 | [2022 CT1 Q2][ct1-2022] · [2024 CT1 Q2][ct1-2024] | [[ML/02 - Evaluation and Bayes/Evaluation and Bayes#2.1 Estimate performance from a sample\|Classification metrics]] |
+| Define sensitivity, specificity, precision and accuracy. | 4 | [Undated CT1 Q2][ct1-undated] | [[ML/02 - Evaluation and Bayes/Evaluation and Bayes#2.1 Estimate performance from a sample\|Classification metrics]] |
 
 **Extra practice**
 
@@ -84,8 +84,8 @@ A blogger is labelled fake when at least 10% of their posts are fake. Posts may 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| State conditional probability. With regular study probability 0.60 and high-mark probabilities 0.80 for regular and 0.30 for irregular study, which habit is more likely after observing high marks? | 5 | [2026 CT1 A Q1(c)][ct1-2026-a] | [Conditional probability and Bayes](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#22-bayes-rule-concept-learning-and-optimal-decisions) · [Worked study-habits problem](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#worked-study-habits-problem) |
-| State total probability. Given $P(S\mid M)=1/2$, $P(M)=1/5000$, and $P(S)=1/20$, find the probability of meningitis $M$ given a stiff neck $S$. | 5 | [2026 CT1 B Q1(b)][ct1-2026-b] | [Total probability and a diagnostic test](02%20-%20Evaluation%20and%20Bayes/Evaluation%20and%20Bayes.md#total-probability-and-a-diagnostic-test) |
+| State conditional probability. With regular study probability 0.60 and high-mark probabilities 0.80 for regular and 0.30 for irregular study, which habit is more likely after observing high marks? | 5 | [2026 CT1 A Q1(c)][ct1-2026-a] | [[ML/02 - Evaluation and Bayes/Evaluation and Bayes#2.2 Bayes' rule, concept learning, and optimal decisions\|Conditional probability and Bayes]] · [[ML/02 - Evaluation and Bayes/Evaluation and Bayes#Worked study habits problem\|Worked study-habits problem]] |
+| State total probability. Given $P(S\mid M)=1/2$, $P(M)=1/5000$, and $P(S)=1/20$, find the probability of meningitis $M$ given a stiff neck $S$. | 5 | [2026 CT1 B Q1(b)][ct1-2026-b] | [[ML/02 - Evaluation and Bayes/Evaluation and Bayes#Total probability and a diagnostic test]] |
 
 **Extra practice**
 
@@ -103,13 +103,13 @@ A blogger is labelled fake when at least 10% of their posts are fake. Posts may 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain an artificial neural network with a diagram. | 9 | [2025 Final Q8][final-2025] · [2024 Final Q8][final-2024] | [Neuron and activations](03%20-%20Neural%20Networks/Neural%20Networks.md#31-from-a-threshold-neuron-to-an-mlp) |
-| Compute the given neuron's output using sigmoid, tanh and ReLU with bias $0.5$. Inputs $(3.5,2.9,1.2)$, weights $(0.89,-2.07,3.5)$. | 6 | [2025 Final Q9][final-2025] · [2024 Final Q9][final-2024] | [Worked output](#output-of-one-neuron) |
-| Explain an ANN with a diagram (5) and explain three activation functions (5). | 10 | [2023 Final Q8][final-2023] | [Neuron and activations](03%20-%20Neural%20Networks/Neural%20Networks.md#31-from-a-threshold-neuron-to-an-mlp) |
-| Discuss neural network topologies and explain what activation functions do. | 5 | [2026 CT1 B Q1(c)][ct1-2026-b] | [Activations](03%20-%20Neural%20Networks/Neural%20Networks.md#31-from-a-threshold-neuron-to-an-mlp) · [Topologies](03%20-%20Neural%20Networks/Neural%20Networks.md#early-models-and-network-topologies) |
-| Compute the binary-sigmoid output for inputs $(0.8,0.6,0.4)$, weights $(0.2,0.1,-0.3)$ and bias $0.35$. | 4 | [2022 CT2 Q1][ct2-2022] · [2024 CT2 Q1][ct2-2024] | [Worked sigmoid output](#three-input-sigmoid-neuron) |
-| Explain any two activation functions with equations. | 4 | [2022 CT2 Q2][ct2-2022] | [Neuron and activations](03%20-%20Neural%20Networks/Neural%20Networks.md#31-from-a-threshold-neuron-to-an-mlp) |
-| Explain any three activation functions with equations. | 6 | [2024 CT2 Q2][ct2-2024] | [Neuron and activations](03%20-%20Neural%20Networks/Neural%20Networks.md#31-from-a-threshold-neuron-to-an-mlp) |
+| Explain an artificial neural network with a diagram. | 9 | [2025 Final Q8][final-2025] · [2024 Final Q8][final-2024] | [[ML/03 - Neural Networks/Neural Networks#3.1 From a threshold neuron to an MLP\|Neuron and activations]] |
+| Compute the given neuron's output using sigmoid, tanh and ReLU with bias $0.5$. Inputs $(3.5,2.9,1.2)$, weights $(0.89,-2.07,3.5)$. | 6 | [2025 Final Q9][final-2025] · [2024 Final Q9][final-2024] | [[#Output of one neuron\|Worked output]] |
+| Explain an ANN with a diagram (5) and explain three activation functions (5). | 10 | [2023 Final Q8][final-2023] | [[ML/03 - Neural Networks/Neural Networks#3.1 From a threshold neuron to an MLP\|Neuron and activations]] |
+| Discuss neural network topologies and explain what activation functions do. | 5 | [2026 CT1 B Q1(c)][ct1-2026-b] | [[ML/03 - Neural Networks/Neural Networks#3.1 From a threshold neuron to an MLP\|Activations]] · [[ML/03 - Neural Networks/Neural Networks#Early models and network topologies\|Topologies]] |
+| Compute the binary-sigmoid output for inputs $(0.8,0.6,0.4)$, weights $(0.2,0.1,-0.3)$ and bias $0.35$. | 4 | [2022 CT2 Q1][ct2-2022] · [2024 CT2 Q1][ct2-2024] | [[#Three-input sigmoid neuron\|Worked sigmoid output]] |
+| Explain any two activation functions with equations. | 4 | [2022 CT2 Q2][ct2-2022] | [[ML/03 - Neural Networks/Neural Networks#3.1 From a threshold neuron to an MLP\|Neuron and activations]] |
+| Explain any three activation functions with equations. | 6 | [2024 CT2 Q2][ct2-2024] | [[ML/03 - Neural Networks/Neural Networks#3.1 From a threshold neuron to an MLP\|Neuron and activations]] |
 
 #### Output of one neuron
 
@@ -123,7 +123,7 @@ The common score is $z=3.5(0.89)+2.9(-2.07)+1.2(3.5)+0.5=1.812$. Evaluate $1/(1+
 
 **Result.** Sigmoid $\approx0.8596$, tanh $\approx0.9480$, and ReLU $=1.812$.
 
-The [worked linkage question](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#worked-single-and-complete-linkage) shows both dendrogram merge sequences. Try the question before reading the table.
+The [[ML/07 - Classification and Clustering/Classification and Clustering#Worked single and complete linkage|worked linkage question]] shows both dendrogram merge sequences. Try the question before reading the table.
 
 #### Three-input sigmoid neuron
 
@@ -141,9 +141,9 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain and draw a single perceptron. Use it to implement AND. | 7 | [2026 CT1 A Q2(a)][ct1-2026-a] | [Perceptron and learning diagram](03%20-%20Neural%20Networks/Neural%20Networks.md#32-perceptron-learning-and-logic-gates) · [Worked AND gate](03%20-%20Neural%20Networks/Neural%20Networks.md#worked-and-gate) |
-| Implement NAND using a perceptron. | 4 | [2026 CT1 B Q2(a)][ct1-2026-b] | [Worked NAND gate](03%20-%20Neural%20Networks/Neural%20Networks.md#worked-nand-gate) |
-| Explain why one perceptron cannot implement XOR and how to overcome the limitation. | 5 | [Undated CT1 Q6][ct1-undated] | [Perceptron and XOR](03%20-%20Neural%20Networks/Neural%20Networks.md#32-perceptron-learning-and-logic-gates) |
+| Explain and draw a single perceptron. Use it to implement AND. | 7 | [2026 CT1 A Q2(a)][ct1-2026-a] | [[ML/03 - Neural Networks/Neural Networks#3.2 Perceptron learning and logic gates\|Perceptron and learning diagram]] · [[ML/03 - Neural Networks/Neural Networks#Worked AND gate]] |
+| Implement NAND using a perceptron. | 4 | [2026 CT1 B Q2(a)][ct1-2026-b] | [[ML/03 - Neural Networks/Neural Networks#Worked NAND gate]] |
+| Explain why one perceptron cannot implement XOR and how to overcome the limitation. | 5 | [Undated CT1 Q6][ct1-undated] | [[ML/03 - Neural Networks/Neural Networks#3.2 Perceptron learning and logic gates\|Perceptron and XOR]] |
 
 **Extra practice**
 
@@ -160,8 +160,8 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Define a feedforward neural network and explain the purpose of backpropagation. | 4 | [2026 CT1 A Q2(b)][ct1-2026-a] | [Forward pass and backpropagation](04%20-%20Feedforward%20and%20Graphical%20Models/Feedforward%20Networks/Feedforward%20Networks.md#42-forward-pass-and-backpropagation) |
-| Explain backpropagation for a multilayer perceptron with mathematical notation. | 5 | [2022 CT1 Q7][ct1-2022] · [2024 CT1 Q7][ct1-2024] · [Undated CT1 Q7][ct1-undated] | [Backpropagation](04%20-%20Feedforward%20and%20Graphical%20Models/Feedforward%20Networks/Feedforward%20Networks.md#42-forward-pass-and-backpropagation) |
+| Define a feedforward neural network and explain the purpose of backpropagation. | 4 | [2026 CT1 A Q2(b)][ct1-2026-a] | [[ML/04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks#4.2 Forward pass and backpropagation\|Forward pass and backpropagation]] |
+| Explain backpropagation for a multilayer perceptron with mathematical notation. | 5 | [2022 CT1 Q7][ct1-2022] · [2024 CT1 Q7][ct1-2024] · [Undated CT1 Q7][ct1-undated] | [[ML/04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks#4.2 Forward pass and backpropagation\|Backpropagation]] |
 
 **Extra practice**
 
@@ -174,8 +174,8 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Define an HMM and explain, with an example, why the state is hidden. | 4 | [2026 CT1 A Q2(c)][ct1-2026-a] | [HMM and the tagging example](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#43-hidden-markov-models) |
-| For S,S,S,R,R,C,C,S,S,S, predict day 11 with a Markov chain. Explain what changes if the true state is assumed observable. | 8 | [2026 CT1 B Q2(b)][ct1-2026-b] | [Worked weather prediction](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#worked-weather-prediction-with-a-markov-chain) |
+| Define an HMM and explain, with an example, why the state is hidden. | 4 | [2026 CT1 A Q2(c)][ct1-2026-a] | [[ML/04 - Feedforward and Graphical Models/Graphical Models/Graphical Models#4.3 Hidden Markov models\|HMM and the tagging example]] |
+| For S,S,S,R,R,C,C,S,S,S, predict day 11 with a Markov chain. Explain what changes if the true state is assumed observable. | 8 | [2026 CT1 B Q2(b)][ct1-2026-b] | [[ML/04 - Feedforward and Graphical Models/Graphical Models/Graphical Models#Worked weather prediction with a Markov chain\|Worked weather prediction]] |
 
 **Extra practice**
 
@@ -190,7 +190,7 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Give CRF applications and compare a CRF with an HMM. | 3 | [2026 CT1 B Q2(c)][ct1-2026-b] | [Linear-chain CRFs](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#45-linear-chain-crfs) |
+| Give CRF applications and compare a CRF with an HMM. | 3 | [2026 CT1 B Q2(c)][ct1-2026-b] | [[ML/04 - Feedforward and Graphical Models/Graphical Models/Graphical Models#4.5 Linear-chain CRFs\|Linear-chain CRFs]] |
 
 **Extra practice**
 
@@ -210,10 +210,10 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain a restricted Boltzmann machine. | 3 | [2023 Final Q14][final-2023] | [Restricted Boltzmann machine](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#restricted-boltzmann-machines) |
-| Define a restricted Boltzmann machine. | 2 | [2021–22 Final Q12][final-2021-22] | [Restricted Boltzmann machine](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#restricted-boltzmann-machines) |
-| Explain Hopfield recall with a simulation and contrast it with a Boltzmann machine. | 8 | [2026 CT2 A Q1(a)][ct2-2026-a] | [Hopfield mechanism and simulation](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#51-hopfield-networks-and-associative-recall) · [Hopfield, BM and RBM comparison](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#52-boltzmann-machines-and-restricted-boltzmann-machines) |
-| Compare BM and RBM. Explain softmax with an example and contrast it with sigmoid. | 7 | [2026 CT2 B Q1(a)][ct2-2026-b] | [BM and RBM](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#52-boltzmann-machines-and-restricted-boltzmann-machines) · [Softmax calculation and sigmoid comparison](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#softmax-regression-and-a-complete-multiclass-loss-check) |
+| Explain a restricted Boltzmann machine. | 3 | [2023 Final Q14][final-2023] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#Restricted Boltzmann machines\|Restricted Boltzmann machine]] |
+| Define a restricted Boltzmann machine. | 2 | [2021–22 Final Q12][final-2021-22] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#Restricted Boltzmann machines\|Restricted Boltzmann machine]] |
+| Explain Hopfield recall with a simulation and contrast it with a Boltzmann machine. | 8 | [2026 CT2 A Q1(a)][ct2-2026-a] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#5.1 Hopfield networks and associative recall\|Hopfield mechanism and simulation]] · [[ML/05 - Probabilistic Networks/Probabilistic Networks#5.2 Boltzmann machines and restricted Boltzmann machines\|Hopfield, BM and RBM comparison]] |
+| Compare BM and RBM. Explain softmax with an example and contrast it with sigmoid. | 7 | [2026 CT2 B Q1(a)][ct2-2026-b] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#5.2 Boltzmann machines and restricted Boltzmann machines\|BM and RBM]] · [[ML/07 - Classification and Clustering/Classification and Clustering#Softmax regression and a complete multiclass loss check\|Softmax calculation and sigmoid comparison]] |
 
 **Extra practice**
 
@@ -227,10 +227,10 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain the architecture of an autoencoder. | 5 | [2025 Final Q12][final-2025] | [Autoencoder](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#autoencoders) |
-| Explain an autoencoder. | 3 | [2023 Final Q13][final-2023] | [Autoencoder](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#autoencoders) |
-| Define an autoencoder. | 2 | [2021–22 Final Q11][final-2021-22] | [Autoencoder](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#autoencoders) |
-| Explain the purpose of sigmoid and illustrate the encoding and decoding phases of an autoencoder. | 7 | [2026 CT2 A Q1(b)][ct2-2026-a] | [Sigmoid](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#sigmoid-networks) · [Encoding and decoding with a worked reconstruction](05%20-%20Probabilistic%20Networks/Probabilistic%20Networks.md#autoencoders) |
+| Explain the architecture of an autoencoder. | 5 | [2025 Final Q12][final-2025] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#Autoencoders\|Autoencoder]] |
+| Explain an autoencoder. | 3 | [2023 Final Q13][final-2023] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#Autoencoders\|Autoencoder]] |
+| Define an autoencoder. | 2 | [2021–22 Final Q11][final-2021-22] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#Autoencoders\|Autoencoder]] |
+| Explain the purpose of sigmoid and illustrate the encoding and decoding phases of an autoencoder. | 7 | [2026 CT2 A Q1(b)][ct2-2026-a] | [[ML/05 - Probabilistic Networks/Probabilistic Networks#Sigmoid networks\|Sigmoid]] · [[ML/05 - Probabilistic Networks/Probabilistic Networks#Autoencoders\|Encoding and decoding with a worked reconstruction]] |
 
 **Extra practice**
 
@@ -246,11 +246,11 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Differentiate batch gradient descent and stochastic gradient descent. | 3 | [2023 Final Q10][final-2023] | [Batch and SGD](06%20-%20Deep%20Learning/Deep%20Learning.md#batch-epoch-and-update) |
-| Give two advantages and two disadvantages of deep learning. | 2, 4, 5 | [2021–22 Final Q8][final-2021-22] (2) · [2022 CT2 Q5][ct2-2022] (4) · [2024 CT2 Q3][ct2-2024] (5) | [Deep learning perspectives](06%20-%20Deep%20Learning/Deep%20Learning.md#perspectives-and-practical-issues) |
-| Briefly discuss regularization techniques for deep networks. | 6 | [2026 CT2 A Q2(b)][ct2-2026-a] | [Penalties, dropout and early stopping](06%20-%20Deep%20Learning/Deep%20Learning.md#regularization-and-generalization) |
-| Differentiate batch and stochastic gradient descent. | 3 | [2026 CT2 A Q2(c)][ct2-2026-a] | [Updates per batch and epoch](06%20-%20Deep%20Learning/Deep%20Learning.md#batch-epoch-and-update) |
-| Explain what makes a network deep and briefly discuss its optimization methods. | 7 | [2026 CT2 B Q2(a)][ct2-2026-b] | [Depth and learned representations](06%20-%20Deep%20Learning/Deep%20Learning.md#61-architecture-and-training) · [Optimizers](06%20-%20Deep%20Learning/Deep%20Learning.md#optimization-methods) |
+| Differentiate batch gradient descent and stochastic gradient descent. | 3 | [2023 Final Q10][final-2023] | [[ML/06 - Deep Learning/Deep Learning#Batch, epoch, and update\|Batch and SGD]] |
+| Give two advantages and two disadvantages of deep learning. | 2, 4, 5 | [2021–22 Final Q8][final-2021-22] (2) · [2022 CT2 Q5][ct2-2022] (4) · [2024 CT2 Q3][ct2-2024] (5) | [[ML/06 - Deep Learning/Deep Learning#Perspectives and practical issues\|Deep learning perspectives]] |
+| Briefly discuss regularization techniques for deep networks. | 6 | [2026 CT2 A Q2(b)][ct2-2026-a] | [[ML/06 - Deep Learning/Deep Learning#Regularization and generalization\|Penalties, dropout and early stopping]] |
+| Differentiate batch and stochastic gradient descent. | 3 | [2026 CT2 A Q2(c)][ct2-2026-a] | [[ML/06 - Deep Learning/Deep Learning#Batch, epoch, and update\|Updates per batch and epoch]] |
+| Explain what makes a network deep and briefly discuss its optimization methods. | 7 | [2026 CT2 B Q2(a)][ct2-2026-b] | [[ML/06 - Deep Learning/Deep Learning#6.1 Architecture and training\|Depth and learned representations]] · [[ML/06 - Deep Learning/Deep Learning#Optimization methods\|Optimizers]] |
 
 **Extra practice**
 
@@ -264,11 +264,11 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Draw and explain a CNN architecture. | 7, 8, 10 | [2023 Final Q11][final-2023] (7) · [2021–22 Final Q9][final-2021-22] (8) · [2025 Final Q10][final-2025] (10) · [2024 Final Q10][final-2024] (10) | [CNN architecture](06%20-%20Deep%20Learning/Deep%20Learning.md#63-convolutional-networks) |
-| Explain a CNN step by step with a suitable example. | 8 | [2026 CT2 B Q1(b)][ct2-2026-b] | [CNN architecture](06%20-%20Deep%20Learning/Deep%20Learning.md#63-convolutional-networks) · [Worked image-to-class calculation](06%20-%20Deep%20Learning/Deep%20Learning.md#worked-example-from-image-to-class) |
-| Give two benefits of convolutional layers over fully connected layers for visual tasks. | 4 | [2022 CT2 Q4][ct2-2022] | [CNN architecture](06%20-%20Deep%20Learning/Deep%20Learning.md#63-convolutional-networks) |
-| Define a CNN and explain its layers with a diagram. | 7 | [2022 CT2 Q6][ct2-2022] | [CNN architecture](06%20-%20Deep%20Learning/Deep%20Learning.md#63-convolutional-networks) |
-| Define a CNN and explain the layers of a 2D CNN with a diagram. | 10 | [2024 CT2 Q4][ct2-2024] | [CNN architecture](06%20-%20Deep%20Learning/Deep%20Learning.md#63-convolutional-networks) |
+| Draw and explain a CNN architecture. | 7, 8, 10 | [2023 Final Q11][final-2023] (7) · [2021–22 Final Q9][final-2021-22] (8) · [2025 Final Q10][final-2025] (10) · [2024 Final Q10][final-2024] (10) | [[ML/06 - Deep Learning/Deep Learning#6.3 Convolutional networks\|CNN architecture]] |
+| Explain a CNN step by step with a suitable example. | 8 | [2026 CT2 B Q1(b)][ct2-2026-b] | [[ML/06 - Deep Learning/Deep Learning#6.3 Convolutional networks\|CNN architecture]] · [[ML/06 - Deep Learning/Deep Learning#Worked example From image to class\|Worked image-to-class calculation]] |
+| Give two benefits of convolutional layers over fully connected layers for visual tasks. | 4 | [2022 CT2 Q4][ct2-2022] | [[ML/06 - Deep Learning/Deep Learning#6.3 Convolutional networks\|CNN architecture]] |
+| Define a CNN and explain its layers with a diagram. | 7 | [2022 CT2 Q6][ct2-2022] | [[ML/06 - Deep Learning/Deep Learning#6.3 Convolutional networks\|CNN architecture]] |
+| Define a CNN and explain the layers of a 2D CNN with a diagram. | 10 | [2024 CT2 Q4][ct2-2024] | [[ML/06 - Deep Learning/Deep Learning#6.3 Convolutional networks\|CNN architecture]] |
 
 **Extra practice**
 
@@ -280,11 +280,11 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Compare a feedforward network with a recurrent network. | 5 | [2025 Final Q11][final-2025] · [2024 Final Q11][final-2024] | [RNN and state](06%20-%20Deep%20Learning/Deep%20Learning.md#64-recurrent-and-recursive-networks) |
-| Explain the architecture of an LSTM. | 5 | [2024 Final Q12][final-2024] | [LSTM gates](06%20-%20Deep%20Learning/Deep%20Learning.md#sequence-outputs-and-gated-recurrence) |
-| Differentiate feedforward and recurrent neural networks. | 4 | [2023 Final Q12][final-2023] · [2021–22 Final Q10][final-2021-22] | [RNN and state](06%20-%20Deep%20Learning/Deep%20Learning.md#64-recurrent-and-recursive-networks) |
-| Explain difficulties when training RNNs. | 2 | [2021–22 Final Q13][final-2021-22] | [Gradient through time](06%20-%20Deep%20Learning/Deep%20Learning.md#why-a-gradient-can-vanish-through-depth-or-time) |
-| Explain how RNNs help with sequence modelling. | 6 | [2026 CT2 A Q2(a)][ct2-2026-a] | [Recurrence and how context changes the prediction](06%20-%20Deep%20Learning/Deep%20Learning.md#64-recurrent-and-recursive-networks) |
+| Compare a feedforward network with a recurrent network. | 5 | [2025 Final Q11][final-2025] · [2024 Final Q11][final-2024] | [[ML/06 - Deep Learning/Deep Learning#6.4 Recurrent and recursive networks\|RNN and state]] |
+| Explain the architecture of an LSTM. | 5 | [2024 Final Q12][final-2024] | [[ML/06 - Deep Learning/Deep Learning#Sequence outputs and gated recurrence\|LSTM gates]] |
+| Differentiate feedforward and recurrent neural networks. | 4 | [2023 Final Q12][final-2023] · [2021–22 Final Q10][final-2021-22] | [[ML/06 - Deep Learning/Deep Learning#6.4 Recurrent and recursive networks\|RNN and state]] |
+| Explain difficulties when training RNNs. | 2 | [2021–22 Final Q13][final-2021-22] | [[ML/06 - Deep Learning/Deep Learning#Why a gradient can vanish through depth or time\|Gradient through time]] |
+| Explain how RNNs help with sequence modelling. | 6 | [2026 CT2 A Q2(a)][ct2-2026-a] | [[ML/06 - Deep Learning/Deep Learning#6.4 Recurrent and recursive networks\|Recurrence and how context changes the prediction]] |
 
 **Extra practice**
 
@@ -300,9 +300,9 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Differentiate classification and regression. | 4, 5 | [2023 Final Q2][final-2023] (4) · [2025 Final Q2][final-2025] (5) · [2024 Final Q2][final-2024] (5) | [Classification and regression](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#71-linear-classification-and-logistic-regression) |
-| Explain when to use regression. | 2 | [2021–22 Final Q2][final-2021-22] | [Classification and regression](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#71-linear-classification-and-logistic-regression) |
-| Distinguish classification and regression with an example. | 3 | [2022 CT1 Q1][ct1-2022] · [2024 CT1 Q1][ct1-2024] · [Undated CT1 Q1][ct1-undated] | [Classification and regression](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#71-linear-classification-and-logistic-regression) |
+| Differentiate classification and regression. | 4, 5 | [2023 Final Q2][final-2023] (4) · [2025 Final Q2][final-2025] (5) · [2024 Final Q2][final-2024] (5) | [[ML/07 - Classification and Clustering/Classification and Clustering#7.1 Linear classification and logistic regression\|Classification and regression]] |
+| Explain when to use regression. | 2 | [2021–22 Final Q2][final-2021-22] | [[ML/07 - Classification and Clustering/Classification and Clustering#7.1 Linear classification and logistic regression\|Classification and regression]] |
+| Distinguish classification and regression with an example. | 3 | [2022 CT1 Q1][ct1-2022] · [2024 CT1 Q1][ct1-2024] · [Undated CT1 Q1][ct1-undated] | [[ML/07 - Classification and Clustering/Classification and Clustering#7.1 Linear classification and logistic regression\|Classification and regression]] |
 
 **Extra practice**
 
@@ -315,9 +315,9 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Formulate the SVM optimization problem and outline how to solve it. | 6 | [2022 CT1 Q6][ct1-2022] · [2024 CT1 Q6][ct1-2024] | [Support vector machines](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#73-support-vector-machines) |
-| Formulate the SVM problem and outline how to solve it. | 6 | [Undated CT1 Q5][ct1-undated] | [Support vector machines](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#73-support-vector-machines) |
-| Explain the significance of the optimal separating hyperplane in SVM. | 2 | [2022 CT2 Q3][ct2-2022] | [Support vector machines](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#73-support-vector-machines) |
+| Formulate the SVM optimization problem and outline how to solve it. | 6 | [2022 CT1 Q6][ct1-2022] · [2024 CT1 Q6][ct1-2024] | [[ML/07 - Classification and Clustering/Classification and Clustering#7.3 Support vector machines\|Support vector machines]] |
+| Formulate the SVM problem and outline how to solve it. | 6 | [Undated CT1 Q5][ct1-undated] | [[ML/07 - Classification and Clustering/Classification and Clustering#7.3 Support vector machines\|Support vector machines]] |
+| Explain the significance of the optimal separating hyperplane in SVM. | 2 | [2022 CT2 Q3][ct2-2022] | [[ML/07 - Classification and Clustering/Classification and Clustering#7.3 Support vector machines\|Support vector machines]] |
 
 **Extra practice**
 
@@ -330,7 +330,7 @@ The weighted score is $0.2(0.8)+0.1(0.6)-0.3(0.4)+0.35=0.45$. Apply $\sigma(z)=1
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Give one suitable application each for KNN and SVM. | 2 | [2021–22 Final Q3][final-2021-22] | [KNN](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#74-k-nearest-neighbors) · [Support vector machines](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#73-support-vector-machines) |
+| Give one suitable application each for KNN and SVM. | 2 | [2021–22 Final Q3][final-2021-22] | [[ML/07 - Classification and Clustering/Classification and Clustering#7.4 K nearest neighbors\|KNN]] · [[ML/07 - Classification and Clustering/Classification and Clustering#7.3 Support vector machines\|Support vector machines]] |
 
 **Extra practice**
 
@@ -363,10 +363,10 @@ Rank the points by squared distance:
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Differentiate KNN and K-means. | 4, 5 | [2023 Final Q3][final-2023] (4) · [2025 Final Q3][final-2025] (5) · [2024 Final Q3][final-2024] (5) | [KNN and K-means](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#75-k-means-clustering) |
-| Run two K-means passes on the eight given points with seeds $A_1,A_4,A_7$. Report each pass's clusters (5) and centers (5). Plot the second-pass clusters and centers on a $10\times10$ grid (5). | 15 | [2025 Final Q6][final-2025] · [2024 Final Q6][final-2024] | [Dataset and worked passes](#three-cluster-k-means) |
-| Run two K-means passes on the eight given points using $A_1,A_4,A_7$ as seeds. Show memberships (3), centers (3) and the post-pass-two grid (4). | 10 | [2023 Final Q6][final-2023] · [2021–22 Final Q6][final-2021-22] | [Dataset and worked passes](#three-cluster-k-means) |
-| Cluster $(2,3),(3,3),(3,4),(4,3),(8,7),(9,8),(8,9),(9,9)$ with $K=2$. State the type of learning. | 8 | [2026 CT2 B Q2(b)][ct2-2026-b] | [Worked eight-point clustering](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#worked-eight-point-clustering). The paper supplies no seeds. State your choice before assigning points. This solution uses $(2,3)$ and $(8,7)$. K-means is unsupervised. |
+| Differentiate KNN and K-means. | 4, 5 | [2023 Final Q3][final-2023] (4) · [2025 Final Q3][final-2025] (5) · [2024 Final Q3][final-2024] (5) | [[ML/07 - Classification and Clustering/Classification and Clustering#7.5 K means clustering\|KNN and K-means]] |
+| Run two K-means passes on the eight given points with seeds $A_1,A_4,A_7$. Report each pass's clusters (5) and centers (5). Plot the second-pass clusters and centers on a $10\times10$ grid (5). | 15 | [2025 Final Q6][final-2025] · [2024 Final Q6][final-2024] | [[#Three-cluster K-means\|Dataset and worked passes]] |
+| Run two K-means passes on the eight given points using $A_1,A_4,A_7$ as seeds. Show memberships (3), centers (3) and the post-pass-two grid (4). | 10 | [2023 Final Q6][final-2023] · [2021–22 Final Q6][final-2021-22] | [[#Three-cluster K-means\|Dataset and worked passes]] |
+| Cluster $(2,3),(3,3),(3,4),(4,3),(8,7),(9,8),(8,9),(9,9)$ with $K=2$. State the type of learning. | 8 | [2026 CT2 B Q2(b)][ct2-2026-b] | [[ML/07 - Classification and Clustering/Classification and Clustering#Worked eight-point clustering]]. The paper supplies no seeds. State your choice before assigning points. This solution uses $(2,3)$ and $(8,7)$. K-means is unsupervised. |
 
 #### Three-cluster K-means
 
@@ -425,8 +425,8 @@ Update to $\mu_1=(2/3,2/3)$ and $\mu_2=(16/3,16/3)$. In the next assignment pass
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Apply agglomerative clustering with Euclidean distance to the five given points using single and complete linkage. Draw both dendrograms (6+4). | 10 | [2025 Final Q7][final-2025] · [2024 Final Q7][final-2024] | [Five points and both solutions](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#worked-single-and-complete-linkage) |
-| On the five given points, use Euclidean distance to find agglomerative clusters under single and complete linkage. Draw both dendrograms (6+4). | 10 | [2023 Final Q7][final-2023] | [Five points and both solutions](07%20-%20Classification%20and%20Clustering/Classification%20and%20Clustering.md#worked-single-and-complete-linkage) |
+| Apply agglomerative clustering with Euclidean distance to the five given points using single and complete linkage. Draw both dendrograms (6+4). | 10 | [2025 Final Q7][final-2025] · [2024 Final Q7][final-2024] | [[ML/07 - Classification and Clustering/Classification and Clustering#Worked single and complete linkage\|Five points and both solutions]] |
+| On the five given points, use Euclidean distance to find agglomerative clusters under single and complete linkage. Draw both dendrograms (6+4). | 10 | [2023 Final Q7][final-2023] | [[ML/07 - Classification and Clustering/Classification and Clustering#Worked single and complete linkage\|Five points and both solutions]] |
 
 ### Decision trees
 
@@ -487,16 +487,16 @@ An example taking the second B branch with C=0 is classified No. Further splits 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain the types of reinforcement learning. | 4, 5 | [2023 Final Q16][final-2023] (4) · [2025 Final Q14][final-2025] (5) · [2024 Final Q14][final-2024] (5) | [RL types](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#types-of-rl-and-what-is-learned) |
-| Contrast supervised learning and reinforcement learning. | 3 | [2021–22 Final Q15][final-2021-22] | [Learning types](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) · [RL types](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#types-of-rl-and-what-is-learned) |
-| State the types of reinforcement learning. | 2 | [2021–22 Final Q16][final-2021-22] | [RL types](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#types-of-rl-and-what-is-learned) |
-| Compare supervised learning with RL. Illustrate with an example. | 5 | [2022 CT2 Q7][ct2-2022] · [2024 CT2 Q5][ct2-2024] | [Learning types](01%20-%20ML%20Basics/ML%20Basics.md#11-what-a-learner-learns) · [RL types](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#types-of-rl-and-what-is-learned) |
+| Explain the types of reinforcement learning. | 4, 5 | [2023 Final Q16][final-2023] (4) · [2025 Final Q14][final-2025] (5) · [2024 Final Q14][final-2024] (5) | [[ML/08 - Reinforcement Learning/Reinforcement Learning#Types of RL and what is learned\|RL types]] |
+| Contrast supervised learning and reinforcement learning. | 3 | [2021–22 Final Q15][final-2021-22] | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning types]] · [[ML/08 - Reinforcement Learning/Reinforcement Learning#Types of RL and what is learned\|RL types]] |
+| State the types of reinforcement learning. | 2 | [2021–22 Final Q16][final-2021-22] | [[ML/08 - Reinforcement Learning/Reinforcement Learning#Types of RL and what is learned\|RL types]] |
+| Compare supervised learning with RL. Illustrate with an example. | 5 | [2022 CT2 Q7][ct2-2022] · [2024 CT2 Q5][ct2-2024] | [[ML/01 - ML Basics/ML Basics#1.1 What a learner learns\|Learning types]] · [[ML/08 - Reinforcement Learning/Reinforcement Learning#Types of RL and what is learned\|RL types]] |
 
 ### Bandits and Markov decision processes
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Define an MDP. | 2 | [2023 Final Q17][final-2023] · [2021–22 Final Q17][final-2021-22] | [MDP and values](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#82-returns-values-and-bellman-equations) |
+| Define an MDP. | 2 | [2023 Final Q17][final-2023] · [2021–22 Final Q17][final-2021-22] | [[ML/08 - Reinforcement Learning/Reinforcement Learning#8.2 Returns, values, and Bellman equations\|MDP and values]] |
 
 **Extra practice**
 
@@ -508,7 +508,7 @@ An example taking the second B branch with C=0 is classified No. Further splits 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain RL control learning, control policies, Q-learning and convergence. Give an application. | 10 | [2025 Final Q13][final-2025] · [2024 Final Q13][final-2024] · [2023 Final Q15][final-2023] · [2021–22 Final Q14][final-2021-22] | [Q-learning](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#q-learning) |
+| Explain RL control learning, control policies, Q-learning and convergence. Give an application. | 10 | [2025 Final Q13][final-2025] · [2024 Final Q13][final-2024] · [2023 Final Q15][final-2023] · [2021–22 Final Q14][final-2021-22] | [[ML/08 - Reinforcement Learning/Reinforcement Learning#Q-learning]] |
 
 **Extra practice**
 
@@ -521,7 +521,7 @@ An example taking the second B branch with C=0 is classified No. Further splits 
 
 | Question | Marks | Source | Review |
 |---|---:|---|---|
-| Explain how Monte Carlo methods work in RL. | 3, 4 | [2021–22 Final Q18][final-2021-22] (3) · [2023 Final Q18][final-2023] (4) | [Monte Carlo prediction and control](08%20-%20Reinforcement%20Learning/Reinforcement%20Learning.md#monte-carlo-prediction-and-control) |
+| Explain how Monte Carlo methods work in RL. | 3, 4 | [2021–22 Final Q18][final-2021-22] (3) · [2023 Final Q18][final-2023] (4) | [[ML/08 - Reinforcement Learning/Reinforcement Learning#Monte Carlo prediction and control]] |
 
 **Extra practice**
 
@@ -630,7 +630,7 @@ An example taking the second B branch with C=0 is classified No. Further splits 
 
 For a short session, choose two calculations from different units. Check your work, then redo both from memory.
 
-[Worked CRF calculations](04%20-%20Feedforward%20and%20Graphical%20Models/Graphical%20Models/Graphical%20Models.md#45-linear-chain-crfs)
+[[ML/04 - Feedforward and Graphical Models/Graphical Models/Graphical Models#4.5 Linear-chain CRFs|Worked CRF calculations]]
 
 [final-2025]: Past%20Papers/Finals/2025_Final.pdf
 [final-2024]: Past%20Papers/Finals/2024_Final.pdf

@@ -17,7 +17,7 @@ These are the user's explicit preferences for this semester workspace. Apply the
 - Make important points quickly scannable using descriptive headings, short paragraphs, named steps, lists and comparison tables where useful. Do not force every topic into an identical template.
 - Visually separate each worked example into **Question**, **Solution**, and a clearly identifiable final **Result**. Put the full givens and what must be found before the solution; keep calculated answers out of the question.
 - Show meaningful intermediate calculations and explain the method so the reader can reproduce it. Avoid repeating the question verbatim in the solution or duplicating a result unnecessarily.
-- Mark questions and examples directly done by the teacher with `#class`. Mark similar questions using the same method but changed numbers or context with `#class-like`. Apply tags only with supporting class material; do not invent provenance. Preserve existing tags.
+- Leave class examples untagged. Use `#class-like` only for supported variations of a class example, and never invent provenance.
 
 ## Images and diagrams
 
@@ -27,6 +27,8 @@ These are the user's explicit preferences for this semester workspace. Apply the
 - Create a supplementary diagram only when supplied visuals do not adequately explain the concept. Avoid decorative or repetitive images. Verify local embeds and preserve useful existing figures.
 
 ## Scope, sources and exam preparation
+
+- Explain concepts directly. Name the protocol variant or assumptions when they matter. Keep lecture and slide references in source lists unless the user asks for attribution.
 
 - Use the syllabus, supplied slides, teacher chat transcripts and attached text to determine coverage. Distinguish document contents from the user's instructions.
 - Integrate substantive concepts and worked calculations into the main chapter notes. Keep exam-specific reading order, priorities, schedules and checklists in the study plan or exam guide.

@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Framework and bandits](#81-from-immediate-rewards-to-sequential-decisions) · [Values and Bellman equations](#82-returns-values-and-bellman-equations) · [Learning methods](#83-dynamic-programming-monte-carlo-and-td) · [Policy search and UCT](#84-policy-search-reinforce-and-uct) · [Exercises](#exercises)
+[[#8.1 From immediate rewards to sequential decisions|Framework and bandits]] · [[#8.2 Returns, values, and Bellman equations|Values and Bellman equations]] · [[#8.3 Dynamic programming, Monte Carlo, and TD|Learning methods]] · [[#8.4 Policy search, REINFORCE, and UCT|Policy search and UCT]] · [[#Exercises]]
 
 ## 8.1 From immediate rewards to sequential decisions
 
@@ -502,4 +502,4 @@ UCT requires a way to simulate future states. Its backup here averages rollout r
 ## Sources
 
 - [Completed teacher-shared RL lessons](../References/Teacher%20Chats/RL%20-%20Complete%20Lessons.md)
-- [Syllabus map](../References/Syllabus.md#8-reinforcement-learning)
+- [[ML/References/Syllabus#8. Reinforcement Learning|Syllabus map]]

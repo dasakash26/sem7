@@ -1,49 +1,49 @@
 # ML Classroom archive
 
-[Classroom stream](https://classroom.google.com/c/ODY1ODYwNzg5MjQ5) · [Other announcements](#other-announcements) · [Source file index](Source%20File%20Index.csv) · [Teacher chat archive](Teacher%20Chat%20Index.md)
+[Classroom stream](https://classroom.google.com/c/ODY1ODYwNzg5MjQ5) · [[#Other announcements]] · [Source file index](Source%20File%20Index.csv) · [Teacher chat archive](Teacher%20Chat%20Index.md)
 
 38 numbered class days and 53 other stream announcements were captured on 5 December 2026. Each post links to its local source when available. The archive has 46 local PDFs and Drive links for SEC1609 and the demo recording. The one unlabeled Drive attachment returned 404. Existing PDFs were matched using the original filename in the source index and checked against its SHA-256 checksum. YT Transcript links pair Classroom days with recordings by topic.
 
 | Day | Classroom topic | YT Transcript |
 | ---: | --- | --- |
-| 1 | [Introduction to ML](#day-01) | [Lecture 01](YT%20Transcript/Lecture_01_Introduction_to_Machine_Learning_Part_1_Types_of_Learning.md) |
-| 2 | [Introduction to ML- continued](#day-02) | [Lecture 02](YT%20Transcript/Lecture_02_Stages_of_Machine_Learning_Introduction_to_ML_Part_2.md) |
-| 3 | [ML Introduction- done](#day-03) | [Lecture 03](YT%20Transcript/Lecture_03_Feature_Engineering_Model_Selection_Introduction_to_ML_Part_3.md) |
-| 4 | [Bayesian Learning](#day-04) | [Lecture 04](YT%20Transcript/Lecture_04_Bayesian_Learning_Part_1.md) · [Lecture 05](YT%20Transcript/Lecture_05_Bayesian_Learning_Part_2.md) |
-| 5 | [Artificial Neural networks, Perceptrons](#day-05) | [Lecture 06](YT%20Transcript/Lecture_06_Artificial_Neural_Networks_Perceptrons.md) |
-| 6 | [Perceptron + MLP - realization of Boolean logic gates](#day-06) | [Lecture 07](YT%20Transcript/Lecture_07_Perceptrons_Multi_Layer_Perceptrons_MLPs.md) |
-| 7 | [Feed Forward Neural Network-Part 1](#day-07) | [Lecture 08](YT%20Transcript/Lecture_08_Feed_Forward_Neural_Network_Part_1.md) |
-| 8 | [Feed Forward Neural Network-Part 2](#day-08) | [Lecture 09](YT%20Transcript/Lecture_09_Feed_Forward_Neural_Network_Part_2.md) |
-| 9 | [Markov Chain, Hidden Markov Model- Part 1](#day-09) | [Lecture 10](YT%20Transcript/Lecture_10_Markov_Chain_and_Hidden_Markov_Model.md) · [Revision 01](YT%20Transcript/Revision_01_Markov_Chain_and_Hidden_Markov_Model.md) |
-| 10 | [Markov Chain, HMM - Done](#day-10) | [Lecture 10](YT%20Transcript/Lecture_10_Markov_Chain_and_Hidden_Markov_Model.md) · [Revision 01](YT%20Transcript/Revision_01_Markov_Chain_and_Hidden_Markov_Model.md) |
-| 11 | [CRF- Part 1](#day-11) | [Lecture 11](YT%20Transcript/Lecture_11_Conditional_Random_Field_Part_1.md) |
-| 12 | [CRF-Part 2](#day-12) | [Lecture 12](YT%20Transcript/Lecture_12_Conditional_Random_Field_Part_2.md) |
-| 13 | [CRF-Part 3](#day-13) | [Lecture 13](YT%20Transcript/Lecture_13_Conditional_Random_Field_Part_3.md) |
-| 14 | [CRF Revision](#day-14) | [Lecture 14](YT%20Transcript/Lecture_14_Conditional_Random_Field_Total.md) |
-| 15 | [Hopfield Net](#day-15) | [Lecture 15](YT%20Transcript/Lecture_15_Hopfield_Nets_Part_1.md) |
-| 16 | [Hopfield Net- Completed](#day-16) | [Lecture 16](YT%20Transcript/Lecture_16_Hopfield_Nets_Part_2.md) |
-| 17 | [Boltzmann Machine](#day-17) | [Lecture 17](YT%20Transcript/Lecture_17_Boltzmann_Machines.md) |
-| 18 | [Restricted Boltzmann Machine](#day-18) | [Lecture 18](YT%20Transcript/Lecture_18_Restricted_Boltzmann_Machines_RBM.md) |
-| 19 | [Autoencoders](#day-19) | [Lecture 19](YT%20Transcript/Lecture_19_Autoencoders.md) |
-| 20 | [Sigmoid nets](#day-20) | [Lecture 20](YT%20Transcript/Lecture_20_Sigmoid_Nets.md) |
-| 21 | [Deep Neural Networks- Part 1](#day-21) | [Lecture 21](YT%20Transcript/Lecture_21_Introduction_to_Deep_Neural_Networks.md) |
-| 22 | [Deep Neural Networks- Part 2](#day-22) | [Lecture 22](YT%20Transcript/Lecture_22_Regularization_Optimization_in_Deep_Neural_Networks.md) |
-| 23 | [CNN ](#day-23) | [Lecture 23](YT%20Transcript/Lecture_23_Convolutional_Neural_Networks_CNN.md) |
-| 24 | [RNN](#day-24) | [Lecture 24](YT%20Transcript/Lecture_24_Recursive_Recurrent_Nets.md) |
-| 25 | [Linear and Logistic regression](#day-25) | [Lecture 25](YT%20Transcript/Lecture_25_Linear_and_Logistic_Regression.md) |
-| 26 | [LDA](#day-26) | [Lecture 26](YT%20Transcript/Lecture_26_Linear_Discriminant_Analysis_LDA.md) |
-| 27 | [SVM- Part 1](#day-27) | [Lecture 27](YT%20Transcript/Lecture_27_Support_Vector_Machine_for_Linearly_Separable_data.md) |
-| 28 | [SVM- Part 2](#day-28) | [Lecture 28](YT%20Transcript/Lecture_28_Support_Vector_Machine_for_Non_linearly_separable_data.md) |
-| 29 | [Module 6 (DNN) - Revision](#day-29) | [Revision 02](YT%20Transcript/Revision_02_Deep_Neural_Networks_Total_Revision.md) |
-| 30 | [Module 5 (Probabilistic Neural Networks) - Revision](#day-30) | [Revision 03](YT%20Transcript/Revision_03_Probabilistic_Neural_Networks_Total_Revision.md) |
-| 31 | [KNN, K-means, Decision Tree](#day-31) | [Lecture 29](YT%20Transcript/Lecture_29_KNN_K_Means_Clustering_Decision_Tree.md) |
-| 32 | [Module 8: RL- Part 1](#day-32) | [Lecture 30](YT%20Transcript/Lecture_30_Reinforcement_Learning_Part_1.md) |
-| 33 | [Module 8: RL- Part 2](#day-33) | [Lecture 31](YT%20Transcript/Lecture_31_Reinforcement_Learning_Part_2.md) |
-| 34 | [Module 8: RL- Part 3](#day-34) | [Lecture 32](YT%20Transcript/Lecture_32_Reinforcement_Learning_Part_3.md) |
-| 35 | [Module 8: RL- Part 4](#day-35) | [Lecture 33](YT%20Transcript/Lecture_33_Reinforcement_Learning_Part_4.md) |
-| 36 | [Module 8: RL- Part 5](#day-36) | [Lecture 34](YT%20Transcript/Lecture_34_Reinforcement_Learning_Part_5.md) |
-| 37 | [Module 8: RL- Bandit](#day-37) | [Lecture 35](YT%20Transcript/Lecture_35_Reinforcement_Learning_Part_6.md) |
-| 38 | [RNN- Revision](#day-38) | [Revision 04](YT%20Transcript/Revision_04_Recurrent_Neural_Networks.md) |
+| 1 | [[#Day 01\|Introduction to ML]] | [Lecture 01](YT%20Transcript/Lecture_01_Introduction_to_Machine_Learning_Part_1_Types_of_Learning.md) |
+| 2 | [[#Day 02\|Introduction to ML- continued]] | [Lecture 02](YT%20Transcript/Lecture_02_Stages_of_Machine_Learning_Introduction_to_ML_Part_2.md) |
+| 3 | [[#Day 03\|ML Introduction- done]] | [Lecture 03](YT%20Transcript/Lecture_03_Feature_Engineering_Model_Selection_Introduction_to_ML_Part_3.md) |
+| 4 | [[#Day 04\|Bayesian Learning]] | [Lecture 04](YT%20Transcript/Lecture_04_Bayesian_Learning_Part_1.md) · [Lecture 05](YT%20Transcript/Lecture_05_Bayesian_Learning_Part_2.md) |
+| 5 | [[#Day 05\|Artificial Neural networks, Perceptrons]] | [Lecture 06](YT%20Transcript/Lecture_06_Artificial_Neural_Networks_Perceptrons.md) |
+| 6 | [[#Day 06\|Perceptron + MLP - realization of Boolean logic gates]] | [Lecture 07](YT%20Transcript/Lecture_07_Perceptrons_Multi_Layer_Perceptrons_MLPs.md) |
+| 7 | [[#Day 07\|Feed Forward Neural Network-Part 1]] | [Lecture 08](YT%20Transcript/Lecture_08_Feed_Forward_Neural_Network_Part_1.md) |
+| 8 | [[#Day 08\|Feed Forward Neural Network-Part 2]] | [Lecture 09](YT%20Transcript/Lecture_09_Feed_Forward_Neural_Network_Part_2.md) |
+| 9 | [[#Day 09\|Markov Chain, Hidden Markov Model- Part 1]] | [Lecture 10](YT%20Transcript/Lecture_10_Markov_Chain_and_Hidden_Markov_Model.md) · [Revision 01](YT%20Transcript/Revision_01_Markov_Chain_and_Hidden_Markov_Model.md) |
+| 10 | [[#Day 10\|Markov Chain, HMM - Done]] | [Lecture 10](YT%20Transcript/Lecture_10_Markov_Chain_and_Hidden_Markov_Model.md) · [Revision 01](YT%20Transcript/Revision_01_Markov_Chain_and_Hidden_Markov_Model.md) |
+| 11 | [[#Day 11\|CRF- Part 1]] | [Lecture 11](YT%20Transcript/Lecture_11_Conditional_Random_Field_Part_1.md) |
+| 12 | [[#Day 12\|CRF-Part 2]] | [Lecture 12](YT%20Transcript/Lecture_12_Conditional_Random_Field_Part_2.md) |
+| 13 | [[#Day 13\|CRF-Part 3]] | [Lecture 13](YT%20Transcript/Lecture_13_Conditional_Random_Field_Part_3.md) |
+| 14 | [[#Day 14\|CRF Revision]] | [Lecture 14](YT%20Transcript/Lecture_14_Conditional_Random_Field_Total.md) |
+| 15 | [[#Day 15\|Hopfield Net]] | [Lecture 15](YT%20Transcript/Lecture_15_Hopfield_Nets_Part_1.md) |
+| 16 | [[#Day 16\|Hopfield Net- Completed]] | [Lecture 16](YT%20Transcript/Lecture_16_Hopfield_Nets_Part_2.md) |
+| 17 | [[#Day 17\|Boltzmann Machine]] | [Lecture 17](YT%20Transcript/Lecture_17_Boltzmann_Machines.md) |
+| 18 | [[#Day 18\|Restricted Boltzmann Machine]] | [Lecture 18](YT%20Transcript/Lecture_18_Restricted_Boltzmann_Machines_RBM.md) |
+| 19 | [[#Day 19\|Autoencoders]] | [Lecture 19](YT%20Transcript/Lecture_19_Autoencoders.md) |
+| 20 | [[#Day 20\|Sigmoid nets]] | [Lecture 20](YT%20Transcript/Lecture_20_Sigmoid_Nets.md) |
+| 21 | [[#Day 21\|Deep Neural Networks- Part 1]] | [Lecture 21](YT%20Transcript/Lecture_21_Introduction_to_Deep_Neural_Networks.md) |
+| 22 | [[#Day 22\|Deep Neural Networks- Part 2]] | [Lecture 22](YT%20Transcript/Lecture_22_Regularization_Optimization_in_Deep_Neural_Networks.md) |
+| 23 | [[#Day 23\|CNN ]] | [Lecture 23](YT%20Transcript/Lecture_23_Convolutional_Neural_Networks_CNN.md) |
+| 24 | [[#Day 24\|RNN]] | [Lecture 24](YT%20Transcript/Lecture_24_Recursive_Recurrent_Nets.md) |
+| 25 | [[#Day 25\|Linear and Logistic regression]] | [Lecture 25](YT%20Transcript/Lecture_25_Linear_and_Logistic_Regression.md) |
+| 26 | [[#Day 26\|LDA]] | [Lecture 26](YT%20Transcript/Lecture_26_Linear_Discriminant_Analysis_LDA.md) |
+| 27 | [[#Day 27\|SVM- Part 1]] | [Lecture 27](YT%20Transcript/Lecture_27_Support_Vector_Machine_for_Linearly_Separable_data.md) |
+| 28 | [[#Day 28\|SVM- Part 2]] | [Lecture 28](YT%20Transcript/Lecture_28_Support_Vector_Machine_for_Non_linearly_separable_data.md) |
+| 29 | [[#Day 29\|Module 6 (DNN) - Revision]] | [Revision 02](YT%20Transcript/Revision_02_Deep_Neural_Networks_Total_Revision.md) |
+| 30 | [[#Day 30\|Module 5 (Probabilistic Neural Networks) - Revision]] | [Revision 03](YT%20Transcript/Revision_03_Probabilistic_Neural_Networks_Total_Revision.md) |
+| 31 | [[#Day 31\|KNN, K-means, Decision Tree]] | [Lecture 29](YT%20Transcript/Lecture_29_KNN_K_Means_Clustering_Decision_Tree.md) |
+| 32 | [[#Day 32\|Module 8: RL- Part 1]] | [Lecture 30](YT%20Transcript/Lecture_30_Reinforcement_Learning_Part_1.md) |
+| 33 | [[#Day 33\|Module 8: RL- Part 2]] | [Lecture 31](YT%20Transcript/Lecture_31_Reinforcement_Learning_Part_2.md) |
+| 34 | [[#Day 34\|Module 8: RL- Part 3]] | [Lecture 32](YT%20Transcript/Lecture_32_Reinforcement_Learning_Part_3.md) |
+| 35 | [[#Day 35\|Module 8: RL- Part 4]] | [Lecture 33](YT%20Transcript/Lecture_33_Reinforcement_Learning_Part_4.md) |
+| 36 | [[#Day 36\|Module 8: RL- Part 5]] | [Lecture 34](YT%20Transcript/Lecture_34_Reinforcement_Learning_Part_5.md) |
+| 37 | [[#Day 37\|Module 8: RL- Bandit]] | [Lecture 35](YT%20Transcript/Lecture_35_Reinforcement_Learning_Part_6.md) |
+| 38 | [[#Day 38\|RNN- Revision]] | [Revision 04](YT%20Transcript/Revision_04_Recurrent_Neural_Networks.md) |
 
 ## Day 01
 

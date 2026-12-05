@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Evaluation](#21-estimate-performance-from-a-sample) · [Bayesian decisions](#22-bayes-rule-concept-learning-and-optimal-decisions) · [Naive Bayes and networks](#23-naive-bayes-and-belief-networks) · [Exercises](#exercises)
+[[#2.1 Estimate performance from a sample|Evaluation]] · [[#2.2 Bayes' rule, concept learning, and optimal decisions|Bayesian decisions]] · [[#2.3 Naive Bayes and belief networks|Naive Bayes and networks]] · [[#Exercises]]
 
 This chapter answers two questions: **how reliable is a learned model's measured performance**, and **how should evidence change a prediction**? The first uses sampling and evaluation; the second uses Bayesian reasoning.
 

@@ -2,7 +2,7 @@
 
 [Contents](../readme.md)
 
-[Architecture](#61-architecture-and-training) · [Training](#62-batch-size-loss-curves-and-regularization) · [CNN](#63-convolutional-networks) · [RNN](#64-recurrent-and-recursive-networks) · [Exercises](#exercises)
+[[#6.1 Architecture and training|Architecture]] · [[#6.2 Batch size, loss curves, and regularization|Training]] · [[#6.3 Convolutional networks|CNN]] · [[#6.4 Recurrent and recursive networks|RNN]] · [[#Exercises]]
 
 ## 6.1 Architecture and training
 

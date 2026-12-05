@@ -4,7 +4,7 @@
 
 **Study Notes · IT/PC/B/T/411**
 
-[Three-day study plan](Study%20Plan.md) · [Past questions and practice](PY%20Question%20Bank.md) · [Original papers](Past%20Papers/) · [References](References/README.md)
+[Three-day study plan](Study%20Plan.md) · [Past questions and practice](PY%20Question%20Bank.md) · [RB Teaching](RB%20Teaching.md) · [Original papers](Past%20Papers/) · [References](References/README.md)
 
 ## Chapters
 
@@ -24,7 +24,7 @@ The [official syllabus map](References/Syllabus.md) defines the eight blocks. Cl
 
 ## Exam preparation
 
-- **Recurring finals:** K-means updates, CNN architecture, and RL control or Q-learning appear in all four papers. Single- and complete-linkage dendrograms appear in the three newer papers. The 2024 and 2025 finals share every question except Q12. Use 2023 for a fresh rehearsal after practising either of those papers. [Semester papers](PY%20Question%20Bank.md#semester-papers)
+- **Recurring finals:** K-means updates, CNN architecture, and RL control or Q-learning appear in all four papers. Single- and complete-linkage dendrograms appear in the three newer papers. The 2024 and 2025 finals share every question except Q12. Use 2023 for a fresh rehearsal after practising either of those papers. [[ML/PY Question Bank#Semester papers]]
 - **Derivations to reconstruct:** Bayes and MAP, backpropagation, HMM/CRF sum versus max, Hopfield energy descent, Fisher projection and SVM margins, and the Bellman backup. Start with the problem and assumptions, then show the equation and the steps that justify it.
 - **Readiness check:** Explain the method from memory, draw its flow or architecture where relevant, and solve a class example with changed numbers. Use the mark value to decide how much working to show.
 
@@ -89,7 +89,7 @@ The [Classroom archive](References/classroom%20contents.md) maps class days to s
 - [Deep learning notes, pp. 16–30 and 40–50](06%20-%20Deep%20Learning/sources/06_Deep_Learning_Reference.pdf#page=16)
 - [MIT sequence modeling, pp. 16–77](06%20-%20Deep%20Learning/sources/04_RNN_Sequence_Modeling.pdf#page=16)
 - [Karpathy RNN slides, pp. 49–75](06%20-%20Deep%20Learning/sources/05_RNN_Visualization_Karpathy.pdf#page=49)
-- [Feedforward backpropagation refresher](04%20-%20Feedforward%20and%20Graphical%20Models/Feedforward%20Networks/Feedforward%20Networks.md#42-forward-pass-and-backpropagation)
+- [[ML/04 - Feedforward and Graphical Models/Feedforward Networks/Feedforward Networks#4.2 Forward pass and backpropagation|Feedforward backpropagation refresher]]
 
 ### 7. Classification and Clustering
 
