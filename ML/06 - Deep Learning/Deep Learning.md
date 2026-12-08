@@ -6,11 +6,13 @@
 
 ## 6.1 Architecture and training
 
-A neural network learns a mapping from **input to prediction**: pixels → cat/dog, or a sequence of words → sentiment.
+A neural network learns to predict from inputs, such as a class from pixels or sentiment from words.
 
 A deep network uses multiple hidden layers to learn representations in stages.
 
 **One layer, in three operations**
+
+Here $l$ is the layer number, $h^{(l-1)}$ is what the preceding layer passes in, and $h^{(0)}$ is the input. Layer $l$ has weights $W^{(l)}$ and bias $b^{(l)}$.
 
 $$
 h^{(l)}=\phi\bigl(W^{(l)}h^{(l-1)}+b^{(l)}\bigr).
@@ -60,7 +62,7 @@ Larger datasets, parallel hardware and better optimization made deep models prac
 
 **Batch normalization in operation**
 
-For each normalized feature, subtract its mini-batch mean and divide by its standard deviation (with a small stabilizer), then apply a **learned scale and shift**. This controls activation scale while allowing the network to restore a useful range. Training uses batch statistics; inference usually uses accumulated estimates. For CNNs, statistics are typically computed per channel across batch and spatial positions.
+Batch normalization subtracts the mini-batch mean, divides by the standard deviation with a stabilizer, then applies a **learned scale and shift**. Inference usually uses accumulated statistics. CNNs typically compute statistics per channel across batch and spatial positions.
 
 For batch values $x_1,\ldots,x_m$,
 
@@ -69,9 +71,7 @@ $$
 \hat x_i=\frac{x_i-\mu_B}{\sqrt{v_B+\epsilon}},\quad y_i=\gamma\hat x_i+\beta.
 $$
 
-With $[1,3]$, $\gamma=2$, $\beta=0.5$ and negligible $\epsilon$, the mean is 2, variance 1, normalized values $[-1,1]$, and outputs $[-1.5,2.5]$. Thus the learned output need not have mean zero or variance one. Normalization does not force a Gaussian distribution.
-
-At inference, suppose the stored mean is 1 and variance 4. Input 3 then gives $\hat x=1$ and $y=2.5$; the result uses stored statistics, not statistics recomputed from that single example. Running-variance conventions can differ across implementations.
+The final output can have a different mean and variance because the layer learns a scale and shift. With one fixed input at inference, use the accumulated training statistics. Normalization does not force a Gaussian distribution.
 
 ## 6.2 Batch size, loss curves, and regularization
 
@@ -140,11 +140,11 @@ $$
 
 Removing the half doubles both derivatives. Replacing the mean with a sum multiplies both by $m$. Averaging the bias derivative while summing the weight derivative gives the two parameter groups different effective step sizes.
 
-A shuffled epoch partitions the records into batches, with each record used once. For 10 records and batch size 4, keeping the remainder gives sizes $4,4,2$: average the last batch by 2. Drawing a fresh random subset at every update is another sampling scheme and does not guarantee every record is visited during an epoch.
+A shuffled epoch visits each record once. With 10 records and batch size 4, keeping the remainder gives batches $4,4,2$. Average the final loss over 2 records. Fresh random batches need not visit every record in an epoch.
 
 ### Worked example One training epoch
 
-> **Question**
+> **Question** #lecture-22
 >
 > Use data $(1,2),(2,4),(3,6)$ in that order, prediction $\hat y=wx$, no bias, $w_0=0$, learning rate 0.1 and per-example loss $\frac12(wx-y)^2$. Find the weight after one epoch using batch gradient descent, SGD, and mini-batches of sizes 2 then 1. Average gradients within each batch.
 
@@ -277,23 +277,6 @@ $$
 
 All products, squares and divisions above act separately on each parameter.
 
-**Worked Adam step**
-
-> **Question**
->
-> Let $g_1=2$, $m_0=v_0=0$, $\beta_1=0.9$, $\beta_2=0.999$ and $\eta=0.1$. Find the first weight change, neglecting $\epsilon$.
-
-**Solution**
-
-| Step | Calculation |
-|---|---|
-| First moment | $m_1=0.1(2)=0.2$ |
-| Second moment | $v_1=0.001(2^2)=0.004$ |
-| Correct initialization bias | $\hat m_1=0.2/0.1=2$; $\hat v_1=0.004/0.001=4$ |
-| Update | $\Delta w=-0.1(2)/\sqrt4=-0.1$ |
-
-**Result:** $w_1=w_0-0.1$.
-
 ### Why a gradient can vanish through depth or time
 
 Backpropagation multiplies local derivatives and weight matrices along a path. For eight scalar sigmoid stages with intervening weights equal to 1, each sigmoid derivative is at most $1/4$, so the activation-chain factor is at most
@@ -304,7 +287,7 @@ $$
 
 This is an illustrative bound for the stated path, not a bound for arbitrary network weights. Large weight products can instead amplify gradients. Repeated multiplication also occurs through the time steps of an unrolled RNN, even when it has only one recurrent layer.
 
-ReLU has derivative 1 on its positive branch, avoiding sigmoid's repeated shrinkage there. Its negative branch has derivative 0, so inactive units can still stop a gradient. Initialization and activation choice affect gradient flow; clipping limits an exploding norm and does not restore a vanished gradient. A saturated neuron can have a small derivative even in a shallow network.
+ReLU has slope 1 for positive inputs, so repeated activations do not shrink gradients there. Inactive units have slope 0. Saturating units can shrink gradients even in shallow networks. Initialization and activation choice affect flow. Clipping limits exploding gradients.
 
 **Optimization difficulties**
 
@@ -361,15 +344,19 @@ $$
 w^*=\operatorname{sign}(a)\max(|a|-\lambda,0).
 $$
 
-For $a=0.2,\lambda=0.3$, L1 gives 0 while L2 gives approximately 0.1538. At zero, the L1 subgradient is an interval; it can balance the data-loss slope. This explains exact sparsity. Ordinary fixed-step subgradient descent can oscillate around zero, so exact zeros are not guaranteed merely by writing down a gradient update.
+When $|a|\le\lambda$, the L1 optimum is exactly zero because the interval of possible penalty slopes at zero can balance the data-loss slope. This explains exact sparsity. Ordinary fixed-step subgradient descent can oscillate around zero, so exact zeros are not guaranteed merely by writing down a gradient update.
 
 **Penalty calculation.**
 
-> **Question**
+> **Question** #ct2-2026-set-a #class #adapted
 >
-> For $w=(2,-1,0.5)$ and $\lambda=0.1$, calculate the L1 penalty $\lambda\sum_i|w_i|$ and L2 penalty $\frac{\lambda}{2}\sum_iw_i^2$.
+> Briefly discuss regularization techniques for deep neural networks.
+>
+> For a numerical comparison, use $w=(2,-1,0.5)$ and $\lambda=0.1$. Calculate the L1 penalty $\lambda\sum_i|w_i|$ and the L2 penalty $\frac{\lambda}{2}\sum_iw_i^2$.
 
 **Solution**
+
+Regularization improves generalization by limiting how much the model can fit training-specific details. **L1** penalizes absolute weights and can set some to zero. **L2** penalizes squared weights and shrinks them toward zero. **Dropout** randomly disables activations during training. **Early stopping** restores the best validation checkpoint. **Data augmentation** trains on label-preserving variations of the input.
 
 | Penalty | Calculation | Result |
 |---|---|---:|
@@ -398,16 +385,17 @@ $$
 
 **Worked dropout mask.**
 
-> **Question**
+> **Question** #teacher-chat
 >
-> Apply inverted dropout to $a=(0.8,0.4,0.9,0.2)$ with mask $m=(1,0,1,0)$ and drop probability $p=0.5$. What activation vector is passed onward?
+> A layer has activations $a=(0.8,0.6,0.9,0.4)$, output weights $(1,2,1,-1)$ and bias $0.1$. Apply inverted dropout with mask $(1,0,1,0)$ and drop probability $0.5$. Find the new activations and compare the output score with the original.
 
 **Solution**
 
-1. **Mask:** $(1,0,1,0)\odot(0.8,0.4,0.9,0.2)=(0.8,0,0.9,0)$.
-2. **Scale:** divide retained activations by $1-0.5=0.5$.
+1. **Mask:** $(1,0,1,0)\odot(0.8,0.6,0.9,0.4)=(0.8,0,0.9,0)$.
+2. **Scale:** divide retained activations by $0.5$, giving $(1.6,0,1.8,0)$.
+3. **Compare the output scores.** The original score is $0.8+2(0.6)+0.9-0.4+0.1=2.6$. With this mask, it is $1.6+1.8+0.1=3.5$.
 
-**Result:** $(1.6,0,1.8,0)$. The symbol $\odot$ means entrywise multiplication. Some conventions scale at inference instead; do not scale twice.
+**Result.** This mask raises the score from $2.6$ to $3.5$. A different mask can lower it.
 
 ### Early stopping
 
@@ -415,23 +403,22 @@ $$
 
 **Worked checkpoint selection.**
 
-> **Question**
+> **Question** #class
 >
-> Validation losses over epochs 1–5 are $(0.70,0.60,0.50,0.52,0.57)$. With validation each epoch and patience 2, when should training stop and which checkpoint should be restored?
+> The validation losses by epoch are $(0.85,0.60,0.42,0.32,0.35,0.41,0.50)$. With validation every epoch and patience 2, when should training stop and which checkpoint should be restored?
 
 **Solution**
 
 | Epoch | Validation loss | Consecutive checks without improvement |
-|---|---:|---:|
-| 1 | 0.70 | 0 |
+|---:|---:|---:|
+| 1 | 0.85 | 0 |
 | 2 | 0.60 | 0 |
-| 3 | **0.50 — best** | 0 |
-| 4 | 0.52 | 1 |
-| 5 | 0.57 | 2 → stop |
+| 3 | 0.42 | 0 |
+| 4 | **0.32 — best** | 0 |
+| 5 | 0.35 | 1 |
+| 6 | 0.41 | 2 → stop |
 
-**Result:** stop after epoch 5 and restore epoch 3.
-
-![Training loss continues falling while validation loss reaches its minimum at epoch 3.](../Figures/early-stopping-loss.svg)
+**Result.** Stop after epoch 6 and restore epoch 4. The seventh loss is part of the supplied sequence, but training has already stopped under this rule.
 
 **Other ways to improve generalization**
 
@@ -479,13 +466,13 @@ The responses form a **feature map**. Each filter spans all input channels and p
 
 An **activation function** transforms a neuron's score. In a CNN, ReLU is usually applied separately to every feature-map entry. It changes values, **not the map's shape**.
 
-**Why?** Without nonlinear activations, stacked convolutional or dense affine layers still form one affine transformation. Nonlinearity lets the network represent more complex patterns.
+Nonlinear activations keep stacked convolutional or dense layers from collapsing into one affine transformation.
 
 | Activation | Rule | Effect and typical use |
 |---|---|---|
 | ReLU | $f(z)=\max(0,z)$ | Keep positive responses, zero negative ones; common in CNN hidden layers. |
 | Leaky ReLU | $f(z)=\max(\alpha z,z)$, $0<\alpha<1$ | Keep a small negative-side slope so negative inputs can still pass a gradient. |
-| Sigmoid | $f(z)=1/(1+e^{-z})$ | Output in $(0,1)$; useful for binary or independent-label probabilities. |
+| Sigmoid | $f(z)=1/(1+e^{-z})$ | Output in $(0,1)$; useful for binary probabilities or for scoring multiple labels separately. |
 | Tanh | $f(z)=\tanh(z)$ | Output in $(-1,1)$; used in recurrent hidden states. |
 | Softmax | $p_k=e^{z_k}/\sum_j e^{z_j}$ | Transform a whole vector of class scores into probabilities summing to 1. |
 
@@ -515,54 +502,7 @@ Leaky ReLU with $\alpha=0.1$ would replace $-2,-4$ by $-0.2,-0.4$. Sigmoid and t
 | Global average pooling | Average the entire spatial map of each channel. | One value per channel; can replace flattening before classification. |
 | Global max pooling | Maximum over each channel's whole map. | Its strongest response anywhere. |
 
-**Worked pooling comparison**
-
-> **Question**
->
-> Apply $2\times2$ max, average and min pooling with stride 2 and no padding to the map below.
-
-$$
-A=\begin{bmatrix}
-1&3&2&4\\
-5&7&6&8\\
-9&11&10&12\\
-13&15&14&16
-\end{bmatrix}.
-$$
-
-**Solution**
-
-The four windows are the top-left, top-right, bottom-left and bottom-right $2\times2$ blocks. For the first block $(1,3,5,7)$, max = 7, mean = 4 and min = 1. Repeat for the other blocks:
-
-| Method | Output |
-|---|---|
-| Max | $\begin{bmatrix}7&8\\15&16\end{bmatrix}$ |
-| Average | $\begin{bmatrix}4&5\\12&13\end{bmatrix}$ |
-| Min | $\begin{bmatrix}1&2\\9&10\end{bmatrix}$ |
-
-**Result:** each output is $2\times2$. Window size chooses what to summarize; stride chooses how far to move. Stride 1 would create overlapping windows and a $3\times3$ output here.
-
 **Why pool?** Reduce spatial size and later computation, while making responses less sensitive to small shifts. Pooling loses precise locations and detail; it does not guarantee translation invariance. Flattening, by comparison, only rearranges entries and discards none.
-
-**Worked filter.**
-
-> **Question**
->
-> A $3\times3$ image has every row $(1,0,1)$; a $2\times2$ filter has both rows $(1,-1)$. Use the filter as written, stride 1, no padding and zero bias. Find the feature map, its ReLU output and the result of $2\times2$ max pooling with stride 2.
-
-**Solution**
-
-| Step | Calculation or output |
-|---|---|
-| Left patch | $(1\cdot1+0\cdot(-1))+(1\cdot1+0\cdot(-1))=2$ |
-| Right patch | $(0\cdot1+1\cdot(-1))+(0\cdot1+1\cdot(-1))=-2$ |
-| Feature map | $\begin{bmatrix}2&-2\\2&-2\end{bmatrix}$ |
-| ReLU | $\begin{bmatrix}2&0\\2&0\end{bmatrix}$ |
-| Max pool over the full $2\times2$ map | $\max(2,0,2,0)=2$ |
-
-**Result:** the pooled output is 2.
-
-![The top-left 2 by 2 patch scores 2. The feature map has rows (2, −2), ReLU gives rows (2, 0), and max pooling gives 2.](../Figures/cnn-filter.svg)
 
 **Why this output-size rule?** Count the valid starting positions of the filter:
 
@@ -593,16 +533,16 @@ Width follows the same rule. Each filter has $K_hK_wC_{\rm in}$ weights and one 
 
 ### Worked example From image to class
 
-> **Question**
+> **Question** #ct2-2026-set-b #teacher-chat #adapted #class-like
 >
-> For the image $I$ and filter $K$ below, use the filter as written with stride 1, zero bias and no padding. Find the convolution and ReLU maps. Then apply $2\times2$ max and average pooling with stride 1. Flatten the max pool row by row and predict the class using dense weights $w_A=(0.5,0,0.5,0)$ and $w_B=(0,0,0.5,0.5)$, zero dense biases and softmax.
-
-**Given image and filter**
-
-$$
-I=\begin{bmatrix}1&1&1&0&0\\1&1&1&0&0\\1&1&1&0&0\\0&0&0&1&1\\0&0&0&1&1\end{bmatrix},\quad
-K=\begin{bmatrix}1&0&-1\\1&0&-1\\1&0&-1\end{bmatrix}.
-$$
+> Explain how a CNN works step by step using the given image $I$ and filter $K$. Compute the convolution and ReLU maps with stride 1, zero bias and no padding. Apply $2\times2$ max and average pooling with stride 1. Flatten the max pool row by row and predict the class using dense weights $w_A=(0.5,0,0.5,0)$ and $w_B=(0,0,0.5,0.5)$, zero dense biases and softmax.
+>
+> **Given image and filter**
+>
+> $$
+> I=\begin{bmatrix}1&1&1&0&0\\1&1&1&0&0\\1&1&1&0&0\\0&0&0&1&1\\0&0&0&1&1\end{bmatrix},\quad
+> K=\begin{bmatrix}1&0&-1\\1&0&-1\\1&0&-1\end{bmatrix}.
+> $$
 
 **Solution**
 
@@ -627,7 +567,7 @@ Move one position at a time to fill each pooled map:
 | Average pooling | $\begin{bmatrix}1&2\\0.25&0.5\end{bmatrix}$ |
 | Row-major flattening of max pool | $q=(3,3,1,1)$ |
 
-The $3\times3$ ReLU map has two valid window starts per axis at stride 1: positions 0 and 1. At stride 2 it has only the start at 0, giving a single maximum of 3. Flattening lists the pooled values in order, so each dense weight still refers to a specific pooled position.
+The $3\times3$ ReLU map has two valid window starts per axis at stride 1: positions 0 and 1. At stride 2 there is only the start at 0 on each axis, giving a single maximum of 3. The given dense layer expects four inputs, so it applies to the stride-1 result. Flattening lists those four values in order, keeping the positions aligned with the dense weights.
 
 A dense layer produces class scores (**logits**). Softmax normalizes them into probabilities:
 
@@ -637,7 +577,7 @@ $$
 
 The largest logit gives the largest probability and the predicted class.
 
-**3. Dense layer and prediction.** Dot each weight vector with $q=(3,3,1,1)$. For class A the score is $0.5(3)+0.5(1)=2$. Softmax gives $P(A)=e^2/(e^2+e^1)$.
+**3. Dense layer and prediction.** Dot each weight vector with $q=(3,3,1,1)$. Class A reads pooled entries 1 and 3, so $z_A=0.5(3)+0.5(1)=2$. Class B reads entries 3 and 4, so $z_B=0.5(1)+0.5(1)=1$. Softmax uses both logits in the denominator, giving $P(A)=e^2/(e^2+e^1)$.
 
 | Class | Weights | Logit | Softmax probability |
 |---|---|---:|---:|
@@ -648,7 +588,7 @@ The largest logit gives the largest probability and the predicted class.
 
 ### CNN design choices
 
-The sliding operation above is cross-correlation, commonly called convolution in neural networks. Pooling or strided convolution reduces spatial resolution. Max pooling retains the strongest response, average pooling summarizes a region, and min pooling retains its smallest value.
+The sliding operation is technically cross-correlation. Pooling or strided convolution reduces spatial resolution.
 
 | Architecture | Design |
 |---|---|
@@ -671,21 +611,7 @@ restore shape    route/distribute   sum shared-weight contributions
 
 *Read the diagram:* Reverse the forward operations. Pooling has no learned weights but still transmits gradients.
 
-Convolution reuses each kernel weight at many positions, so its gradient **adds contributions from every use**. Consider a one-dimensional cross-correlation with no activation, input $x=(1,2,3)$ and kernel $(a,b)=(1,-1)$:
-
-$$
-o_1=ax_1+bx_2=-1,\qquad o_2=ax_2+bx_3=-1,
-\qquad L=\tfrac12(o_1^2+o_2^2)=1.
-$$
-
-Since $\partial L/\partial o_1=\partial L/\partial o_2=-1$,
-
-$$
-\frac{\partial L}{\partial a}=(-1)x_1+(-1)x_2=-3,\qquad
-\frac{\partial L}{\partial b}=(-1)x_2+(-1)x_3=-5.
-$$
-
-The middle input is also reused: its gradient is $(-1)b+(-1)a=0$. All input gradients are $(-1,0,1)$. At $\eta=0.1$, the updated kernel is $(1.3,-0.5)$, producing $(0.3,1.1)$ and loss $0.65$.
+Convolution reuses each kernel weight across positions, so add the gradient contributions from every window that used it. An input pixel may appear in several windows too. Its gradient adds the contributions from each of those uses.
 
 | Operation | Backward rule |
 |---|---|
@@ -720,23 +646,6 @@ $$
 
 **Prediction:** an output layer maps $h_t$ to scores or probabilities, e.g. $\operatorname{softmax}(W_yh_t+b_y)$. Below, use the scalar output $\sigma(2h_t)$, where $\sigma(z)=1/(1+e^{-z})$.
 
-**Worked RNN update.**
-
-> **Question**
->
-> For word “good”, $x_t=0.3$. Use $h_t=\tanh(x_t+0.8h_{t-1})$ and output $\sigma(2h_t)$. Calculate the hidden state and output for previous states 0 and $-0.762$.
-
-**Solution**
-
-Substitute each previous state into $h_t=\tanh(0.3+0.8h_{t-1})$, then apply $\sigma(2h_t)$:
-
-| Previous hidden state | New hidden state | Output |
-|---|---:|---:|
-| $0$ | $0.291$ | $0.642$ |
-| $-0.762$ from negative context | $-0.300$ | $0.354$ |
-
-**Result:** The same “good” input gives a positive prediction at threshold 0.5 with a fresh state, and a negative prediction with the supplied context.
-
 **Unrolling** draws the same cell at successive time steps; weights remain shared.
 
 **BPTT** backpropagates through the unrolled graph, adding gradient contributions from every use of each shared weight:
@@ -750,23 +659,7 @@ h1 --W_h--> h2 --W_h--> h3    forward states
 h1 <------- h2 <------- h3    backward gradients
 ```
 
-### Worked example A shared RNN weight receives two contributions
-
-Use a linear scalar recurrence to isolate the chain rule:
-
-$$
-h_t=wx_t+uh_{t-1},\quad h_0=0,\quad
-x_1=1,\ x_2=2,\ w=1,\ u=0.5,\quad L=\tfrac12h_2^2.
-$$
-
-The forward pass gives $h_1=1$, $h_2=2.5$ and $L=3.125$. Temporarily draw separate copies $w_1,w_2$ of the shared input weight:
-
-| Path | Gradient contribution |
-|---|---:|
-| $w_2\to h_2\to L$ | $h_2x_2=5$ |
-| $w_1\to h_1\to h_2\to L$ | $h_2ux_1=1.25$ |
-
-Because both copies represent one parameter, $\partial L/\partial w=5+1.25=6.25$. Also $\partial L/\partial u=h_2h_1=2.5$. Update each shared parameter once after accumulating its contributions. A tanh recurrence adds the local factors $1-h_t^2$; this linear example intentionally omits them.
+Each use of a shared weight in the unrolled graph contributes to its gradient. For a two-step recurrence $h_t=wx_t+uh_{t-1}$ with loss only at step 2, changing $w$ affects $h_2$ directly through $wx_2$ and indirectly through $h_1$. Add both contributions before applying the update.
 
 **Why long sequences are difficult**
 
@@ -779,7 +672,7 @@ Because both copies represent one parameter, $\partial L/\partial w=5+1.25=6.25$
 
 ### Worked example Context changes the prediction
 
-> **Question**
+> **Question** #lecture-24 #teacher-chat
 >
 > Use $h_t=\tanh(x_t+0.8h_{t-1})$ and output $\sigma(2h_t)$, starting at $h_0=0$. Encode “not” as $-1$ and “good” as 0.3. Find the output for “not good” and compare it with “good” alone.
 
@@ -818,19 +711,6 @@ Because both copies represent one parameter, $\partial L/\partial w=5+1.25=6.25$
   h_L   h_R
 ```
 
-**Worked composition**
-
-> **Question**
->
-> Use composition $f(l,r)=\tanh(0.5l+r)$. First combine children 0.2 and 0.4. Then combine that parent as the left child with a right child of 0.1. Find both parent values.
-
-**Solution**
-
-1. **Combine two children:** $h_L=0.2$, $h_R=0.4$ give $h_P=\tanh(0.5h_L+h_R)=\tanh(0.5)\approx0.46212$.
-2. **Combine with a third child:** using the same rule with child value 0.1 gives $\tanh(0.5(0.46212)+0.1)$.
-
-**Result:** The lower parent is about $0.46212$ and the root is about $0.31947$. Training propagates gradients backward through these composition operations.
-
 ### Sequence outputs and gated recurrence
 
 | Output pattern | Example |
@@ -846,7 +726,7 @@ For a one-hot token vector $x_t=e_j$, entry $j$ is 1 and the rest are zero. Mult
 
 **Worked next-word prediction.**
 
-> **Question**
+> **Question** #lecture-24 #adapted #class-like
 >
 > After reading “Riya drinks a cup of”, a toy RNN gives scores $(2.0,1.4,0.5)$ for tea, coffee and water. Find their probabilities and the most likely next word.
 
@@ -858,7 +738,21 @@ The final hidden state represents the preceding words. The output layer turns th
 
 An **LSTM** adds a cell-memory path $c_t$ with learned **gates** controlling retention, writing and output. A gate near 0 blocks information; near 1 passes it.
 
-The gates apply sigmoids to learned combinations of the input and previous hidden state. The candidate memory uses a tanh of its own learned combination. In the update below, $\odot$ multiplies corresponding coordinates.
+At time $t$, the current input $x_t$ and previous hidden state $h_{t-1}$ feed all three gates and the candidate memory. Each has its own weights and bias. A sigmoid gives each gate a value between 0 and 1. A tanh gives the candidate memory its signed value.
+
+~~~text
+Old cell memory ── × forget gate ──┐
+                                   ├─ add ──→ New cell memory
+Candidate memory ── × input gate ──┘                   │
+                                                      tanh
+                                                       │
+                                              × output gate
+                                                       │
+                                                       ▼
+                                                New hidden state
+~~~
+
+The new cell memory carries forward to the next step. The hidden state also goes to the next step and can be read by the output layer. In the equations, $\odot$ multiplies corresponding coordinates.
 
 $$
 c_t=f_t\odot c_{t-1}+i_t\odot\tilde c_t,\qquad
@@ -876,7 +770,7 @@ $$
 
 The additive cell path can preserve memory and gradients across steps when the forget gate stays near 1.
 
-**Character-level modeling:** predict one character at a time from the running state. An $n$-gram uses a fixed context window; an RNN can carry earlier information, although useful retention is learned and limited. Held-out next-character loss measures prediction quality. Cell-activation plots may suggest sensitivity to quotes or bracket positions, but they are qualitative evidence.
+**Character-level modeling** predicts one character at a time. An $n$-gram sees a fixed window. An RNN can learn to retain earlier context. Measure held-out next-character loss. Cell-activation plots can suggest sensitivity to quotes or brackets.
 
 ### Related representation and generative models
 
@@ -889,27 +783,27 @@ The additive cell path can preserve memory and gradients across steps when the f
 | Autoencoder and GAN hybrids | A reconstruction objective links a code to a specific input. An adversarial objective can encourage more realistic outputs or regularize latent codes. |
 | Other examples | ImageNet supplies labeled images for benchmarking and pretraining. Word2Vec learns distributional word vectors. WaveNet generates audio with causal convolutions. CNNs can also predict keypoint locations, such as joints. |
 
-The number of time steps controls unrolled RNN computation. The number of recurrent parameters stays fixed because the weights are shared across steps.
+More RNN time steps increase computation. Parameter count stays fixed because the same weights are reused.
 
 ## Exercises
 
-- **6A.** For 130 examples and batch size 32, find updates per epoch when the partial batch is kept. For validation losses $0.70,0.60,0.50,0.52,0.57$, select a checkpoint.
-- **6B.** For a $28\times28\times1$ input and eight $3\times3$ filters with stride 1, no padding, and one bias per filter, find the output shape and parameter count.
-- **6C.** Explain how two identical current inputs can produce different RNN outputs, and how a tree-structured recursive model differs.
-- **6D.** Reproduce the complete BGD/SGD/mini-batch epoch, including each intermediate gradient.
-- **6E.** Reproduce the $5\times5$ CNN example through max pooling at stride 1, flattening and softmax. Repeat pooling at stride 2.
-- **6F.** Trace the two recursive composition steps and explain how the computation differs from unrolling an RNN.
+- **6A.** For 130 examples and batch size 32, find updates per epoch when the partial batch is kept. For validation losses $0.70,0.60,0.50,0.52,0.57$, select a checkpoint. #chapter-practice
+- **6B.** For a $28\times28\times1$ input and eight $3\times3$ filters with stride 1, no padding, and one bias per filter, find the output shape and parameter count. #chapter-practice
+- **6C.** Explain how two identical current inputs can produce different RNN outputs, and how a tree-structured recursive model differs. #chapter-practice
+- **6D.** With data $(1,2),(2,4),(3,6)$ in that order, train $\hat y=wx$ for one epoch from $w_0=0$ at learning rate $0.1$ with loss $\frac12(wx-y)^2$. Compare batch gradient descent, SGD, and mini-batches of sizes 2 then 1. Average each batch’s gradients and show each intermediate gradient. #chapter-practice
+- **6E.** Use a $5\times5$ image with rows $(11100,11100,11100,00011,00011)$, where each digit is a pixel, and a $3\times3$ filter with every row $(1,0,-1)$. Convolve with stride 1, zero bias and no padding, then apply ReLU and $2\times2$ max pooling at stride 1. Flatten row by row and apply a zero-bias dense layer with weights $(0.5,0,0.5,0)$ for A and $(0,0,0.5,0.5)$ for B, followed by softmax. Repeat the pooling at stride 2. #chapter-practice
+- **6F.** Draw the flow from two child phrases to a parent, then from that parent and a third child to the root. Explain how this differs from unrolling an RNN. #chapter-practice
 
 ## Answers
 
 | Exercise | Answer |
 |---|---|
-| 6A | Five updates with the partial batch kept. Restore epoch 3. |
+| 6A | Four full batches use $4(32)=128$ examples, and the remaining two form a fifth batch. Restore epoch 3, which has the lowest validation loss. |
 | 6B | The output is $26\times26\times8$. There are $(3\cdot3+1)\cdot8=80$ parameters. |
 | 6C | $W_hh_{t-1}$ contributes to the new hidden state. A recursive network combines children of a tree node instead of advancing through one time index. |
 | 6D | Final weights: BGD $0.93333$, SGD $1.892$, mini-batch $1.85$. |
 | 6E | Stride-1 max pool has rows $(3,3),(1,1)$; flattened $(3,3,1,1)$; softmax $(0.73106,0.26894)$. Stride-2 max pool is a single value 3. |
-| 6F | First parent $0.46212$; final parent $0.31947$. Composition follows a tree rather than time. |
+| 6F | Combine the two sibling vectors first, then reuse the same composition rule at the root. A recurrent chain combines the previous state and the current input in time order. |
 
 ---
 

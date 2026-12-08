@@ -4,7 +4,7 @@
 
 [[#1.1 What a learner learns|Learning]] · [[#1.2 Design a learning system|System design]] · [[#1.3 Generalization and runtime|Generalization and runtime]] · [[#Exercises]]
 
-Machine learning uses examples to learn a prediction or decision rule. For a house-price model, floor area and location are **features**; the sale price is the **target**. Training fits the rule to past sales. Inference applies it to a new house.
+Machine learning learns a rule from examples. For house prices, floor area and location are **features** and sale price is the **target**. Training fits the rule to past sales. Inference applies it to a new house.
 
 A learned rule **generalizes** when it works on new examples.
 
@@ -101,15 +101,15 @@ A sensor pipeline measures, conditions, digitizes, and logs a signal. Surveys, A
 
 **Record matching.** “14 Park Rd.” and “14 Park Road” may identify the same address. Deterministic matching compares fields after a fixed normalization. Probabilistic linkage combines evidence from fields such as name and address, then applies a threshold to the match score. Keep records for the same entity in one split.
 
-A representation can be a **scalar** such as temperature, a **vector** of measurements, a **matrix** with one row per case, or a **tensor** such as a height-by-width-by-channel image. Match the form to the model and preserve ordering when it matters. For example, a bag of words discards token order, while a sequence retains it.
+A **scalar** holds one value, a **vector** holds several, and a **matrix** can hold examples as rows. A **tensor** can represent an image as height × width × channels. Preserve order when it matters: a bag of words loses it, while a sequence retains it.
 
 Before modeling, check the source, consent or usage conditions, sampling coverage, labels, missingness, class balance, and duplicates. Collect additional data where the intended population is underrepresented. A large dataset still gives a biased evaluation if it misses the cases the model will face.
 
-Use exploratory plots to decide what to clean or transform. A histogram can reveal skew or extreme values. A scatter plot can reveal a nonlinear relation or duplicate clusters. A grouped count can reveal class imbalance across sources. For a forecasting task, plot measurements over time before selecting a split or deciding whether a rolling feature is appropriate.
+Use histograms for skew and extremes, scatter plots for nonlinear relations or clusters, and grouped counts for imbalance. Plot forecasts’ source measurements over time before choosing a split or rolling feature.
 
 ### Tensor order, shape and vector dimension
 
-In array terminology, **order** is the number of axes; **shape** lists the size of each axis. A vector with four entries has shape $(4,)$ and order 1, while its vector-space dimension is 4. Calling both quantities “dimension” without specifying the meaning causes confusion.
+**Order** counts axes. **Shape** lists each axis size. A four-entry vector has shape $(4,)$, order 1, and vector-space dimension 4.
 
 | Data | Example shape | Order |
 |---|---|---:|
@@ -132,7 +132,7 @@ A feature is a measurable input available when the prediction is made. The aim i
 | Selection | Which existing inputs should the model retain? | Keep purchase amount and quantity if validation shows that receipt ID adds no value. |
 | Scaling | How can we put numeric inputs on comparable scales? | Express purchase amount and quantity in standard deviations from their respective training means. |
 
-**Encoding and scaling.** With the column order (red, green, blue), green becomes $(0,1,0)$. Each entry answers a yes/no question, so the encoding adds no order to the colours. **Min–max scaling** uses $(x-x_{\min})/(x_{\max}-x_{\min})$. If the training temperatures run from $-10$ to $50$ °C, $20$ °C maps to $30/60=0.5$. **Standardization** uses $(x-\mu)/\sigma$, where $\mu$ and $\sigma$ are the training mean and standard deviation. Fit both transforms on training data and reuse them for new inputs.
+**Encoding and scaling.** One-hot encoding gives each category its own 0/1 column. Min–max scaling uses $(x-x_{\min})/(x_{\max}-x_{\min})$, and standardization uses $(x-\mu)/\sigma$. Here $\mu$ and $\sigma$ are the training mean and standard deviation. Fit the scaling rule on training data and reuse it for new inputs.
 
 ### Why feature engineering matters
 
@@ -149,21 +149,23 @@ The price-per-item feature above helps the model distinguish a large order from 
 
 **Interaction features.** Suppose you want to predict delivery time. An extra kilometre might add 2 minutes off-peak but 5 minutes at rush hour. A linear model with separate inputs for distance and rush hour gives distance the same effect in both cases.
 
-Add a feature equal to distance × rush-hour flag, where the flag is 1 during rush hour and 0 otherwise. The new feature is zero off-peak and grows with distance during rush hour. This lets the model learn a different rate for each case.
+Add a feature equal to distance × rush-hour flag, where the flag is 1 during rush hour and 0 otherwise. Let $d$ be distance and $I$ be the rush-hour flag. The distance terms could be $2d+3dI$. They give $2d$ off-peak and $5d$ at rush hour. The interaction changes how strongly distance affects the prediction.
 
-**Worked example Feature engineering.**
+**Worked example Feature engineering**
 
-> **Question**
+> **Question** #ct1-2026-set-b #lecture-03 #adapted
 >
-> A checkout-time model must flag unusual purchases. Available records contain timestamps, amounts, quantities and purchase history. Three prior weekly purchase counts are 2, 4 and 6. Suggest useful features, calculate the three-week mean and identify a leakage risk.
+> Explain the significance of feature engineering in machine learning with a suitable example. What is dimensionality reduction?
+>
+> One-hot encode Green using column order red, green, blue. Min–max scale $20^\circ$C to $[0,1]$ using the range $-10^\circ$C to $50^\circ$C.
 
 **Solution**
 
-1. **Create features:** hour, weekday, unit price when quantity is positive, and the count of purchases in the preceding seven days.
-2. **Average the historical counts:** $(2+4+6)/3=4$.
-3. **Respect the cutoff:** counts and averages must stop before checkout. A chargeback posted tomorrow would leak the outcome.
+- **Encode a category.** Green becomes $(0,1,0)$. Each position identifies a colour, so the model can use categories without treating them as ordered numbers.
+- **Scale a measurement.** The temperature is $20-(-10)=30$ degrees above the minimum out of a range of $50-(-10)=60$ degrees. It becomes $30/60=0.5$ on the scaled range.
+- **Reduce dimensions when useful.** Replace many variables with fewer variables. Selection keeps a subset of existing features. Extraction creates fewer new features, as PCA does.
 
-**Result:** Use only information available at checkout; the three-week mean is 4.
+**Result.** Encoding and scaling change the representation. Dimensionality reduction reduces the number of feature columns.
 
 **Read the timeline from left to right.** The cutoff is the moment the model makes its prediction.
 
@@ -173,7 +175,7 @@ Past 7 days           Checkout / predict       Tomorrow
    available              available               too late
 ```
 
-Compare the engineered features with a simple baseline on the same validation split. Keep a transformation only if it improves the relevant metric or yields a useful gain in interpretability or cost. Fit learned bins, imputers, scalers, selectors, and projections inside each training fold, then apply them to held-out data. Use the same transformations at inference. A scikit-learn pipeline, for example, can keep preprocessing and model fitting together during cross-validation.
+Compare engineered features against a simple baseline on the same validation split. Keep changes that improve the metric, interpretability, or cost. Put learned preprocessing and the model in one pipeline.
 
 | Transformation | How it works |
 | --- | --- |
@@ -188,7 +190,7 @@ Compare the engineered features with a simple baseline on the same validation sp
 
 Underfitting can produce high training and validation error. Overfitting often appears as low training error with appreciably worse validation error. Use the training and validation curves to spot these patterns. Check optimization and the data split before diagnosing the cause.
 
-**Why runtime grows.** A dense layer connects each input to every output, requiring roughly $d_{\rm in}d_{\rm out}$ weighted operations. Add that cost across layers.
+**Why runtime grows.** A dense layer connects each input to every output, requiring roughly $d_{\rm in}d_{\rm out}$ weighted operations. Add that cost across layers. Here $L$ is the number of learned layers, $d_0$ is the input width, and $d_\ell$ is the number of units in layer $\ell$.
 
 | Computation | Approximate cost |
 | --- | --- |
@@ -201,17 +203,17 @@ These counts omit implementation overhead. A large training set can make learnin
 
 **Worked example Network size.**
 
-> **Question**
+> **Question** #class
 >
-> For a dense $3\to4\to2$ network, calculate the numbers of connection weights and biases. Explain why training costs more than one prediction.
+> For a fully connected $5\to3\to3$ network, count the weights and biases. Use one bias per hidden or output unit. Explain why training takes more computation than one prediction.
 
 **Solution**
 
-- **Weights:** $3\cdot4+4\cdot2=20$.
-- **Biases:** $4+2=6$.
+- **Weights:** Each hidden unit receives 5 inputs and each output receives 3. That gives $5\cdot3=15$ and $3\cdot3=9$ weights.
+- **Biases:** Each hidden or output unit has its own bias, giving $3+3=6$.
 - **Cost:** prediction uses one forward pass; training repeats forward and backward passes over the examples.
 
-**Result:** 20 weights and 6 biases, for 26 trainable parameters.
+**Result:** 24 weights and 6 biases, for 30 trainable parameters.
 
 ### Select and compare models
 
@@ -222,7 +224,7 @@ Consider a model that predicts delivery time as $\hat t=wd+b$, where $d$ is the 
 | **Parameter** | A value learned from training data and used to make predictions. | $w$ is the predicted time added per kilometre, and $b$ is the predicted time at zero distance. | Training fits $w$ and $b$ to past deliveries by minimizing a loss. |
 | **Hyperparameter** | A setting that controls the model structure or how it trains. | The learning rate, such as $0.01$, controls the size of the updates to $w$ and $b$. | Set it before a training run. To tune it, train with several values and compare the results on validation data. |
 
-Use a validation set or cross-validation to choose features, hyperparameters, and candidate models. Each fold trains on its training partition and scores its validation partition. Keep groups together for repeated records and keep the future out of training when forecasting. Voting or averaging combines models, but it still needs the same evaluation as any candidate.
+Choose features, settings, and models on validation data or by cross-validation. Keep related records together and future data out of training. Evaluate voting or averaging like any other candidate.
 
 | Task | What to inspect |
 | --- | --- |
@@ -230,7 +232,7 @@ Use a validation set or cross-validation to choose features, hyperparameters, an
 | Numeric prediction | MAE for typical absolute error, or MSE when large errors should carry more weight. |
 | Production choice | Validation score alongside latency, robustness, and interpretability. |
 
-The test set provides a final estimate after those choices. Chapter 2 develops the confusion-matrix measures and their sampling uncertainty.
+Use the test set for the final estimate after model selection.
 
 For search and recommendations, feature design can combine text similarity with context and recent behavior. Semantic retrieval compares meaning rather than relying only on exact word matches. A ranking model can use those signals to reorder results, and an experiment can measure whether that improves relevance for users.
 
@@ -243,7 +245,7 @@ Fold training data → fit imputer → fit encoder/scaler → fit selector → f
 Fold validation data → apply those fitted steps → predict → score
 ```
 
-If feature selection sees every label before the folds are created, the validation scores already contain information from their answers. A pipeline keeps the learned steps together; passing the entire pipeline to cross-validation repeats fitting correctly within each fold. After choosing settings, refit the pipeline on the available training data and evaluate once on the untouched test data.
+Selecting features before cross-validation leaks validation labels. Fit the whole pipeline inside each training fold. After tuning, refit on the available training data and evaluate once on the untouched test set.
 
 An ordinary threshold tree generally does not require scaling. A pipeline containing a tree can still need a transform for another stage, such as a nonnegative chi-squared feature selector.
 
@@ -259,9 +261,9 @@ A learner must prefer some rules over others: a linear model favors straight bou
 
 ## Exercises
 
-- **1A.** Define $T$, $E$, and $P$ for medical-image classification. Give one source of leakage and show how to prevent it.
-- **1B.** Find the number of weights and biases in a $5\to3\to1$ dense network. Explain why training costs more than predicting one example.
-- **1C.** For checkout-time fraud detection, classify one-hot encoding of payment type, a seven-day purchase count, and retaining the five highest-ranked columns by operation. Explain how you would validate the features without leaking future data.
+- **1A.** Define $T$, $E$, and $P$ for medical-image classification. Give one source of leakage and show how to prevent it. #chapter-practice
+- **1B.** Find the number of weights and biases in a $5\to3\to1$ dense network. Explain why training costs more than predicting one example. #chapter-practice
+- **1C.** For checkout-time fraud detection, classify one-hot encoding of payment type, a seven-day purchase count, and retaining the five highest-ranked columns by operation. Explain how you would validate the features without leaking future data. #chapter-practice
 
 ## Answers
 

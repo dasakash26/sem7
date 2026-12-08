@@ -28,6 +28,8 @@ The [official syllabus map](References/Syllabus.md) defines the eight blocks. Cl
 - **Derivations to reconstruct:** Bayes and MAP, backpropagation, HMM/CRF sum versus max, Hopfield energy descent, Fisher projection and SVM margins, and the Bellman backup. Start with the problem and assumptions, then show the equation and the steps that justify it.
 - **Readiness check:** Explain the method from memory, draw its flow or architecture where relevant, and solve a class example with changed numbers. Use the mark value to decide how much working to show.
 
+**Worked examples** follow the saved class material and 2026 CT questions. [[ML/References/Classroom Processing Audit#Worked-example sources|Worked-example sources]]
+
 ## Chapter sources
 
 The [Classroom archive](References/classroom%20contents.md) maps class days to sources. The shared [SEC1609 compilation](https://drive.google.com/file/d/17nV4s48Js33bDt0soihfh6dizBUo3o4E/view?usp=classroom_web&authuser=0) covers neural networks on pp. 2–46.

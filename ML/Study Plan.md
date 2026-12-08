@@ -17,7 +17,7 @@ Plan for about **5 hours of study per day**, plus breaks. Use [RB Teaching](RB%2
 
 | Time | Cover | Closed-book check |
 |---:|---|---|
-| 70 min | **Module 6.** CNN, RNN and LSTM, optimizers and regularization. | Draw a CNN, trace one filter → pool → flatten → softmax pass, and explain how the previous state changes an RNN output. |
+| 70 min | **Module 6.** CNN, RNN and LSTM, optimizers and regularization. | Draw a CNN, trace convolution → ReLU → pooling → flattening → dense scores → softmax, and explain how the previous state changes an RNN output. |
 | 70 min | **Module 7.** KNN, K-means, hierarchical linkage and decision trees. | Run the [[ML/PY Question Bank#Three-cluster K-means\|two K-means passes]], trace both linkage methods, and compute an information gain. |
 | 60 min | **Module 7.** Logistic regression, Fisher LDA and SVM. | Compute log loss, project a point using the Fisher direction, and derive the margin width from the canonical planes. |
 | 80 min | **Module 8.** Bandits, MDPs, Bellman backups, policy/value iteration, MC, TD and Q-learning. Review REINFORCE, off-policy MC and UCT. | Solve a Bellman backup and Q update. Compare MC and TD targets, then explain Q-learning convergence in a short written answer. |
@@ -28,7 +28,7 @@ Plan for about **5 hours of study per day**, plus breaks. Use [RB Teaching](RB%2
 | Time | Task | What to finish |
 |---:|---|---|
 | 180 min | Sit the [2025 final](Past%20Papers/Finals/2025_Final.pdf). If you’ve already practised 2024 or 2025, sit the [2023 final](Past%20Papers/Finals/2023_Final.pdf). | Write full answers under the paper’s time limit. Leave a few minutes to check calculations, labels and plots. |
-| 75 min | Mark the paper using the [[ML/PY Question Bank#Semester papers\|PY Question Bank]] and chapter solutions. | Identify the first wrong step in each missed answer, then redo the question on a blank page. |
+| 75 min | Check the paper using the [[ML/PY Question Bank#Chapters\|question bank’s review links]] and chapter solutions. | Identify the first wrong step in each missed answer, then redo the question on a blank page. |
 | 30 min | Revisit one weak numerical method and one weak theory answer. | Solve a fresh numerical with changed inputs and write the theory answer with a diagram or short comparison. |
 | 15 min | Final recall. | Review only the mistakes and assumptions that still trip you up. |
 

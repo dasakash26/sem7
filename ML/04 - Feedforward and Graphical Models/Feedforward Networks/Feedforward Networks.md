@@ -6,15 +6,14 @@
 
 ## 4.1 Risk, prediction, and loss
 
-A network fits parameters by reducing a loss calculated on its predictions. When doing a numerical, state whether the loss sums or averages examples and whether squared error includes a factor of one half.
+Training reduces prediction loss. In calculations, check whether the loss sums or averages examples and whether squared error includes a factor of one half.
 
-A multilayer network must learn hidden features even though only the final target is supplied. Training first measures output error, then traces how each parameter contributed to it.
+Backpropagation tells hidden units how their parameters affect the loss even though only the output has a target.
 
 - **Prediction:** the forward pass applies the current weights.
 - **Learning objective:** a loss assigns a cost to errors.
 - **Backpropagation:** the chain rule computes the effect of parameter changes.
 - **Optimization:** an update uses those derivatives to reduce the objective.
-
 ![Feedforward network with input, hidden and output layers.](../../Figures/slides/feedforward-layers.png)
 
 *Signals move forward for prediction; training later propagates derivatives backward through the same connections.*
@@ -28,7 +27,7 @@ An individual example contributes loss $\ell(f_\theta(x),y)$. **Empirical risk**
 | Regression | Linear output | Squared error |
 | Binary classification | Sigmoid | Binary cross-entropy |
 | One of several classes | Softmax | Categorical cross-entropy |
-| Multiple independent labels | One sigmoid per label | Sum or mean of binary cross-entropies |
+| Multiple labels can be true | One sigmoid per label | Sum or mean of binary cross-entropies |
 
 For a single binary target, use $L=-[y\ln\hat y+(1-y)\ln(1-\hat y)]$. For a multiclass logit vector $z$, use $\hat y_k=e^{z_k}/\sum_j e^{z_j}$. In numerical calculations, subtract the largest logit before exponentiating. This preserves the probabilities.
 
@@ -70,7 +69,7 @@ Here $z_h$ and $z_o$ are the scores before activation, $h$ is the hidden output,
 | Softmax with categorical cross-entropy | $\hat y-y$ |
 | Sigmoid with half-squared error | $(\hat y-y)\hat y(1-\hat y)$ |
 
-For half-squared error, the chain rule multiplies the residual by the sigmoid derivative. With BCE, factors from its logarithms cancel the sigmoid factors. Softmax has a coupled Jacobian, so the elementwise sigmoid rule does not apply to an arbitrary softmax loss.
+For half-squared error, $\partial L/\partial\hat y=\hat y-y$, then the sigmoid contributes $\hat y(1-\hat y)$. For BCE, differentiating the two log terms first gives $(\hat y-y)/[\hat y(1-\hat y)]$. Multiplying by the sigmoid derivative cancels the denominator. In softmax, changing one score affects all class probabilities, so its derivative depends on the whole output vector.
 
 $$
 \begin{aligned}
@@ -94,11 +93,15 @@ The bias gradients are the corresponding deltas. Calculate all deltas using the 
 
 **Worked example.**
 
-> **Question**
+> **Question** #ct1-2026-set-a #adapted
 >
-> A network has input $x=1$, one sigmoid hidden unit and one sigmoid output unit. Both weights initially equal 1 and both biases are zero. For target 1 and BCE loss, calculate the forward pass, gradients, and one simultaneous update at $\eta=0.1$.
+> Define a feedforward neural network. What is the purpose of backpropagation?
+>
+> For input $x=1$, use one sigmoid hidden unit and one sigmoid output unit. Both weights start at 1 and both biases at 0. For target 1 and binary cross-entropy loss, calculate the forward pass, gradients, and one simultaneous update at $\eta=0.1$.
 
 **Solution**
+
+A feedforward network passes values from inputs through successive layers to outputs without feedback loops. Backpropagation uses the chain rule to find how each parameter affects the loss, giving the gradients an optimizer uses.
 
 Use the forward-pass weights for every backward derivative:
 
@@ -107,12 +110,14 @@ Use the forward-pass weights for every backward derivative:
 | Forward | $h=\sigma(1)\approx0.7311$, $\hat y=\sigma(h)\approx0.6750$, $L=-\ln\hat y\approx0.3930$ |
 | Output delta | $\delta_o=0.6750-1\approx-0.3250$ |
 | Hidden delta | $\delta_h=1\cdot\delta_o h(1-h)\approx-0.0639$ |
-| Weight gradients | $\delta_oh\approx-0.2376$ and $\delta_hx\approx-0.0639$ |
-| Update at $\eta=0.1$ | Output and hidden weights become $1.0238$ and $1.0064$. Their biases become $0.0325$ and $0.0064$ |
+| Output weight and bias gradients | $\delta_o h=(-0.3250)(0.7311)\approx-0.2376$ and $\delta_o\approx-0.3250$ |
+| Hidden weight and bias gradients | $\delta_h x=(-0.0639)(1)\approx-0.0639$ and $\delta_h\approx-0.0639$ |
+| Update output parameters | $w_o\gets1-0.1(-0.2376)\approx1.0238$, $b_o\gets0-0.1(-0.3250)=0.0325$ |
+| Update hidden parameters | $w_h\gets1-0.1(-0.0639)\approx1.0064$, $b_h\gets0-0.1(-0.0639)\approx0.0064$ |
 
 **Result:** hidden/output weights are approximately $1.0064,1.0238$, and their biases are $0.0064,0.0325$.
 
-**Two passes through one calculation.** The backward pass uses the weights from the forward pass.
+**Two passes through one calculation**
 
 ```text
 Forward values
@@ -148,15 +153,11 @@ $$
 =(s-y)(2+3).
 $$
 
-With $x=1,w=1,y=0$, the forward pass gives $h=1,s=5,L=12.5$. Then $\partial L/\partial h=25$ and $\partial L/\partial w=25x=25$. At $\eta=0.01$, $w'=0.75$ and the new loss is $\frac12(3.75)^2=7.03125$.
-
-Compute the complete backward pass using the forward pass's parameter values before updating them. Overwriting a weight halfway through changes later derivatives to a different computation.
-
 ### Why initialization must break symmetry
 
 If two hidden units start with identical incoming and outgoing parameters, they can receive identical gradients and continue learning the same feature. Small independently initialized weights let them specialize. Xavier and He schemes also control signal scale, reducing the tendency of activations or gradients to vanish or explode.
 
-For independent, zero-mean weights and approximately independent inputs, a linear unit with $n_{\rm in}$ inputs has roughly
+For independent, zero-mean weights, independent of approximately centered inputs, a linear unit with $n_{\rm in}$ inputs of comparable variance has roughly
 
 $$
 \operatorname{Var}(z)\approx n_{\rm in}\operatorname{Var}(w)\operatorname{Var}(a).
@@ -179,25 +180,9 @@ Identical hidden units lose the capacity to learn different features; that does 
 
 A layer with $d_{\mathrm{in}}$ inputs and $d_{\mathrm{out}}$ units has $d_{\mathrm{in}}d_{\mathrm{out}}$ weights and $d_{\mathrm{out}}$ biases. A fully connected $5\to3\to3$ network therefore has $15+9=24$ weights and $3+3=6$ biases.
 
-With $B$ examples as columns of $X$, the layer computes $Z=WX+b\mathbf{1}^T$, adding the same bias to each column. Some slides put examples in rows instead. The equivalent expression is $Z_{\rm rows}=X_{\rm rows}W^T+\mathbf{1}b^T$. If the columns of $D$ are the examples' deltas, mean batch gradients are $DX^T/B$ for the weights and $D\mathbf{1}/B$ for the biases. Compute every example gradient with the same current weights.
+Store $B$ examples as columns of $X$. The layer computes $Z=WX+b\mathbf{1}^T$, adding the same bias to each column. With examples as rows, use $Z_{\rm rows}=X_{\rm rows}W^T+\mathbf{1}b^T$. For delta columns $D$, mean batch gradients are $DX^T/B$ for weights and $D\mathbf{1}/B$ for biases.
 
-Xavier scaling is common for tanh-like activations; He scaling suits ReLU. Chapter 6 develops optimization and regularization with worked examples.
-
-**Worked example Chain rule.**
-
-> **Question**
->
-> For $f=(x_1+x_2)x_3-x_4$ at $(x_1,x_2,x_3,x_4)=(2,3,4,1)$, calculate the value and gradient.
-
-**Solution**
-
-1. **Forward:** $u=x_1+x_2=5$, $v=ux_3=20$, $f=v-x_4=19$.
-2. **Backward through multiplication:** $\partial f/\partial v=1$, $\partial f/\partial u=x_3=4$, $\partial f/\partial x_3=u=5$.
-3. **Backward through addition/subtraction:** $\partial u/\partial x_1=\partial u/\partial x_2=1$ and $\partial f/\partial x_4=-1$.
-
-**Result:** $f=19$ and $\nabla f=(4,4,5,-1)$.
-
-Automatic differentiation stores a computation graph and applies these rules in reverse. It can compute gradients for a scalar loss with respect to many parameters in one backward pass. A finite-difference check, such as $[L(w+\epsilon)-L(w-\epsilon)]/(2\epsilon)$, can catch an incorrect hand-derived gradient. Check with the same input and model state in both loss evaluations.
+Automatic differentiation stores the computation graph and computes all parameter gradients of a scalar loss in one backward pass. Check a hand-derived gradient with $[L(w+\epsilon)-L(w-\epsilon)]/(2\epsilon)$, holding the input and other model state fixed.
 
 ### Loss and training choices
 
@@ -210,30 +195,17 @@ Automatic differentiation stores a computation graph and applies these rules in 
 
 ### Feedforward models for text
 
-An **embedding** is a learned vector for a vocabulary item. An embedding lookup selects its row from the embedding matrix. Mean pooling averages token vectors and max pooling keeps the strongest value in each coordinate. Both discard token order. Concatenating $m$ token vectors keeps their positions and gives an input of size $m d_e$ for embedding dimension $d_e$. It requires a fixed window or a padding and truncation rule.
+An **embedding lookup** selects a token’s learned vector. Mean pooling averages vectors. Max pooling keeps each coordinate’s largest value. Both lose token order. Concatenating $m$ vectors of dimension $d_e$ preserves position and gives size $m d_e$. Use a fixed window or pad and truncate.
 
-**Worked application Next-word prediction.**
+For next-word prediction, concatenate the embeddings from a fixed context, score vocabulary items, and apply cross-entropy for the actual next word. Backpropagation can update the embeddings as well as the network weights.
 
-> **Question**
->
-> Describe how a feedforward model can learn to predict “fish” from the context “for all the”.
-
-**Solution**
-
-1. Look up and concatenate the three context embeddings.
-2. Run the network to obtain vocabulary logits and apply softmax.
-3. Use loss $-\ln P(\text{fish}\mid\text{for all the})$.
-4. Backpropagate into both network weights and embeddings. Slide the context window to create more training examples.
-
-**Result:** The target is a vocabulary item, rather than a document class.
-
-For text classification, pass a pooled or concatenated embedding through the same hidden layers and predict a document label instead of the next token. The softmax operates over classes in one case and over vocabulary items in the other. Padding and masking matter when batching examples of different lengths.
+The output softmax covers document classes for text classification and vocabulary items for next-token prediction. Pad and mask variable-length examples when batching.
 
 ## Exercises
 
-- **4A.** With one input and one sigmoid output, $x=2,w=b=0,y=1$, find the BCE loss and one update at $\eta=0.1$.
-- **4D.** In the scalar worked example, replace BCE by half-squared error. Recompute the output delta and both weight gradients.
-- **4E.** Find the parameters in a dense layer from 3 inputs to 2 outputs, including biases.
+- **4A.** With one input and one sigmoid output, $x=2,w=b=0,y=1$, find the BCE loss and one update at $\eta=0.1$. #chapter-practice
+- **4D.** Use $x=1$, target $y=1$, one sigmoid hidden unit and one sigmoid output unit, both weights 1 and both biases 0. With half-squared error $\tfrac12(\hat y-y)^2$, calculate the output delta and both weight gradients. #chapter-practice
+- **4E.** Find the parameters in a dense layer from 3 inputs to 2 outputs, including biases. #chapter-practice
 
 ## Answers
 

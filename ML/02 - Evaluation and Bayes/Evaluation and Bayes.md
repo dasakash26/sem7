@@ -4,8 +4,6 @@
 
 [[#2.1 Estimate performance from a sample|Evaluation]] · [[#2.2 Bayes' rule, concept learning, and optimal decisions|Bayesian decisions]] · [[#2.3 Naive Bayes and belief networks|Naive Bayes and networks]] · [[#Exercises]]
 
-This chapter answers two questions: **how reliable is a learned model's measured performance**, and **how should evidence change a prediction**? The first uses sampling and evaluation; the second uses Bayesian reasoning.
-
 ## 2.1 Estimate performance from a sample
 
 A **confusion matrix** shows whether errors come from flagging negatives or missing positives. Declare the positive class first. If fraud is 1% of cases, predicting “not fraud” every time reaches 99% accuracy with zero fraud recall.
@@ -20,7 +18,7 @@ Let $TP$, $TN$, $FP$, and $FN$ denote true positives, true negatives, false posi
 | Specificity | $TN/(TN+FP)$ | Of the actual negatives, how many were correctly cleared? |
 | F1 | $2PR/(P+R)$ | How well do precision and recall balance? |
 
-**Sampling uncertainty.** Test accuracy is measured on a sample, so a different sample can give a different score. For a fixed classifier on independent, representative cases:
+**Sampling uncertainty.** Test accuracy is measured on a sample, so a different sample can give a different score. Let $\hat p$ be the observed accuracy and $n$ the number of test cases. For a fixed classifier on independent, representative cases, estimate the standard error as follows.
 
 $$
 SE=\sqrt{\frac{\hat p(1-\hat p)}{n}},\qquad
@@ -32,35 +30,9 @@ $$
 - **Boundary cases:** use Wilson or exact intervals for small samples or proportions near 0 or 1.
 - **Limit:** a larger sample reduces variability, not bias from an unrepresentative test set.
 
-**Worked example Classifier evaluation.**
-
-> **Question**
->
-> A classifier has $TP=30,TN=50,FP=10,FN=10$. Calculate accuracy, precision, recall, F1, the accuracy standard error and an approximate 95% accuracy interval. Assume independent representative test cases.
-
-**Solution**
-
-| Quantity | Calculation |
-|---|---|
-| Accuracy | $(30+50)/100=0.80$ |
-| Precision | $30/(30+10)=0.75$ |
-| Recall | $30/(30+10)=0.75$ |
-| F1 | $2(0.75)(0.75)/(0.75+0.75)=0.75$ |
-| Standard error | $\sqrt{0.8(0.2)/100}=0.04$ |
-| Approximate interval | $0.80\pm1.96(0.04)$ |
-
-**Result:** Accuracy 80%; precision, recall and F1 75%; approximate accuracy interval $[0.7216,0.8784]$.
-
-| Actual class | Predicted positive | Predicted negative |
-| --- | ---: | ---: |
-| Positive | TP = 30 | FN = 10 |
-| Negative | FP = 10 | TN = 50 |
-
-Read **down the predicted-positive column** to calculate precision, $30/(30+10)$. Read **across the actual-positive row** to calculate recall, $30/(30+10)$.
-
 **Worked spam classification.**
 
-> **Question**
+> **Question** #lecture-03
 >
 > Of 50 spam emails, a classifier flags 40. Of 50 other emails, it clears 30. Find its accuracy, precision, recall and F1 with spam as the positive class.
 
@@ -70,41 +42,13 @@ The remaining 10 spam emails are misses and the other 20 normal emails are false
 
 **Result:** Accuracy $70\%$, precision $66.7\%$, recall $80\%$, and F1 $72.7\%$.
 
-**Arithmetic mean and F1.** The confusion matrix above gives equal precision and recall, so both means are 75%. These separate examples show what happens when the scores differ.
-
-| Precision | Recall | Arithmetic mean | Harmonic mean (F1) |
-| ---: | ---: | ---: | ---: |
-| 100% | 25% | 62.5% | 40% |
-| 62.5% | 62.5% | 62.5% | 62.5% |
-
-Both pairs have the same arithmetic mean. F1 is lower for the first pair because the model finds only one in four actual positives.
+**Why F1 uses a harmonic mean.** It falls sharply when one component is small. This means a model with high precision and very low recall still gets a low F1.
 
 ### ROC, tied scores and the ranking interpretation of AUC
 
-For a declared positive class, $TPR=TP/(TP+FN)$ and $FPR=FP/(FP+TN)$. Vary a score threshold to trace ROC; one threshold produces one operating point.
+The ROC curve shows how many actual positives you catch as you allow more false alarms. Its vertical axis is recall, or true-positive rate $TPR=TP/(TP+FN)$. Its horizontal axis is false-positive rate $FPR=FP/(FP+TN)$, which equals $1-\text{specificity}$. Each threshold produces one point. The ideal point $(0,1)$ catches every positive with zero false alarms.
 
-> **Question**
->
-> Positive examples have scores $0.9,0.6$ and negatives have scores $0.6,0.1$. Predict positive when score $\ge t$. Trace the ROC and find its area.
-
-**Solution**
-
-Move equal-score examples together as the threshold falls.
-
-| Threshold $t$ | TP | FP | TPR | FPR |
-|---|---:|---:|---:|---:|
-| Above $0.9$ | 0 | 0 | 0 | 0 |
-| $0.9$ | 1 | 0 | $1/2$ | 0 |
-| $0.6$ | 2 | 1 | 1 | $1/2$ |
-| $0.1$ | 2 | 2 | 1 | 1 |
-
-The ROC coordinates are $(FPR,TPR)$. Trapezoidal area is
-
-$$
-AUC=\frac12\frac{0.5+1}{2}+\frac12\frac{1+1}{2}=0.875.
-$$
-
-**Result.** AUC is 0.875. The ranking check gives three wins and one tie out of four positive–negative pairs. AUC measures ranking across thresholds.
+As the threshold falls, include tied scores together. To compute AUC from ROC points, add trapezoids using the change in FPR as their width and the average TPR as their height. The ranking interpretation is the chance that a randomly selected positive scores above a randomly selected negative, with ties counting as half a win.
 
 ### Sampling and comparison design
 
@@ -114,22 +58,19 @@ $$
 | Two fixed classifiers on the same test cases | Use paired outcomes. McNemar’s statistic uses the cases on which only one classifier was correct. For few disagreements, use an exact binomial test on those cases. |
 | Two algorithms that must be trained and tuned | Train and tune both under the same split protocol, then compare scores on the same held-out data. Repeated splits or nested cross-validation can assess sensitivity to training data. Overlapping folds do not give independent scores. |
 
-For McNemar’s test, let $b$ count test cases only A gets right and $c$ count cases only B gets right. With enough discordant cases, $(b-c)^2/(b+c)$ is approximately chi-squared with one degree of freedom under equal error rates. For $b=18,c=6$, the statistic is 6. Use comparable tuning budgets when comparing learning algorithms.
+For McNemar’s test, let $b$ count test cases only A gets right and $c$ count cases only B gets right. With enough discordant cases, $(b-c)^2/(b+c)$ is approximately chi-squared with one degree of freedom under equal error rates. Use comparable tuning budgets when comparing learning algorithms.
 
 ## 2.2 Bayes' rule, concept learning, and optimal decisions
 
 ```text
-Prior P(h) ---+                       +--> Posterior P(h | D)
-              |                       |
-              +--> Multiply --> Normalize
-              |                across hypotheses
-Likelihood ---+
-P(D | h)
+For each hypothesis h:
+    prior P(h) × likelihood P(D | h) → weight for h
+    weight for h ÷ sum of all weights → posterior P(h | D)
 ```
 
-*Read the diagram:* Weight each hypothesis by prior times likelihood, then divide by the total weight.
+Here $h$ is a candidate explanation and $D$ is the observed data. For example, $h$ could be “the coin is fair” and $D$ could be “three tosses all landed heads.” The likelihood $P(D\mid h)$ asks how likely those three heads are if the coin is fair. The posterior $P(h\mid D)$ asks how probable the coin is fair after seeing those heads.
 
-**Bayesian updating.** Begin with a prior belief about a hypothesis, check how well it explains the observations, then normalize to obtain a posterior. The same joint probability can be written two ways:
+The joint probability of $h$ and $D$ can be written by conditioning in either order.
 
 $$
 P(h,D)=P(D\mid h)P(h)=P(h\mid D)P(D).
@@ -154,13 +95,16 @@ For events $A$ and $B$, $P(A\mid B)=P(A,B)/P(B)$ when $P(B)>0$. Conditional inde
 | Evidence $P(D)$ | Overall probability of the observed data, summed over the possible hypotheses. | The probability of a positive test across the entire population. |
 | Posterior $P(h\mid D)$ | Updated probability of a hypothesis after observing the data. | The probability of the condition given a positive result. |
 
+
 ### Worked study habits problem
 
-> **Question**
+> **Question** #ct1-2026-set-a
 >
-> A student studies regularly with probability $0.60$. The probability of high marks is $0.80$ for regular study and $0.30$ for irregular study. Given high marks, which study habit is more likely?
+> Define conditional probability. A student studies regularly with probability $0.60$. The probability of high marks is $0.80$ for regular study and $0.30$ for irregular study. Given high marks, which habit is more likely?
 
 **Solution**
+
+Conditional probability is $P(A\mid B)=P(A\cap B)/P(B)$ for $P(B)>0$.
 
 Let $H$ denote high marks and $R$ regular study. The two ways to obtain high marks have joint probabilities $0.60(0.80)=0.48$ and $0.40(0.30)=0.12$. Their sum is $P(H)=0.60$. Restrict attention to that group and normalize:
 
@@ -183,11 +127,13 @@ where the conditioning events have positive probability. For a condition $M$ and
 
 **Worked example Bayes with known evidence.**
 
-> **Question**
+> **Question** #ct1-2026-set-b
 >
-> In this probability exercise, $P(S\mid M)=1/2$, $P(M)=1/5000$ and $P(S)=1/20$, where M is meningitis and S is a stiff neck. Find $P(M\mid S)$.
+> State the law of total probability. Let $M$ denote meningitis and $S$ a stiff neck. Given $P(S\mid M)=1/2$, $P(M)=1/5000$ and $P(S)=1/20$, find the probability of meningitis given a stiff neck.
 
 **Solution**
+
+The law of total probability adds the symptom probabilities from the two groups, $P(S)=P(S\mid M)P(M)+P(S\mid M^c)P(M^c)$.
 
 The overall symptom rate is already given, so Bayes’ rule can be applied directly:
 
@@ -199,11 +145,11 @@ $$
 
 **Result:** $P(M\mid S)=0.2\%$. Under these assumptions, an expected 10,000 cases contain 500 with the symptom and 1 with both the condition and symptom.
 
-The same split applies when the overall symptom rate is unknown. Then compute it from the two branches, as in the next example.
+If the overall symptom rate is unknown, sum the rates from the two branches.
 
 **Worked example Bayes with computed evidence.**
 
-> **Question**
+> **Question** #lecture-05
 >
 > A probability model has prevalence 0.008, sensitivity 0.98 and false-positive rate 0.03. Find the probability of the condition given a positive result.
 
@@ -238,7 +184,7 @@ Use an expected population of 100,000:
 | Bayes-optimal classification | Under zero–one loss, maximizes $\sum_h P(c\mid x,h)P(h\mid D)$ over classes $c$. | The class with the highest posterior predictive probability. |
 | Gibbs classification | Samples one hypothesis from the posterior and uses its prediction. | A class from the sampled hypothesis. |
 
-For example, three hypotheses have posterior probabilities $0.4,0.3,0.3$ and predict positive, negative, and negative. The MAP hypothesis predicts positive. Bayes-optimal classification predicts negative with probability mass $0.6$. Gibbs classification predicts negative with probability $0.6$ over repeated draws.
+Several hypotheses can support the same label. Their combined posterior weight can outweigh the prediction of the single most probable hypothesis. Bayes-optimal classification adds that support. Gibbs samples just one hypothesis per prediction.
 
 In deterministic, noise-free concept learning, hypotheses that disagree with any training label have zero likelihood. The remaining hypotheses form the **version space** and share posterior mass equally under a uniform prior.
 
@@ -249,7 +195,7 @@ In deterministic, noise-free concept learning, hypotheses that disagree with any
 3. Normalize by the total weight.
 4. Select the largest posterior, or average predictions over hypotheses.
 
-For priors $(0.6,0.4)$ and likelihoods $(0.2,0.5)$, weights are $(0.12,0.20)$ and posteriors are $(0.375,0.625)$. In deterministic noise-free concept learning, a hypothesis consistent with all observed labels has likelihood 1; a contradiction gives likelihood 0. New examples can eliminate hypotheses from the version space.
+In the class diagnostic example, ML compares $0.98$ with $0.03$ and favors the condition-present hypothesis. MAP also uses the priors. Its two weights are $0.008(0.98)=0.00784$ and $0.992(0.03)=0.02976$, so it favors the condition-absent hypothesis.
 
 Enumerating hypotheses to compute the exact posterior can be expensive. In the Bayesian setting where the true hypothesis and the Gibbs hypothesis are independent draws from the same posterior, the expected zero–one error of Gibbs is at most twice the Bayes-optimal error.
 
@@ -257,15 +203,57 @@ Enumerating hypotheses to compute the exact posterior can be expensive. In the B
 
 ## 2.3 Naive Bayes and belief networks
 
-**Why the naive assumption helps.** Estimating a probability for every possible combination of features may require enormous data. Naive Bayes instead estimates each feature's distribution within each class. Multiplying those terms is justified by conditional independence given the class; it is an approximation when features remain dependent.
+### How Naive Bayes classifies an example
 
-For each candidate class $c$, compute the score $P(c)\prod_j P(x_j\mid c)$. For a categorical feature with $K$ possible values, add-one smoothing gives $(\text{count}+1)/(\text{class count}+K)$. For multinomial text classification, class priors count **documents** and word likelihoods count **tokens**.
+High marks can give evidence about study habits. Naive Bayes combines several clues by weighting each candidate habit by its prior and multiplying the clue likelihoods within that habit.
 
-**Naive Bayes: fit, score, choose**
+**Naive Bayes** assumes features are independent given the class. This lets us estimate each likelihood separately. Correlated features can double-count evidence and make the posterior overconfident.
 
-1. **Fit:** estimate class priors and each feature's distribution within each class.
-2. **Score:** multiply the prior by the feature likelihoods, or add their logs to avoid underflow.
-3. **Choose:** take the largest score. Divide scores by their sum only when a posterior probability is required.
+For a candidate class $c$ and observed feature values $x_1,\ldots,x_n$, multiply:
+
+$$
+\operatorname{score}(c)=P(c)\,P(x_1\mid c)\cdots P(x_n\mid c).
+$$
+
+Here $P(c)$ is the **prior** and $P(x_j\mid c)$ is the probability of observing feature value $x_j$ among examples of class $c$. Bayes’ rule divides each score by the same number, so the class with the largest score also has the largest posterior. To get the posteriors, divide each score by the sum of all class scores.
+
+**Worked example. Study habits with two clues**
+
+> **Question** #ct1-2026-set-a #adapted
+>
+> A student studies regularly with probability $0.60$. For regular students, the probabilities of high marks and on-time submission are $0.80$ and $0.75$. For irregular students they are $0.30$ and $0.25$. Assume the clues are independent within each group. Classify a student with high marks and on-time submission, and find the posterior of the predicted class.
+
+**Solution**
+
+| Study habit | Prior × high marks likelihood × on-time likelihood | Score |
+|---|---|---:|
+| Regular | $0.60\times0.80\times0.75$ | 0.36 |
+| Irregular | $0.40\times0.30\times0.25$ | 0.03 |
+
+**Result.** Predict regular study. Its posterior under the model is $0.36/(0.36+0.03)=12/13\approx0.923$.
+
+### Categorical Naive Bayes by hand
+
+**Worked example Weather and play**
+
+> **Question** #class
+>
+> In 14 days, 9 were Play = Yes. Five days were Sunny, including three Play = Yes days. Use Outlook to predict Play on a Sunny day and find the posterior probability of the prediction.
+
+**Solution**
+
+Of the nine Yes days, three were Sunny. The other two Sunny days belong to the five No days.
+
+| Class | Prior × Sunny likelihood | Score |
+|---|---|---:|
+| Yes | $(9/14)(3/9)$ | $3/14$ |
+| No | $(5/14)(2/5)$ | $2/14$ |
+
+**Result.** Predict **Yes**, with posterior $(3/14)/(5/14)=3/5$. With several categorical features, multiply one likelihood per observed feature within each class.
+
+### Variants and smoothing
+
+The study-habits example uses binary features, and the weather example uses a categorical feature. Different variants estimate likelihoods for different kinds of input.
 
 | Variant | Feature model | Suitable input |
 |---|---|---|
@@ -274,59 +262,17 @@ For each candidate class $c$, compute the score $P(c)\prod_j P(x_j\mid c)$. For 
 | Bernoulli | Presence and absence probabilities | Binary word-presence vectors |
 | Gaussian | Mean and variance per feature and class | Continuous measurements |
 
-**Why smooth counts?** An unseen category otherwise contributes a zero factor, wiping out the whole class score. Pseudocounts avoid that; their denominator must match the chosen feature model.
+**Smoothing.** If a feature value never appears in a class, its estimated probability is zero and the entire class score becomes zero. Add-one smoothing adds one to each possible value’s count before normalizing. For a categorical feature, the smoothed probability of value $v$ in class $c$ is
 
-**Worked example Text classification.**
+$$
+\frac{n_{vc}+\alpha}{n_c+K\alpha},
+$$
 
-> **Question**
->
-> The vocabulary is free, win, meeting. Spam token counts are $(3,2,0)$; ham counts are $(0,1,4)$. The class document priors are equal. Classify “free win” with add-one smoothing and calculate the normalized spam posterior.
+where $n_{vc}$ is the count of value $v$ within class $c$, $n_c$ is the number of examples in that class, and $K$ is the number of possible values. Add-one sets $\alpha=1$. In multinomial text classification, the prior still counts documents, while the word likelihoods use token counts. Use the total class token count for $n_c$ and the vocabulary size for $K$.
 
-**Solution**
+The more general **$m$-estimate** is $(n_{vc}+m p_v)/(n_c+m)$. Here $p_v$ is the prior probability assigned to value $v$ and $m$ is its total weight in equivalent observations. Add-one corresponds to $p_v=1/K$ and $m=K$.
 
-Each class has five tokens and three vocabulary entries, so every smoothed denominator is $5+3=8$.
-
-| Class | Score for “free win” | Result |
-| --- | ---: | --- |
-| Spam | $0.5(4/8)(3/8)=0.09375$ | Larger score |
-| Ham | $0.5(1/8)(2/8)=0.015625$ | Smaller score |
-
-**Result:** predict spam, with normalized posterior $6/7$. For longer documents, sum log probabilities. A word that occurs twice contributes twice in the multinomial model.
-
-### Categorical Naive Bayes by hand
-
-**Worked example Categorical Naive Bayes.**
-
-> **Question**
->
-> There are 9 Yes and 5 No training days. Using the frequency table below, classify a new day with Sunny outlook, Cool temperature, High humidity and Strong wind, without smoothing. Find its normalized No posterior.
-
-| Evidence | Given Yes | Given No |
-| --- | ---: | ---: |
-| Class prior | $9/14$ | $5/14$ |
-| Sunny outlook | $2/9$ | $3/5$ |
-| Cool temperature | $3/9$ | $1/5$ |
-| High humidity | $3/9$ | $4/5$ |
-| Strong wind | $3/9$ | $3/5$ |
-
-**Solution**
-
-| Class | Prior times conditional probabilities |
-|---|---|
-| Yes | $(9/14)(2/9)(3/9)(3/9)(3/9)\approx0.0053$ |
-| No | $(5/14)(3/5)(1/5)(4/5)(3/5)\approx0.0206$ |
-
-1. Count each feature value within each class. For example, 3 of the 9 Yes days have Strong wind.
-2. Multiply the prior by the four conditional probabilities in each column.
-3. Normalize the No score by the sum of both scores.
-
-**Result:** choose **No**, with posterior about $0.795$ under this model.
-
-Without smoothing, a single unseen feature value can zero out an entire score. With add-$\alpha$ smoothing, use $(n_{vc}+\alpha)/(n_c+K\alpha)$ for a categorical feature with $K$ possible values. For text, replace $n_c$ with the number of training tokens in the class and $K$ with the vocabulary size.
-
-A more general **$m$-estimate** is $(n_{vc}+m p_v)/(n_c+m)$, where $p_v$ is the prior probability of value $v$ and $m$ is the weight of that prior in equivalent observations. Add-one smoothing uses $p_v=1/K$ and $m=K$.
-
-The bag-of-words model is efficient for sparse text. Correlated features can effectively count the same evidence twice, and its probabilities may be poorly calibrated.
+In multinomial text classification a word that occurs twice contributes twice to the score. For long documents, sum log probabilities to avoid underflow.
 
 ### Bayesian belief networks
 
@@ -336,27 +282,15 @@ Naive Bayes imposes one simple dependence structure. A belief network allows a r
 
 *Each node has a distribution conditioned on its parents. The table gives a different campfire distribution for each storm and bus-group combination.*
 
-A **Bayesian belief network** is a directed acyclic graph in which $P(X_1,\dots,X_m)=\prod_iP(X_i\mid\operatorname{pa}(X_i))$. If $A\to B$ and $A\to C$, then $P(A,B,C)=P(A)P(B\mid A)P(C\mid A)$. Knowing $A$ makes $B$ and $C$ conditionally independent in this graph.
+A **Bayesian belief network** is a directed acyclic graph with a probability distribution per node. The joint probability factors as $P(X_1,\dots,X_m)=\prod_iP(X_i\mid\operatorname{pa}(X_i))$, where $\operatorname{pa}(X_i)$ are the parents of $X_i$. A root uses its prior. For $A\to B$ and $A\to C$, the factorization is $P(A)P(B\mid A)P(C\mid A)$. Observing $B$ can change beliefs about $C$ through $A$. Given $A$, the children are conditionally independent.
 
-A node’s conditional probability table gives one distribution for each assignment of its parents. To infer a marginal, clamp any evidence and sum the joint product over unobserved variables. For example, $P(B)=\sum_a P(A=a)P(B\mid A=a)$. Variable elimination organizes these sums to avoid repeated work. With fully observed training data and a fixed graph, estimate each table from counts within each parent configuration. With missing or hidden variables, expected counts can replace observed counts.
+A conditional probability table has one distribution per parent assignment. For a marginal, sum over other variables, as in $P(B)=\sum_a P(A=a)P(B\mid A=a)$. For a conditional, fix the observations, sum over other unknowns, and divide by the probability of the observations. Variable elimination reuses intermediate sums. Fit a known graph from counts within each parent assignment, using expected counts for hidden entries.
 
 When the network structure is known but some variables are hidden, one option is to maximize the observed-data log-likelihood by gradient ascent. For a conditional probability entry $w_{ijk}$, the contribution of one observation to its gradient is the posterior expected count of that entry divided by $w_{ijk}$, for $w_{ijk}>0$.
 
 Each conditional probability row must stay nonnegative and sum to 1. If the graph itself is unknown, learning its edges also requires a structure search or a separate procedure.
 
-**Worked example Belief-network inference.**
-
-> **Question**
->
-> Given $P(A=1)=0.3$, $P(B=1\mid A=1)=0.8$ and $P(B=1\mid A=0)=0.1$, calculate $P(B=1)$ and then $P(A=1\mid B=1)$.
-
-**Solution**
-
-$$
-P(B=1)=0.3(0.8)+0.7(0.1)=0.31.
-$$
-
-**Result:** $P(B=1)=0.31$ and $P(A=1\mid B=1)=0.24/0.31\approx0.7742$. Inference combines the alternatives for the unknown parent; it does not simply copy a conditional-table entry.
+In the diagnostic example, $M\to S$ gives a disease prior at $M$ and symptom likelihoods at $S$. Divide $P(M)P(S\mid M)$ by the sum of both joint terms that can produce $S$.
 
 ### Learning with latent variables
 
@@ -369,25 +303,13 @@ $$
 
 In an HMM, expected state and transition counts replace component memberships. Exact EM cannot decrease observed-data likelihood, but can converge to different local solutions from different initializations.
 
-**Worked example EM mean updates.**
-
-> **Question**
->
-> Two Gaussian components have equal prior weights and the same known variance, but unknown means. Explain how one EM iteration assigns points and updates the means.
-
-**Solution**
-
-1. **E-step:** normalize each component’s weighted density to obtain responsibility $r_{ik}$ for point $x_i$.
-2. **M-step:** update each mean using $\mu_k=\sum_i r_{ik}x_i/\sum_i r_{ik}$.
-3. **Repeat:** continue until improvement is small.
-
-**Result:** Each point contributes to both means in proportion to its responsibility.
+In a Gaussian mixture, the E-step finds each point’s membership probabilities. The M-step updates each mean using those probabilities as weights.
 
 ## Exercises
 
-- **2A.** A classifier gets 90 out of 100 test cases right. Estimate the standard error and approximate 95% interval. State the assumptions.
-- **2B.** Classify “meeting meeting” using the same vocabulary and counts. Explain how repeated tokens affect the score.
-- **2C.** In the PlayTennis example, suppose only Sunny outlook and Strong wind are observed. Compare the Yes and No scores using just these two features.
+- **2A.** A classifier gets 90 out of 100 test cases right. Estimate the standard error and approximate 95% interval. State the assumptions. #chapter-practice
+- **2B.** Classify “meeting meeting” with multinomial Naive Bayes and add-one smoothing. In vocabulary order (free, win, meeting), the spam counts are $(3,2,0)$ and ham counts are $(0,1,4)$. Use equal class priors. Explain how repeated tokens affect the score. #chapter-practice
+- **2C.** Classify a day with Sunny outlook and Strong wind using categorical Naive Bayes. Of 9 Play = Yes days, 2 were Sunny and 3 had Strong wind. Of 5 Play = No days, 3 were Sunny and 3 had Strong wind. Compare the two class scores without smoothing. #chapter-practice
 
 ## Answers
 

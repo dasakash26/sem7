@@ -17,8 +17,26 @@ Reviewed 5 December 2026. The [Classroom archive](classroom%20contents.md) cover
 
 Cross-checked the chapters against the teacher-share examples and the saved video summaries. Added the class scaling and spam examples, the XOR inequality proof, and the feedforward matrix conventions. Expanded HMM and CRF traceback, the RBM update, next-word prediction, and the reasoning behind the LDA, SVM, and RL steps. See the source ranges above and the [teacher chat index](Teacher%20Chat%20Index.md).
 
+## Worked-example sources
+
+Chapter worked examples follow the saved class examples and the 2026 CT questions. A numerical extension identifies any assumptions it adds to the CT question or class setup. The original finals and optional worked practice are in the question bank.
+
+| Chapter | Class material used for the worked examples | 2026 CT anchors |
+|---|---|---|
+| 1. ML Basics | [Lecture 2](YT%20Transcript/Lecture_02_Stages_of_Machine_Learning_Introduction_to_ML_Part_2.md) · [Lecture 3](YT%20Transcript/Lecture_03_Feature_Engineering_Model_Selection_Introduction_to_ML_Part_3.md) · [Lecture 9](YT%20Transcript/Lecture_09_Feed_Forward_Neural_Network_Part_2.md) | CT1 B Q1(a) feature engineering |
+| 2. Evaluation and Bayes | [Lecture 3](YT%20Transcript/Lecture_03_Feature_Engineering_Model_Selection_Introduction_to_ML_Part_3.md) · [Lecture 4](YT%20Transcript/Lecture_04_Bayesian_Learning_Part_1.md) · [Lecture 5](YT%20Transcript/Lecture_05_Bayesian_Learning_Part_2.md) | CT1 A Q1(c) study habits and CT1 B Q1(b) diagnostic probability |
+| 3. Neural Networks | [Lecture 7](YT%20Transcript/Lecture_07_Perceptrons_Multi_Layer_Perceptrons_MLPs.md) | CT1 A Q2(a) AND and CT1 B Q2(a) NAND |
+| 4. Feedforward and Graphical Models | [Lecture 10](YT%20Transcript/Lecture_10_Markov_Chain_and_Hidden_Markov_Model.md) · [HMM revision](YT%20Transcript/Revision_01_Markov_Chain_and_Hidden_Markov_Model.md) · [CRF class chat](Teacher%20Chats/CRF%20-%20Training%20and%20Marginals.md) | CT1 A Q2(b–c) backpropagation and HMM, CT1 B Q2(b) weather |
+| 5. Probabilistic Networks | [Hopfield](Teacher%20Chats/Hopfield%20-%20Weights.md) · [BM and RBM](Teacher%20Chats/RBM%20-%20Reconstruction%20and%20Training.md) · [Lecture 18](YT%20Transcript/Lecture_18_Restricted_Boltzmann_Machines_RBM.md) · [Autoencoders](Teacher%20Chats/Autoencoders.md) · [Sigmoid](Teacher%20Chats/Sigmoid%20Networks.md) | CT2 A Q1(a–b) recall, sigmoid and autoencoders |
+| 6. Deep Learning | [Training](Teacher%20Chats/Deep%20Learning%20-%20Training.md) · [Lecture 22](YT%20Transcript/Lecture_22_Regularization_Optimization_in_Deep_Neural_Networks.md) · [CNN](Teacher%20Chats/CNN%20-%20Simulation.md) · [RNN](Teacher%20Chats/RNN%20-%20Simulation.md) · [Lecture 24](YT%20Transcript/Lecture_24_Recursive_Recurrent_Nets.md) | CT2 A Q2(a–c) sequence, regularization and GD, CT2 B Q1(b) CNN |
+| 7. Classification and Clustering | [Lecture 25](YT%20Transcript/Lecture_25_Linear_and_Logistic_Regression.md) · [Lecture 26](YT%20Transcript/Lecture_26_Linear_Discriminant_Analysis_LDA.md) · [Lecture 27](YT%20Transcript/Lecture_27_Support_Vector_Machine_for_Linearly_Separable_data.md) · [Lecture 28](YT%20Transcript/Lecture_28_Support_Vector_Machine_for_Non_linearly_separable_data.md) · [Lecture 29](YT%20Transcript/Lecture_29_KNN_K_Means_Clustering_Decision_Tree.md) · [K-means class chat](Teacher%20Chats/K-means%20-%20Simulation.md) | CT2 B Q2(b) K-means |
+| 8. Reinforcement Learning | [Lecture 30](YT%20Transcript/Lecture_30_Reinforcement_Learning_Part_1.md) · [Lecture 31](YT%20Transcript/Lecture_31_Reinforcement_Learning_Part_2.md) · [Lecture 32](YT%20Transcript/Lecture_32_Reinforcement_Learning_Part_3.md) · [Lecture 33](YT%20Transcript/Lecture_33_Reinforcement_Learning_Part_4.md) · [Lecture 34](YT%20Transcript/Lecture_34_Reinforcement_Learning_Part_5.md) · [Lecture 35](YT%20Transcript/Lecture_35_Reinforcement_Learning_Part_6.md) · [RL class chat](Teacher%20Chats/RL%20-%20Complete%20Lessons.md) | Class examples |
+
+[[ML/RB Teaching#RB’s 2026 class tests|2026 CT papers and questions]] · [[ML/PY Question Bank#Semester papers|Past papers and practice]]
+
 ## Checks that affect what to study
 
+- **Bayesian networks.** Lecture 05’s saved summary equates a missing direct edge with independence. A common parent can make two nodes dependent through an indirect path. The chapter shows when conditioning on that parent makes them independent.
 - **Day 31 K-means.** Both teacher-shared simulations start at $(2,3)$ and $(8,7)$. Gemini gives a different second seed. The chapter uses the teacher-chat data and the recomputed WCSS of 6.5.
 - **Day 31 ID3.** The ten records give Humidity High $(3Y,2N)$ and Normal $(4Y,1N)$. Outlook still gives the highest information gain.
 - **Day 33 Bellman example.** Checking both actions at both states gives Right at A and Left at B, with values $590/19$ and $550/19$. The teacher chat and Gemini summary give a different final policy.

@@ -15,7 +15,7 @@
               reward r_(t+1), state s_(t+1)
 ```
 
-A robot must reach a goal while avoiding obstacles. It is not given the correct move for every position; it tries actions and receives feedback. **Reinforcement learning** learns how to act from that interaction.
+**Reinforcement learning** learns from actions and rewards. A navigation robot tries moves and receives feedback while seeking a goal and avoiding obstacles.
 
 | Component | Meaning | Navigation example |
 |---|---|---|
@@ -56,7 +56,7 @@ These distinctions answer different questions and can overlap.
 | Contextual bandit | Immediate reward conditioned on current context. Actions are evaluated for their immediate payoff. | Choose an ad using page features. |
 | Markov decision process (MDP) | Actions affect future states and rewards | Choose a route to a goal. |
 
-A bandit receives feedback only for the selected action. **Exploration** gathers information about uncertain actions; **exploitation** uses the action currently estimated best. A greedy action is best under current estimates and may differ from the truly best arm.
+A bandit sees rewards only for chosen actions. **Exploration** tests uncertain options. **Exploitation** chooses the action with the best current estimate, which may still be wrong.
 
 **Sample-average estimate.** After observing reward $r$ for action $a$,
 
@@ -65,18 +65,6 @@ Q(a)\leftarrow Q(a)+\frac{r-Q(a)}{N(a)}.
 $$
 
 Here $N(a)$ includes the new observation. The update equals the old total plus the new reward, divided by the new count; it calculates the mean without storing all past rewards.
-
-**Worked sample average.**
-
-> **Question**
->
-> Three rewards for an action averaged 4. Its fourth reward is 8. Find the updated sample-average estimate.
-
-**Solution**
-
-The count becomes 4, so $Q'=4+(8-4)/4=5$.
-
-**Result:** the new estimate is 5.
 
 | Strategy | Decision rule |
 |---|---|
@@ -88,7 +76,7 @@ The count becomes 4, so $Q'=4+(8-4)/4=5$.
 
 ### Worked bandit means and regret
 
-> **Question**
+> **Question** #lecture-35 #adapted #class-like
 >
 > Arms A, B and C pay 10 on success and 0 otherwise, with success probabilities 0.2, 0.5 and 0.8. Find their expected rewards and the best arm. Calculate expected regret if B is selected ten times. Five observed rewards for A are $0,10,0,0,10$; estimate its mean from these samples.
 
@@ -102,7 +90,7 @@ For a unique greedy arm among $K$ arms, uniform exploration in $\epsilon$-greedy
 
 ## 8.2 Returns, values, and Bellman equations
 
-An MDP specifies states, actions, transition and reward probabilities, and a discount factor $\gamma$. For example, a robot's position can be its state if that position and the chosen move determine the probabilities of the next position and reward. If the battery level also affects movement, include it in the state. This is the **Markov property**: the stated information and action suffice to predict the distribution of the next outcome. A deterministic policy chooses one action per state. A stochastic policy specifies the chances of each action.
+An MDP specifies states, actions, transition and reward probabilities, and discount $\gamma$. The **Markov property** says the current state and action determine the distribution of the next outcome. If battery level affects a robot’s movement, include it in the state. A deterministic policy picks one action per state. A stochastic policy gives action probabilities.
 
 ### Return and discounting
 
@@ -118,17 +106,17 @@ $$
 - **$\gamma=1$:** no discounting; an episodic return still needs suitable termination and finiteness assumptions.
 - **Terminal state:** no further rewards, so its continuation value is zero.
 
-**Worked return.**
+**Worked discounted return**
 
-> **Question**
+> **Question** #class
 >
-> An episode pays rewards 2 then 4 and terminates. With $\gamma=0.5$, find $G_0$.
+> In the episode A→B→C→T, where T is terminal, the rewards are 2, 3 and 5. Find the return from each state at $\gamma=0.9$.
 
 **Solution**
 
-At the terminal time $T$, set $G_T=0$. Work backward: the last return is 4, then $G_0=2+0.5(4)=4$.
+Start at terminal state T, whose continuation value is zero. Going backward, C has $5+0.9(0)=5$. B has $3+0.9(5)=7.5$. A has $2+0.9(7.5)=8.75$.
 
-**Result:** $G_0=4$.
+**Result.** The returns from A, B and C are $(8.75,7.5,5)$.
 
 ### State values and action values
 
@@ -148,23 +136,7 @@ $$
 \sum_{s',r}p(s',r\mid s,a)[r+\gamma V(s')].
 $$
 
-Here $L^\pi$ names the backup operation; it is not a training loss. The true policy value is a fixed point, $V^\pi=L^\pi V^\pi$: applying the backup leaves it unchanged.
-
-**Worked backup.**
-
-> **Question**
->
-> From state S, Stop pays 2 and terminates; Continue pays 1 and reaches a state currently valued at 4. Let $\gamma=0.9$. Find each action’s backup, the policy backup for probabilities (Stop 0.25, Continue 0.75), and the optimal backup.
-
-**Solution**
-
-| Action | Immediate reward | Discounted continuation | Backup value |
-|---|---:|---:|---:|
-| Stop | 2 | 0 | 2 |
-| Continue | 1 | $0.9(4)$ | 4.6 |
-
-The policy-weighted backup is $0.25(2)+0.75(4.6)=3.95$. Compare the two action values to choose an action.
-**Result.** The policy backup is 3.95. The optimal backup is 4.6, from Continue.
+$L^\pi$ denotes the backup. The true policy value is its fixed point, $V^\pi=L^\pi V^\pi$.
 
 The optimal Bellman operator therefore replaces the policy average with a maximum:
 
@@ -195,7 +167,7 @@ For the two-action example, a Continue successor value of 4 gives a value-iterat
 
 ### Worked policy iteration and value iteration
 
-> **Question**
+> **Question** #lecture-32
 >
 > A deterministic continuing MDP has transitions A–Left→A with reward 2, A–Right→B with reward 5, B–Left→A with reward 1, and B–Right→B with reward 3. Let $\gamma=0.5$. Starting with Left in both states, perform policy iteration. Also show synchronous value iteration from zero.
 
@@ -221,7 +193,7 @@ For **synchronous value iteration**, use only the preceding row for every backup
 
 ### Worked discounted MDP with a rewarding loop
 
-> **Question**
+> **Question** #teacher-chat
 >
 > A–Left→A pays 2; A–Right→B pays 5; B–Left→A pays 1; B–Right→T pays 10 and terminates. All transitions are deterministic and $\gamma=0.9$. Find the optimal values and policy, allowing the agent to continue indefinitely.
 
@@ -263,21 +235,6 @@ $$
 
 The term in brackets is a prediction error; learning rate $\alpha$ controls how much of it is corrected. **Bootstrapping** means that the target itself contains a current learned estimate. TD bootstraps; ordinary episodic MC uses the completed return.
 
-**Same episode, different targets.**
-
-> **Question**
->
-> Rewards are 1 then 4, followed by termination. Let $\gamma=0.9$, $V(s)=2$, $V(s\prime)=3$ and $\alpha=0.5$. Find the first-state target and updated value using MC and TD(0).
-
-**Solution**
-
-| Method | Target for the first state | Updated value |
-|---|---|---:|
-| MC | $1+0.9(4)=4.6$ after the episode | $2+0.5(4.6-2)=3.3$ |
-| TD(0) | $1+0.9(3)=3.7$ after one transition | $2+0.5(3.7-2)=2.85$ |
-
-**Result:** MC updates the value to $3.3$ after observing the rest of the episode. TD(0) updates it to $2.85$ after one transition, using the current successor estimate.
-
 ### Monte Carlo prediction and control
 
 After a complete episode, calculate returns backward with $G_t=r_{t+1}+\gamma G_{t+1}$. Average the returns observed for each state to estimate its value. An incremental sample mean uses $V(s)\leftarrow V(s)+[G-V(s)]/N(s)$, where $N(s)$ counts included returns after adding the new one.
@@ -288,7 +245,7 @@ After a complete episode, calculate returns backward with $G_t=r_{t+1}+\gamma G_
 
 **Worked repeated-state episode**
 
-> **Question**
+> **Question** #unverified
 >
 > The episode is A→B→A→C→T, with rewards $2,3,4,10$ and $\gamma=1$. With no earlier samples, calculate the first-visit and every-visit MC estimates of A.
 
@@ -300,9 +257,9 @@ The first A has return $2+3+4+10=19$; the later A has return $4+10=14$. First-vi
 
 **Worked MC estimates across episodes**
 
-> **Question**
+> **Question** #class
 >
-> Use first-visit MC with $\gamma=1$ on: (1) A→B→C→T with rewards $(2,3,5)$; (2) A→C→T with rewards $(1,6)$; (3) B→C→T with rewards $(4,2)$. Calculate the final state estimates.
+> Use first-visit Monte Carlo with $\gamma=1$. Episode 1 is A→B→C→T with rewards $(2,3,5)$. Episode 2 is A→C→T with rewards $(1,6)$. Calculate the state estimates.
 
 **Solution**
 
@@ -310,15 +267,14 @@ The first A has return $2+3+4+10=19$; the later A has return $4+10=14$. First-vi
 |---:|---:|---:|---:|
 | 1 | $2+3+5=10$ | $3+5=8$ | 5 |
 | 2 | $1+6=7$ | Not visited | 6 |
-| 3 | Not visited | $4+2=6$ | 2 |
 
 Average only episodes visiting the state; a missing visit contributes no sample.
 
-**Result:** $V(A)=17/2=8.5$, $V(B)=14/2=7$, $V(C)=13/3\approx4.3333$.
+**Result:** $V(A)=17/2=8.5$, $V(B)=8/1=8$, and $V(C)=11/2=5.5$.
 
 ### Worked TD(0) across two episodes
 
-> **Question**
+> **Question** #lecture-34
 >
 > Repeat A→B→C→T twice, with rewards $(2,3,10)$, $\alpha=0.5$, $\gamma=0.9$ and all initial values zero. Update online in travel order. Find values after each episode and the true values of this deterministic chain.
 
@@ -349,18 +305,19 @@ $$
 
 **Q-learning loop:** choose an action (often with exploration), observe reward and next state, form the reward-plus-best-next-value target, update the selected $Q(s,a)$, and continue. The bracketed term is **target − current estimate**. Its sign decides whether that action's value rises or falls.
 
-**Worked update**
+**Worked Q-learning update**
 
-> **Question**
+> **Question** #class
 >
-> Given $Q(s,a)=2$, reward 1, best next-action value 4, $\gamma=0.9$ and $\alpha=0.5$, calculate the Q-learning target, error and updated value. The next state is nonterminal.
+> In a gridworld, $Q(S_1,\text{Right})=0$. Moving right gives reward $-1$ and reaches $S_2$, where the best action has value 8. Use $\gamma=0.9$ and $\alpha=0.5$. Find the Q-learning target and updated estimate.
 
 **Solution**
 
-1. **Current estimate:** $Q(s,a)=2$.
-2. **Target:** reward 1 plus $0.9$ times the best next value 4 gives 4.6.
-3. **Error:** $4.6-2=2.6$.
-**Result:** The target is $4.6$, the error is $2.6$, and the new estimate is $2+0.5(2.6)=3.3$.
+1. **Target.** Add the current reward and discounted next estimate, $-1+0.9(8)=6.2$.
+2. **Error.** Subtract the old estimate, $6.2-0=6.2$.
+3. **Update.** Move halfway toward the target, $0+0.5(6.2)=3.1$.
+
+**Result.** The updated estimate is $Q(S_1,\text{Right})=3.1$. The high continuation value outweighs the immediate cost.
 
 **Terminal transition:** remove the continuation term; the target is just the final reward. The behavior policy may explore while the update targets greedy behavior, making Q-learning **off-policy**.
 
@@ -372,7 +329,7 @@ $$
 Q(s,a)\leftarrow Q(s,a)+\alpha[r+\gamma Q(s',a')-Q(s,a)].
 $$
 
-The name records the sampled sequence **state, action, reward, next state, next action**. Q-learning instead uses the largest next-state action value. If the next state has action values 8 and 4 but exploration selects the action valued at 4, SARSA bootstraps from 4; Q-learning bootstraps from 8. Both omit continuation when the next state is terminal.
+SARSA uses the sampled **state, action, reward, next state, next action**. If next-state values are 8 and 4 and exploration picks 4, SARSA bootstraps from 4 and Q-learning from 8. Both omit continuation at terminal states.
 
 ### Off-policy Monte Carlo
 
@@ -383,21 +340,6 @@ $$
 $$
 
 For action-probability ratios $0.8/0.4$ and $0.5/0.5$, the trajectory weight is 2. Behavior must assign positive probability to actions the target might choose; otherwise the required experience cannot be sampled.
-
-**Worked importance-sampling estimates.**
-
-> **Question**
->
-> Two sampled returns are 4 and 2, with importance weights 2 and 1. Calculate the ordinary and weighted importance-sampling estimates.
-
-**Solution**
-
-| Estimate from $m$ sampled returns | Formula | Returns $(4,2)$, weights $(2,1)$ |
-|---|---|---:|
-| Ordinary importance sampling | $\frac1m\sum_i\rho_iG_i$ | 5 |
-| Weighted importance sampling | $\sum_i\rho_iG_i/\sum_i\rho_i$ | $10/3$ |
-
-**Result:** Both numerators are $2(4)+1(2)=10$. The ordinary estimate divides by the sample count 2 to give $5$. The weighted estimate divides by the total weight 3 to give $10/3$.
 
 The weighted denominator must be positive. Long products can create high variance, so a few trajectories may dominate an estimate.
 
@@ -419,25 +361,25 @@ $$
 \Delta\theta_t=\alpha\gamma^tG_t\nabla_\theta\log\pi_\theta(a_t\mid s_t).
 $$
 
-The log-policy gradient describes how to increase the selected action's probability. The return tells the update how strongly to move in that direction. A state-dependent baseline $b(s_t)$ lets the update use $G_t-b(s_t)$, the return above or below a reference for that state. This can reduce variance while preserving the expected gradient.
+The log-policy gradient raises the chosen action’s probability, scaled by its return. A state baseline lets the update use $G_t-b(s_t)$, reducing variance without changing the expected gradient.
 
 **Small policy update.**
 
-> **Question**
+> **Question** #class
 >
-> Action 1 has probability $p=\sigma(\theta)$ with $\theta=0$. It is sampled at step 0 and returns 4. Use REINFORCE with learning rate 0.1 and no baseline. Find the new $\theta$ and action probability.
+> A policy chooses Right with probability $p=\sigma(\theta)$, initially with $\theta=0$. The agent chooses Right at step 0 and gets return 10. Use REINFORCE with learning rate $0.1$ and no baseline. Find the updated $\theta$ and probability of Right.
 
 **Solution**
 
 1. **Initial probability:** $p=\sigma(0)=0.5$.
-2. **Log-probability gradient:** $\partial\log p/\partial\theta=1-p=0.5$.
-3. **Update:** $\theta'=0+0.1(4)(0.5)=0.2$.
+2. **Log-probability gradient:** differentiating $\log p$ gives $(1/p)\,dp/d\theta$. Since $p$ is sigmoid, $dp/d\theta=p(1-p)$, leaving $1-p=0.5$.
+3. **Update:** $\theta'=0+0.1(10)(0.5)=0.5$.
 
-**Result:** $p'=\sigma(0.2)\approx0.5498$; the rewarded action becomes more likely.
+**Result:** $p'=\sigma(0.5)\approx0.6225$; the rewarded action becomes more likely.
 
 ### UCT and tree search
 
-**Upper Confidence bounds applied to Trees (UCT)** balances promising actions against uncertain ones during simulated search. Each child represents a possible continuation; rollouts estimate the return from exploring it.
+**Upper Confidence bounds applied to Trees (UCT)** balances promising actions against uncertain ones during simulated search. Each child represents a possible continuation. Rollouts, or simulated continuations, estimate the return from exploring that branch.
 
 $$
 \text{score}_i=\bar G_i+c\sqrt{\frac{\ln N}{n_i}}.
@@ -477,23 +419,23 @@ UCT requires a way to simulate future states. Its backup here averages rollout r
 
 ## Exercises
 
-- **8A.** Contrast value iteration and policy iteration. Repeat the two-action backup when the continuation state's value falls from 4 to 1.
-- **8B.** Update $Q(s,a)=1$ after reward 2 with $\gamma=0.9$, best next Q-value 3 and $\alpha=0.25$. Repeat with a terminal next state.
-- **8C.** Compare MC and TD targets. Explain how UCT selects a child and updates the tree.
-- **8D.** For rewards $-1,-1,10$ and $\gamma=0.9$, calculate the return before the first reward.
-- **8E.** Recompute the ordinary and weighted importance-sampling estimates for returns $(4,2)$ and weights $(2,1)$.
-- **8F.** Reproduce the one-step REINFORCE example and explain why action 1 becomes more likely.
+- **8A.** Contrast value iteration and policy iteration. In a deterministic MDP, A–Left→A pays 2, A–Right→B pays 5, B–Left→A pays 1 and B–Right→B pays 3. Use $\gamma=0.5$ and initial values $V(A)=V(B)=0$ to show the first synchronous value-iteration sweep. #chapter-practice
+- **8B.** Update $Q(s,a)=1$ after reward 2 with $\gamma=0.9$, best next Q-value 3 and $\alpha=0.25$. Repeat with a terminal next state. #chapter-practice
+- **8C.** Compare MC and TD targets. Explain how UCT selects a child and updates the tree. #chapter-practice
+- **8D.** For rewards $-1,-1,10$ and $\gamma=0.9$, calculate the return before the first reward. #chapter-practice
+- **8E.** Calculate the ordinary and weighted importance-sampling estimates for returns $(4,2)$ and weights $(2,1)$. #chapter-practice
+- **8F.** A policy chooses Right with probability $\sigma(\theta)$, initially with $\theta=0$. It chooses Right and gets return 10. With no baseline and learning rate $0.1$, calculate the REINFORCE update and explain why Right becomes more likely. #chapter-practice
 
 ## Answers
 
 | Exercise | Answer |
 |---|---|
-| 8A | Policy iteration alternates evaluation and improvement; value iteration uses optimal backups. Continue gives 1.9, so choose Stop at 2. |
+| 8A | Policy iteration alternates evaluation and improvement. Value iteration takes the best action backup at each step. From zero continuation values, A gives $\max(2,5)=5$ and B gives $\max(1,3)=3$. |
 | 8B | Nonterminal target 4.7 and updated value 1.925; terminal target 2 and updated value 1.25. |
 | 8C | MC uses a completed return; TD bootstraps from the next estimate. UCT selects using mean return plus exploration bonus and backs up sampled returns. |
 | 8D | $-1+0.9(-1)+0.9^2(10)=6.2$. |
 | 8E | Ordinary estimate 5; weighted estimate $10/3$. |
-| 8F | $\theta'=0.2$ and $p'=\sigma(0.2)\approx0.5498$. The positive return weights a gradient increasing the sampled action's log-probability. |
+| 8F | $\theta'=0.5$ and $p'=\sigma(0.5)\approx0.6225$. The positive return weights a gradient increasing the sampled action's log-probability. |
 
 ---
 

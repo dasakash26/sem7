@@ -6,11 +6,11 @@
 
 ## 3.1 From a threshold neuron to an MLP
 
-A neuron turns several input signals into one output. Its weights determine which signals matter; the bias shifts when it activates. A network combines many such units so simple decisions can build more complex ones.
+A neuron combines inputs into one output. Its weights control each input’s influence, and its bias shifts the activation threshold.
 
 **One neuron's computation**
 
-1. **Combine:** compute the weighted score $z=w^Tx+b$.
+1. **Combine:** multiply each input by its matching weight, add the products, then add the bias. The shorthand $z=w^Tx+b$ means $z=w_1x_1+\cdots+w_dx_d+b$ for $d$ inputs.
 2. **Activate:** apply a step or smooth function to obtain an output.
 3. **Learn:** adjust weights using a rule appropriate to the model.
 
@@ -27,21 +27,6 @@ The **activation function** $g$ maps the weighted score to the output $a=g(z)$. 
 | Tanh | $\tanh(z)$ | Zero-centered output with derivative $1-\tanh^2(z)$ |
 | ReLU | $\max(0,z)$ | Common hidden activation with derivative 1 for positive inputs and 0 for negative inputs |
 
-**Worked neuron.**
-
-> **Question**
->
-> Given $x=(2,3)$, $w=(0.4,0.3)$ and $b=-0.5$, find the score and outputs for a step activation and a sigmoid activation. How do weights and bias affect the boundary?
-
-**Solution**
-
-1. **Score:** $z=0.4(2)+0.3(3)-0.5=1.2$.
-2. **Step output:** 1 because $z\ge0$.
-3. **Sigmoid output:** $\sigma(1.2)\approx0.769$.
-4. **Boundary:** for $w_2\ne0$, $x_2=-(w_1/w_2)x_1-b/w_2$; weights set its slope and bias its intercept.
-
-**Result:** The same score produces a hard class 1 or a smooth activation of about 0.769.
-
 **Why activation matters.** Two linear layers still produce a linear rule:
 
 $$
@@ -50,7 +35,7 @@ $$
 
 A nonlinear activation between them changes what the composition can represent. This is why adding hidden units alone is insufficient if every layer remains linear.
 
-An **MLP** passes outputs through nonlinear hidden layers without recurrent feedback. Hidden units combine simple boundaries into complex decisions; a deep MLP has multiple hidden layers. Chapter 4 develops training.
+An **MLP** passes activations through nonlinear hidden layers without feedback. Hidden units combine simple boundaries into complex decisions. A deep MLP has several hidden layers.
 
 ### Early models and network topologies
 
@@ -68,7 +53,7 @@ A **neuron model** describes how one unit computes or learns. A **network topolo
 | Recurrent neural network (RNN) | Combines the current input with the previous hidden state using the same weights at each step. | The state carries context so *good* can be interpreted differently in *not good* and *very good*. |
 | Modular neural network (MNN) | Uses specialized subnetworks that exchange selected outputs. Modules can process separate inputs, combine lower-level results, or refine an earlier prediction. | Separate image and text modules contribute to a product classification. |
 
-The early progression was from fixed logical units to Rosenblatt’s trainable perceptron and then to linear adaptive units. MADALINE combined several ADALINE units. Differentiable hidden layers and backpropagation made it practical to learn the internal representations of an MLP.
+Rosenblatt’s perceptron made logical units trainable. ADALINE used a linear adaptive unit, and MADALINE combined several of them. Differentiable hidden layers let backpropagation train internal representations.
 
 A binary sigmoid maps to $(0,1)$ and the bipolar sigmoid $2\sigma(z)-1$ maps to $(-1,1)$. The sign or step function gives a hard decision, while a piecewise-linear or smooth activation can preserve differences in input scores. Activations used with backpropagation need a derivative almost everywhere.
 
@@ -91,7 +76,7 @@ Score: w dot x + b --> Threshold --> Predicted class
 
 **Learning from mistakes.** A perceptron compares the predicted class with the target. A missed positive should raise that example's score; a false positive should lower it. Multiplying the signed error by the input adjusts the weights in exactly that direction.
 
-For $0/1$ targets, predict $\hat y=\mathbf 1[w^Tx+b\ge0]$ and update a misclassified example by
+For $0/1$ targets, $\hat y=\mathbf 1[w^Tx+b\ge0]$ means predict 1 when the condition in brackets is true, and 0 otherwise. The learning rate $\eta$ sets how big a correction to make. Update a misclassified example by
 
 $$
 w\leftarrow w+\eta(y-\hat y)x,\qquad b\leftarrow b+\eta(y-\hat y).
@@ -107,65 +92,87 @@ $$
 w\leftarrow w+\eta yx,\qquad b\leftarrow b+\eta y.
 $$
 
-This convention deliberately updates boundary points too. For $x=(2,1)$, $w=(0,0)$, $b=0$, $y=-1$ and $\eta=0.1$, it gives $w'=(-0.2,-0.1)$ and $b'=-0.1$. The new score is $-0.6$, so the new signed margin is $0.6$.
+This convention also updates points with zero margin so they can move away from the decision boundary.
 
 Do not put a 0/1 label directly into $y(w^Tx+b)$: when $y=0$, the product is always zero and `margin < 0` can never detect a negative-class mistake. Convert using $y_{\pm}=2y_{01}-1$, or use the 0/1 prediction-error rule above. Perceptron loss $\max(0,-m)$ also differs from SVM hinge loss $\max(0,1-m)$.
 
-**Worked perceptron update.**
+**Worked update on a NAND example**
 
-> **Question**
+> **Question** #ct1-2026-set-b #adapted
 >
-> Given $x=(1,1)$, $w=(0.1,-0.2)$, $b=-0.2$, target $y=1$ and learning rate $\eta=0.1$, perform one perceptron update.
+> Train a perceptron for one step on the NAND input $(1,1)$ with target 0. Start at $w=(0,0)$ and $b=0$, use $\eta=1$, and predict 1 when the score is zero or positive. Show the update.
 
 **Solution**
 
-1. **Predict:** $z=0.1-0.2-0.2=-0.3$, so $\hat y=0$.
-2. **Error:** $y-\hat y=1$.
-3. **Weights:** $w'=w+0.1(1)x=(0.2,-0.1)$.
-4. **Bias:** $b'=-0.2+0.1=-0.1$.
+1. **Predict.** The starting score is 0, so $\hat y=1$.
+2. **Find the error.** $y-\hat y=0-1=-1$.
+3. **Update.** $w'=(0,0)+1(-1)(1,1)=(-1,-1)$ and $b'=0+1(-1)=-1$.
 
-**Result:** $w'=(0.2,-0.1)$ and $b'=-0.1$.
+**Result.** The same row now scores $-3$ and predicts 0. Training must continue because $(0,0)$ still scores $-1$ and should predict 1.
 
-| Gate | Weights | Bias |
-| --- | --- | ---: |
-| AND | $(1,1)$ | $-1.5$ |
-| OR | $(1,1)$ | $-0.5$ |
-| NAND | $(-1,-1)$ | $1.5$ |
-| NOT | $-1$ | $0.5$ |
-| NOR | $(-1,-1)$ | $0.5$ |
-
-For OR, use a threshold between 0 and 1 on the sum of the inputs. The same approach works for other linearly separable gates.
+To **implement** a gate, derive weights from its truth table. To **train** it, use the given starting values, learning rate, and row order.
 
 ### Worked AND gate
 
-> **Question**
+> **Question** #ct1-2026-set-a
 >
-> Realize AND with one perceptron. Use binary inputs and output 1 when the score is nonnegative.
+> Draw and explain how a single perceptron works. Then implement AND for binary inputs $x_1,x_2$. Find weights and a bias for $z=w_1x_1+w_2x_2+b$ with output 1 for $z\ge0$ and 0 otherwise. Verify all four input pairs.
 
 **Solution**
 
-Set both weights to 1. The threshold on the input sum must accept 2 and reject 0 and 1. A threshold of 1.5 gives the score $z=x_1+x_2-1.5$. For inputs $(0,0),(0,1),(1,0),(1,1)$, the scores are $-1.5,-0.5,-0.5,0.5$.
+The inputs enter a weighted sum, the bias shifts the score, and the step function turns its sign into a binary output.
 
-**Result:** The outputs are $0,0,0,1$, the AND truth table.
+~~~text
+x₁ ─w₁─┐
+        ├─ weighted sum + b ─ step ─ output
+x₂ ─w₂─┘
+~~~
+
+1. **Count the inputs that are on.** AND treats both inputs equally. Choose $w_1=w_2=1$ so that $x_1+x_2$ is the number of ones. The positive case has two ones. The negative cases have at most one.
+2. **Place the cutoff.** Let $\theta$ be the minimum sum that fires. One must fall below it and two must reach it, so $1<\theta\le2$. Choose $\theta=1.5$. Checking $x_1+x_2\ge1.5$ is the same as checking $x_1+x_2-1.5\ge0$, so $b=-1.5$.
+3. **Check every input.**
+
+| $x_1$ | $x_2$ | Score $z=x_1+x_2-1.5$ | AND output |
+|---:|---:|---:|---:|
+| 0 | 0 | $0+0-1.5=-1.5$ | 0 |
+| 0 | 1 | $0+1-1.5=-0.5$ | 0 |
+| 1 | 0 | $1+0-1.5=-0.5$ | 0 |
+| 1 | 1 | $1+1-1.5=0.5$ | 1 |
+
+**Result.** $w=(1,1)$ and $b=-1.5$ implement AND.
 
 ### Worked NAND gate
 
-> **Question**
+> **Question** #ct1-2026-set-b
 >
-> Construct a single perceptron for NAND and verify its four binary input cases, using output 1 when its score is nonnegative.
+> Build a NAND gate with one perceptron. For binary inputs $x_1,x_2$, find the weights and bias in $z=w_1x_1+w_2x_2+b$. Output 1 when $z\ge0$ and 0 otherwise. Verify all four input pairs.
 
 **Solution**
 
-Choose $w_1=w_2=-1$, $b=1.5$, giving $z=1.5-x_1-x_2$.
+1. **Write the truth-table constraints.** The desired scores satisfy $b\ge0$, $w_2+b\ge0$, $w_1+b\ge0$ and $w_1+w_2+b<0$, in input order. The change from $(0,1)$ to $(1,1)$ adds $w_1$ and takes the score below zero, so $w_1<0$. The change from $(1,0)$ to $(1,1)$ gives $w_2<0$. Choose $w_1=w_2=-1$ for simple arithmetic.
+2. **Choose the starting score.** With one input on, $b-1$ must be at least zero. With both on, $b-2$ must be below zero. Together, $1\le b<2$. Choose $b=1.5$. The score with neither input on is then $1.5$, so that case fires too.
+3. **Check every input.**
 
-| $x_1$ | $x_2$ | Score $z$ | NAND output |
-| ---: | ---: | ---: | ---: |
-| 0 | 0 | 1.5 | 1 |
-| 0 | 1 | 0.5 | 1 |
-| 1 | 0 | 0.5 | 1 |
-| 1 | 1 | −0.5 | 0 |
+| $x_1$ | $x_2$ | Score $z=1.5-x_1-x_2$ | NAND output |
+|---:|---:|---:|---:|
+| 0 | 0 | $1.5-0-0=1.5$ | 1 |
+| 0 | 1 | $1.5-0-1=0.5$ | 1 |
+| 1 | 0 | $1.5-1-0=0.5$ | 1 |
+| 1 | 1 | $1.5-1-1=-0.5$ | 0 |
 
-**Result:** only $(1,1)$ produces output 0, so the truth table is NAND. NAND can also serve as one of the hidden units in a network for XOR.
+**Result.** $w=(-1,-1)$ and $b=1.5$ implement NAND.
+
+### Perceptron settings for common gates
+
+| Gate | Weights | Bias | Why it fires on the right inputs |
+|---|---|---:|---|
+| AND | $(1,1)$ | $-1.5$ | The sum must reach $1.5$, so both inputs must be on. |
+| OR | $(1,1)$ | $-0.5$ | The sum must reach $0.5$, so either input on is enough. |
+| NAND | $(-1,-1)$ | $1.5$ | Subtracting one for each active input leaves a negative score only when both are on. |
+| NOT | $-1$ | $0.5$ | The score $0.5-x$ stays nonnegative only when the input is 0. |
+| NOR | $(-1,-1)$ | $0.5$ | The first active input takes the score below zero. |
+
+### XOR and XNOR through hidden units
 
 **Why XOR needs a hidden layer.** Using the rule that a score of zero fires, input $(0,0)$ requires $b<0$. Inputs $(1,0)$ and $(0,1)$ each need to fire, so $w_1\ge-b$ and $w_2\ge-b$. But that gives $(1,1)$ a score $w_1+w_2+b\ge-b>0$. XOR needs 0 there, so a single threshold unit cannot implement it. Use OR and NAND as hidden units, then take their AND at the output.
 
@@ -173,22 +180,20 @@ Choose $w_1=w_2=-1$, $b=1.5$, giving $z=1.5-x_1-x_2$.
 
 The two class diagonals cross. The hidden units supply two intermediate decisions that the final AND combines.
 
-**XOR through hidden decisions**
+For **XNOR**, the required output is 1 when the inputs agree. Use AND to detect two ones and NOR to detect two zeros. The final OR fires when either detector fires.
 
-| Input | OR hidden unit | NAND hidden unit | Final AND |
-| --- | ---: | ---: | ---: |
-| 00 | 0 | 1 | 0 |
-| 01 | 1 | 1 | 1 |
-| 10 | 1 | 1 | 1 |
-| 11 | 1 | 0 | 0 |
-
-For **XNOR**, the required output is 1 when the inputs agree. Use AND to detect two ones and NOR to detect two zeros. Their OR gives outputs $1,0,0,1$ in the same input order.
+| Input | OR, NAND for XOR | XOR via AND | AND, NOR for XNOR | XNOR via OR |
+|---|---|---:|---|---:|
+| 00 | $(0,1)$ | 0 | $(0,1)$ | 1 |
+| 01 | $(1,1)$ | 1 | $(0,0)$ | 0 |
+| 10 | $(1,1)$ | 1 | $(0,0)$ | 0 |
+| 11 | $(1,0)$ | 0 | $(1,0)$ | 1 |
 
 ### Several outputs and expressive power
 
 With multiple outputs, row $j$ of $W$ computes $w_j^Tx+b_j$ and defines a separate boundary. One-hot class targets turn the problem into learning one output per class. A single layer of threshold units can combine its outputs only through an additional decision rule or layer.
 
-For binary inputs, a hidden threshold unit can detect one exact input pattern. An output OR can combine detectors for all positive patterns, so a network can represent any finite Boolean function. This construction may use exponentially many detectors. For continuous inputs, a sufficiently wide hidden layer with a suitable nonlinearity can approximate continuous functions on a compact domain. The approximation result does not guarantee a small network or successful training.
+A hidden threshold unit can detect one binary input pattern. OR together detectors for all positive patterns to represent any finite Boolean function, potentially with exponentially many units. A wide hidden layer with a suitable nonlinearity can approximate continuous functions on a compact domain. The approximation theorem gives no guarantee of a small or easy-to-train network.
 
 ### Learning rules in context
 
@@ -203,8 +208,8 @@ For binary inputs, a hidden threshold unit can detect one exact input pattern. A
 
 ## Exercises
 
-- **3A.** Starting with $w=(0,0)$ and $b=-0.5$, update once for $x=(1,0),y=1,\eta=0.2$. Is the same example classified correctly immediately?
-- **3B.** Draw the two-hidden-unit XOR network and verify all four rows.
+- **3A.** Start a 0/1 perceptron at $w=(0,0)$ and $b=-0.5$. Predict 1 when the score is zero or positive. Update once for $x=(1,0)$ and $y=1$ at $\eta=0.2$. Does the updated perceptron classify this input correctly? #chapter-practice
+- **3B.** Draw the two-hidden-unit XOR network and verify all four rows. #chapter-practice
 
 ## Answers
 

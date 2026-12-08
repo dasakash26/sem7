@@ -8,7 +8,7 @@ Hopfield networks recover stored patterns, Boltzmann machines model their probab
 
 ## 5.1 Hopfield networks and associative recall
 
-A **Hopfield network** retrieves a complete pattern from a damaged version, like recognizing a familiar symbol despite a missing stroke. This is **associative memory**: the input's content acts as the cue.
+A **Hopfield network** recovers a stored pattern from a partial or corrupted cue. This is **associative memory**.
 
 | Property | Meaning |
 |---|---|
@@ -37,7 +37,7 @@ $$
 
 The value $p_i^{(\mu)}$ is neuron $i$'s stored sign in memory $\mu$; the superscript labels a memory, not a power. Current recall states are written $s$. The **local field** $h_i$ combines the other neurons' weighted influences: a positive field favors $+1$, and a negative field favors $-1$.
 
-**One local-field calculation:** if a neuron receives states $(+1,-1)$ through weights $(2,1)$ with zero bias, its field is $2(+1)+1(-1)=1$. The net influence favors $+1$; update the neuron's state to that sign.
+**Local field.** With states $(+1,-1)$, weights $(2,1)$, and zero bias, the field is $2(+1)+1(-1)=1$. Update to its sign, $+1$.
 
 **Recall procedure**
 
@@ -74,7 +74,7 @@ $$
 
 ### Worked example Pattern storage and recall
 
-> **Question**
+> **Question** #class
 >
 > Store $p=(1,1,-1,1,-1)^T$ using unscaled Hebbian weights, no self-connections and zero biases.
 >
@@ -101,9 +101,9 @@ $$
 | Step | Calculation or result |
 |---|---|
 | Noisy input | $(1,-1,-1,1,-1)$ |
-| Field at neuron 2 | $h_2=1+1+1+1=4$ |
+| Field at neuron 2 | Use row 2 of $W$: $h_2=1(1)+(-1)(-1)+1(1)+(-1)(-1)=4$. |
 | Update | Neuron 2 flips from $-1$ to $+1$. |
-| Energy | $-2\to-10$, so $\Delta E=-8$. |
+| Energy | $\Delta E=-(1-(-1))\,4=-8$. The restored pattern has ten pair contributions of $-1$, so its energy is $-10$ and the noisy pattern’s energy was $-2$. |
 | Final state | $(1,1,-1,1,-1)$; every field is $4p_i$, agreeing with its state. |
 
 **Two-bit recovery.** Start from $(1,-1,1,1,-1)$.
@@ -117,13 +117,11 @@ A zero-bias single-pattern network also stabilizes $-p$. Other corruptions can r
 
 ### Interference between stored patterns
 
-Each Hebbian outer product favors states that align with its stored pattern. When several patterns contribute to the same weights, their effects add. For two bipolar patterns, their dot product measures overlap. Orthogonal patterns have zero dot product, while highly overlapping patterns can introduce cross-talk. The network can converge to a mixture or another spurious minimum. Consequently, recall need not return the nearest stored pattern.
+Hebbian weights add the contributions of each stored pattern. Their dot product measures overlap, with zero for orthogonal patterns. Strong overlap can cause crosstalk and make recall settle at a spurious minimum, such as a mixture.
 
 ## 5.2 Boltzmann machines and restricted Boltzmann machines
 
-A noisy observation may have several plausible explanations. A probabilistic model assigns each possible pattern a probability instead of selecting a single fixed outcome immediately. A **configuration** is one complete assignment of unit states; three binary units have $2^3=8$ configurations.
-
-A **Boltzmann machine** models a distribution over binary $0/1$ configurations. Visible units represent observed data; hidden units represent latent dependencies. For symmetric weights and temperature $T>0$,
+**Boltzmann network (Boltzmann machine).** A Boltzmann network is a stochastic recurrent neural network with binary units, symmetric weights, and no self-connections. Visible units represent observed data. Hidden units can capture dependencies between visible units. A **configuration** $x$ assigns a state $0$ or $1$ to every unit. Its energy $E(x)$ depends on the weights $w_{ij}$ and biases $b_i$. Temperature $T>0$ controls how strongly the network favors low-energy configurations.
 
 $$
 \begin{aligned}
@@ -132,15 +130,13 @@ P(x)&=\frac{e^{-E(x)/T}}{Z},\qquad Z=\sum_xe^{-E(x)/T}.
 \end{aligned}
 $$
 
-**From energy to probability**
+The partition function $Z$ sums the weights of all configurations so their probabilities add to 1. The network updates units by sampling their states. Lower temperature favors low-energy states more strongly, while higher temperature makes the updates more random.
 
-1. **Count pairs once:** the energy sum uses $i<j$.
-2. **Assign a positive weight:** $e^{-E/T}$ gives lower-energy configurations larger weights.
-3. **Normalize:** divide by the partition function $Z$ so all probabilities sum to 1.
+The energy sum uses $i<j$ to count each symmetric connection once.
 
 For energies 0 and $-2$ at $T=1$, the weights are 1 and $e^2$; the second configuration is about 7.39 times as likely.
 
-Lower-energy configurations have higher probability. A unit turns on with conditional probability $\sigma(h_i/T)$, where $\sigma(z)=1/(1+e^{-z})$. Sampling draws $r$ uniformly from $[0,1)$ and chooses state 1 when $r<p$. Clamping known visible bits and sampling the remaining units can complete a pattern.
+When the other units are fixed, turning unit $i$ on changes the energy by $-h_i$, where $h_i=\sum_{j\ne i}w_{ij}x_j+b_i$. The on-state weight is therefore $e^{h_i/T}$ times the off-state weight. Normalizing those two weights gives the on probability $e^{h_i/T}/(1+e^{h_i/T})=\sigma(h_i/T)$. Sampling draws $r$ uniformly from $[0,1)$ and chooses state 1 when $r<p$. Clamping known visible bits and sampling the remaining units can complete a pattern.
 
 **Temperature and exploration**
 
@@ -160,18 +156,22 @@ The result still depends on the cooling schedule and energy landscape.
 
 ### Worked example Configuration probabilities
 
-> **Question**
+> **Question** #lecture-17
 >
 > Three binary $0/1$ units have $w_{12}=2$, $w_{13}=w_{23}=-1$, zero biases and $T=1$. Find each configuration’s energy and probability, the partition function $Z$, and the most probable state. With $x_1=1,x_3=0$, sample unit 2 using uniform draws 0.72 and 0.95.
 
 **Solution**
 
-For $0/1$ units, zero biases and weights $w_{12}=2,w_{13}=-1,w_{23}=-1$:
+**1. Find each state's energy.** Substitute the given weights into the pair terms $-w_{ij}x_ix_j$. Each term contributes only when both units are on.
 
 $$
 E(x)=-2x_1x_2+x_1x_3+x_2x_3,\quad
 P(x)=\frac{e^{-E(x)}}{Z}\quad(T=1).
 $$
+
+Read 110 as $(x_1,x_2,x_3)=(1,1,0)$. Its energy is $-2(1)(1)+(1)(0)+(1)(0)=-2$. In 011, only the last pair contributes, giving $E(011)=1$. In 111, all three contribute, giving $-2+1+1=0$.
+
+**2. Turn energies into probabilities.** At $T=1$, each state's weight is $e^{-E(x)}$. Add the five weights of $1$, two of $e^{-1}$, and one of $e^2$ to get $Z=5+2e^{-1}+e^2\approx13.1248$. Divide each weight by $Z$. For example, $P(110)=e^2/Z\approx0.56298$.
 
 | State | Energy | Unnormalized weight | Probability |
 |---|---:|---:|---:|
@@ -184,9 +184,9 @@ $$
 | 110 | $-2$ | $e^2$ | 0.56298 |
 | 111 | 0 | 1 | 0.07619 |
 
-**Normalization:** $Z=5+2e^{-1}+e^2\approx13.1248$. State 110 has the lowest energy and highest probability, about 0.563 rather than 1.
+**3. Sample unit 2.** Fixing $x_1=1$ and $x_3=0$ leaves only 100 ($x_2=0$) and 110 ($x_2=1$). Normalize just their two weights. The chance of turning unit 2 on is $e^2/(1+e^2)\approx0.8808$. The same cutoff comes from the sigmoid of its input, $h_2=2(1)+(-1)(0)=2$.
 
-**Sampling:** With $x_1=1,x_3=0$, unit 2 has field $h_2=2$ and activation probability $\sigma(2)\approx0.8808$.
+A **uniform draw** is a random number between 0 and 1. Set $x_2=1$ when the draw is below $0.8808$. That interval covers 88.08% of the range, giving the required chance of turning on.
 
 | Random draw | Sampled state |
 |---|---:|
@@ -211,28 +211,29 @@ This gives the **data average minus model average** rule. The learning rate $\et
 
 **Worked update.**
 
-> **Question**
+> **Question** #lecture-17 #adapted #class-like
 >
-> Using the preceding three-unit model, train on the fully observed pattern 110. With $\eta=0.1$, calculate the data and model pair averages, then update $(w_{12},w_{13},w_{23})$.
+> Three binary units have $w_{12}=2$, $w_{13}=w_{23}=-1$, zero biases and $T=1$. Use 110 as the only training pattern, with all three bits observed. Compute the data and model pair averages, then update all three weights at learning rate $0.1$.
 
 **Solution**
 
-Suppose the data consist of pattern 110, with all three units observed. Data pair correlations are $(1,0,0)$ for pairs $(12,13,23)$. Under the current model:
+**1. Data average.** A pair counts as $1$ only when both bits are on. The training data contain a single example, 110, so the three averages are just the products of the bits in that example.
 
-$$
-\langle x_1x_2\rangle_{\rm model}=P(110)+P(111)\approx0.63918,
-$$
+**2. Model average.** Use the eight-state table above. For each pair, add the probabilities of the states where both bits are on. For example, units 1 and 2 are both on in 110 and 111. The third bit can be either 0 or 1.
 
-$$
-\langle x_1x_3\rangle_{\rm model}=P(101)+P(111)\approx0.10422,
-\quad \langle x_2x_3\rangle_{\rm model}\approx0.10422.
-$$
+| Pair | Data average from 110 | Model average from the table |
+|---|---:|---:|
+| $x_1x_2$ | $1\cdot1=1$ | $P(110)+P(111)=(e^2+1)/Z\approx0.63918$ |
+| $x_1x_3$ | $1\cdot0=0$ | $P(101)+P(111)=(e^{-1}+1)/Z\approx0.10422$ |
+| $x_2x_3$ | $1\cdot0=0$ | $P(011)+P(111)=(e^{-1}+1)/Z\approx0.10422$ |
 
-**Update rule at $T=1$**
+**3. Update each weight at $T=1$.** Add the learning rate times the difference between the two averages.
 
 $$
 w_{ij}'=w_{ij}+\eta\left(\langle x_ix_j\rangle_{\rm data}-\langle x_ix_j\rangle_{\rm model}\right).
 $$
+
+For example, $w_{12}'=2+0.1(1-0.63918)\approx2.03608$. This weight increases because the pair is on in the training example and only about 64% of the time under the current model.
 
 **Result:** at $\eta=0.1$, the three weights become approximately $(2.03608,-1.01042,-1.01042)$, using expectations from the old parameters.
 
@@ -248,7 +249,9 @@ P(h_j=1\mid v)=\sigma(b_j+(W^Tv)_j),\qquad
 P(v_i=1\mid h)=\sigma(a_i+(Wh)_i).
 $$
 
-**Energy:** $E(v,h)=-a^Tv-b^Th-v^TWh$. Summing the joint distribution over hidden states gives the visible distribution.
+**Why sigmoid appears.** The RBM energy is $E(v,h)=-a^Tv-b^Th-v^TWh$. Holding one layer fixed, a unit in the other layer has two possible values, 0 and 1. If turning it on lowers energy by its weighted input plus bias $z$, the on state has $e^z$ times the Boltzmann weight of the off state at $T=1$. Its share of the two weights is $e^z/(1+e^z)=1/(1+e^{-z})=\sigma(z)$. The sigmoid gives the probability. A random draw then gives the bit.
+
+Summing the joint probabilities over hidden states gives the visible distribution.
 
 **Learning phases**
 
@@ -256,7 +259,7 @@ $$
 - **Negative phase:** model coactivations offset patterns already generated too often.
 - **Approximation:** contrastive divergence replaces a slow equilibrium calculation with a short chain. The restricted connections make each Gibbs step efficient.
 
-The layer sizes may be equal or different. A smaller hidden layer can give a compact feature representation.
+A smaller hidden layer can give a compact representation.
 
 The learning procedure alternates conditional samples: $v^0\to h^0\to v^1\to h^1$, from the data pair to a reconstructed pair. This is one alternating **Gibbs sampling** step. **Contrastive divergence with one step**, or CD-1, compares the original pair with the reconstructed pair. The outer product $vh^T$ contains every visible–hidden coactivation product.
 
@@ -276,34 +279,35 @@ $$
 
 These are one-sample estimates; averages over a batch or hidden probabilities can also estimate the terms. Positive-phase associations come from the data; negative-phase associations come from reconstruction. Learning changes the parameters, whereas a Gibbs reconstruction step alone samples states.
 
-**Worked CD-1 update.**
+**Worked RBM sampling and weight update**
 
-> **Question**
+> **Question** #lecture-18
 >
-> An RBM has two visible bits, one hidden bit, weights $(1,1)$ and zero biases. Start at $v^0=(1,0)$. Use draws 0.6 for $h^0$, $(0.3,0.4)$ for $v^1$, and 0.8 for $h^1$. Find the sampled states and update the second weight using sampled CD-1 with $\eta=0.1$.
+> An RBM at $T=1$ has visible input $v=(1,1)$, one hidden unit, weights $(0.5,0.5)$ and zero biases. Find the hidden on probability. If the hidden bit turns on, find the first reconstructed visible bit’s on probability and its sampled value for draws 0.4 and 0.9.
+>
+> Separately, if the data coactivation average for $w_{11}$ is $0.8$ and the model average is $0.5$, update that weight at learning rate $0.1$.
 
 **Solution**
 
-1. Compute $P(h^0=1\mid v^0)=\sigma(1)\approx0.731$. A draw of $0.6$ gives $h^0=1$.
-2. Both visible probabilities are now $\sigma(1)$. Draws $0.3,0.4$ give a reconstruction $v^1=(1,1)$.
-3. Compute $P(h^1=1\mid v^1)=\sigma(2)\approx0.881$. A draw of $0.8$ gives $h^1=1$.
-4. For the second weight, the data pair contributes $v_2^0h^0=0$ and the reconstructed pair contributes $v_2^1h^1=1$. The update is $0.1(0-1)=-0.1$.
+1. With $v=(1,1)$ fixed, $h=0$ has energy $0$. Turning $h$ on activates both connections, so $h=1$ has energy $-[0.5(1)+0.5(1)]=-1$. The two Boltzmann weights are $1$ and $e^1$. The on probability is $e^1/(1+e^1)=\sigma(1)\approx0.731$.
+2. Once the hidden state is 1, the first visible input is $0.5(1)=0.5$. Its on probability is $\sigma(0.5)\approx0.622$. The draw 0.4 turns it on. The draw 0.9 leaves it off.
+3. The observed coactivation is larger than the model average. Add $0.1(0.8-0.5)=0.03$ to $w_{11}=0.5$.
 
-**Result:** $h^0=1$, $v^1=(1,1)$, $h^1=1$, and $w_2$ becomes $0.9$.
+**Result.** The first visible bit is 1 for draw 0.4 and 0 for draw 0.9. The update from the supplied averages gives $w_{11}'=0.53$.
 
-The unwanted visible bit fired with the hidden bit during reconstruction, so their coactivation is subtracted. CD-1 uses this contrast to approximate the equilibrium model expectation. Hidden activation probabilities may also estimate the coactivations. [Hinton’s RBM training guide](https://www.cs.toronto.edu/~hinton/absps/guideTR.pdf)
+In sampled CD-1, the data and reconstruction products replace the two averages. An unwanted visible bit that fires with the hidden bit during reconstruction contributes to the term being subtracted. Hidden activation probabilities may also estimate the coactivations. [Hinton’s RBM training guide](https://www.cs.toronto.edu/~hinton/absps/guideTR.pdf)
 
 ## 5.3 Sigmoid networks and autoencoders
 
 ### Sigmoid networks
 
-A hard threshold changes abruptly from off to on. The **sigmoid** $\sigma(z)=1/(1+e^{-z})$ provides a smooth alternative: $\sigma(0)=0.5$, positive scores approach 1 and negative scores approach 0. Smoothness lets training estimate how a small weight change affects the loss.
+The smooth **sigmoid** $\sigma(z)=1/(1+e^{-z})$ maps 0 to 0.5, large positive scores toward 1, and large negative scores toward 0. Its derivative lets training trace how weights affect loss.
 
 A sigmoid network applies $h^{(l)}=\sigma(W^{(l)}h^{(l-1)}+b^{(l)})$ layer by layer. Sigmoid is bounded, nonlinear and differentiable, with $\sigma'(z)=\sigma(z)[1-\sigma(z)]$. Its continuous output differs from a hard-threshold perceptron's state. Sampling a binary state from that output is a separate stochastic operation.
 
 **Worked forward pass.**
 
-> **Question**
+> **Question** #class
 >
 > For $x=(1,0)$, the hidden scores are $2x_1-x_2-0.5$ and $-x_1+2x_2$. The output score is $2h_1-h_2-0.5$. Apply sigmoid at both layers; find the hidden activations and prediction.
 
@@ -328,9 +332,9 @@ $$
 
 **Worked output-weight update.**
 
-> **Question**
+> **Question** #class #adapted #class-like
 >
-> For the preceding network, use target 1, loss $\frac12(\hat y-1)^2$ and learning rate 0.1. Find the gradient and updated value of the output weight attached to $h_1$ (initially 2).
+> Use two sigmoid hidden activations $h_1=\sigma(1.5)$ and $h_2=\sigma(-1)$. The output is $\hat y=\sigma(w h_1-h_2-0.5)$ with $w=2$. For target 1, loss $\frac12(\hat y-1)^2$ and learning rate $0.1$, find the gradient with respect to $w$ and update it.
 
 **Solution**
 
@@ -366,27 +370,27 @@ An **autoencoder** learns to reproduce its input through a code that retains use
 
 **Worked reconstruction.**
 
-> **Question**
+> **Question** #lecture-19
 >
 > For input $x=(1,0,1,0)$, use sigmoid in the encoder and decoder with the parameters below. Find the latent code, reconstructed output and mean squared reconstruction error.
-
-**Given parameters**
-
-$$
-W_e=\begin{bmatrix}0.5&0.2&0.4&0.1\\0.1&0.6&0.3&0.5\end{bmatrix},\quad
-b_e=\begin{bmatrix}0.1\\0.2\end{bmatrix},\quad
-W_d=\begin{bmatrix}0.8&0.2\\0.1&0.7\\0.6&0.4\\0.2&0.9\end{bmatrix},\quad
-b_d=\begin{bmatrix}0.1\\-0.1\\0\\-0.2\end{bmatrix}.
-$$
+>
+> **Given parameters**
+>
+> $$
+> W_e=\begin{bmatrix}0.5&0.2&0.4&0.1\\0.1&0.6&0.3&0.5\end{bmatrix},\quad
+> b_e=\begin{bmatrix}0.1\\0.2\end{bmatrix},\quad
+> W_d=\begin{bmatrix}0.8&0.2\\0.1&0.7\\0.6&0.4\\0.2&0.9\end{bmatrix},\quad
+> b_d=\begin{bmatrix}0.1\\-0.1\\0\\-0.2\end{bmatrix}.
+> $$
 
 **Solution**
 
-1. **Encode:** $W_ex+b_e=(1,0.6)^T$, so $z=\sigma(W_ex+b_e)\approx(0.7311,0.6457)^T$.
+1. **Encode.** Only inputs 1 and 3 are on, so the first encoder score is $0.5+0.4+0.1=1.0$ and the second is $0.1+0.3+0.2=0.6$. Applying sigmoid gives $z\approx(0.7311,0.6457)^T$.
 2. **Decode:** calculate $W_dz+b_d$ and apply sigmoid to each score:
 
 | Output | Decoder score | Activation |
 |---|---|---:|
-| 1 | $0.8z_1+0.2z_2+0.1$ | $0.6930$ |
+| 1 | $0.8(0.7311)+0.2(0.6457)+0.1\approx0.8140$ | $\sigma(0.8140)\approx0.6930$ |
 | 2 | $0.1z_1+0.7z_2-0.1$ | $0.6047$ |
 | 3 | $0.6z_1+0.4z_2$ | $0.6675$ |
 | 4 | $0.2z_1+0.9z_2-0.2$ | $0.6289$ |
@@ -401,11 +405,11 @@ $$
 \operatorname{MSE}\approx\frac{(-0.3070)^2+0.6047^2+(-0.3325)^2+0.6289^2}{4}\approx0.2415.
 $$
 
-**Reconstruction gradient.**
+**Reconstruction gradient using the class autoencoder.**
 
-> **Question**
+> **Question** #lecture-19 #adapted #class-like
 >
-> For the preceding reconstruction, find $\partial L/\partial W_{d,11}$ and update $W_{d,11}=0.8$ with learning rate 0.1, using the mean squared error over four outputs.
+> A sigmoid autoencoder reconstructs $x=(1,0,1,0)$ from a latent code $z=(\sigma(1),\sigma(0.6))$. Its first reconstruction is $\hat x_1=\sigma(W_{d,11}z_1+0.2z_2+0.1)$ with $W_{d,11}=0.8$. Using mean squared error over four outputs, derive $\partial L/\partial W_{d,11}$ and update the weight at learning rate $0.1$.
 
 **Solution**
 
@@ -443,7 +447,7 @@ For the first output, $\delta_1\approx-0.03266$. Multiply by $z_1\approx0.7311$ 
 
 ### What the latent space preserves
 
-An undercomplete linear autoencoder with squared reconstruction error can learn the principal subspace spanned by PCA, although its learned coordinates need not be the PCA axes. Nonlinear encoders can learn curved low-dimensional structure. An overcomplete network can simply learn the identity unless the training objective constrains what it represents.
+With squared reconstruction error, an undercomplete linear autoencoder can learn the **PCA subspace** with different axes. Nonlinear encoders can learn curved structure. An unconstrained overcomplete network can copy its input.
 
 | Extension | What changes |
 |---|---|
@@ -468,15 +472,15 @@ An undercomplete linear autoencoder with squared reconstruction error can learn 
 
 ### Applications of the related architectures
 
-BAM recalls paired patterns, such as a noisy code and its associated symbol. Competitive models such as SOM and ART group similar vectors, while LVQ attaches labels to prototypes. In character recognition, a bitmap can be flattened into a binary vector. The model compares or transforms that vector and returns a class code.
+BAM recalls paired patterns, such as a noisy code and its symbol. SOM and ART group similar vectors. LVQ labels prototypes. For character recognition, flatten a bitmap to a binary vector and predict its class code.
 
 ## Exercises
 
-- **5A.** Store $(1,-1,1)$ with unscaled Hebbian weights. Starting from $(1,1,1)$, update neuron 2 and compute the energy change.
-- **5B.** Distinguish what gets updated during Hopfield recall, an RBM Gibbs step, and autoencoder training.
-- **5C.** In the CD-1 example, change the second visible draw from $0.4$ to $0.9$. With the same hidden draws, find the new reconstruction and second-weight update.
-- **5D.** Reproduce the eight-state Boltzmann table and calculate all three weight updates for data pattern 110 at learning rate 0.1.
-- **5E.** Recompute the autoencoder code and MSE; derive and update decoder weight $W_{d,11}$ at learning rate 0.1.
+- **5A.** Store $(1,-1,1)$ with unscaled Hebbian weights. Starting from $(1,1,1)$, update neuron 2 and compute the energy change. #chapter-practice
+- **5B.** Distinguish what gets updated during Hopfield recall, an RBM Gibbs step, and autoencoder training. #chapter-practice
+- **5C.** In an RBM at $T=1$, the hidden bit is 1, its weight to the first visible bit is $0.5$, and the visible bias is zero. Explain why draws 0.4 and 0.9 give different reconstructed bits. What happens to the weight if model coactivation exceeds data coactivation? #chapter-practice #lecture-18
+- **5D.** Three binary units have $w_{12}=2$, $w_{13}=w_{23}=-1$, zero biases and $T=1$. Calculate the eight state probabilities and all three weight updates for the single training pattern 110 at learning rate $0.1$. #chapter-practice #lecture-17
+- **5E.** For $x=(1,0,1,0)$, use a sigmoid encoder with pre-activation scores $(1.0,0.6)$ for this input and a sigmoid decoder whose weight rows are $(0.8,0.2)$, $(0.1,0.7)$, $(0.6,0.4)$ and $(0.2,0.9)$, with biases $(0.1,-0.1,0,-0.2)$. Find the code and reconstruction MSE, then derive and update $W_{d,11}=0.8$ at learning rate $0.1$. #chapter-practice #lecture-19
 
 ## Answers
 
@@ -484,7 +488,7 @@ BAM recalls paired patterns, such as a noisy code and its associated symbol. Com
 |---|---|
 | 5A | The field is $-2$, so the bit flips from $+1$ to $-1$. $\Delta E=-(-2)(-2)=-4$. |
 | 5B | Hopfield recall changes states deterministically. An RBM Gibbs step samples states. Autoencoder training changes weights by backpropagating reconstruction error. |
-| 5C | The reconstruction becomes $(1,0)$. The final hidden draw $0.8$ gives 0 since $\sigma(1)\approx0.731$. Both second-bit products are zero, so the sampled update is zero. |
+| 5C | The first visible on probability is about $0.622$. The draw goes from below it to above it, so the bit changes from 1 to 0. A larger model coactivation gives a negative update. |
 | 5D | $Z=13.1248$, $P(110)=0.56298$; updated weights $(2.03608,-1.01042,-1.01042)$, approximately. |
 | 5E | Code $(0.73106,0.64566)$, MSE $0.24149$, gradient $-0.02388$ and updated weight $0.80239$. |
 

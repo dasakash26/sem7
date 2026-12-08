@@ -4,20 +4,20 @@
 
 [[#4.3 Hidden Markov models|HMM]] · [[#4.4 Markov networks, belief propagation, and entropy|Markov networks]] · [[#4.5 Linear-chain CRFs|CRF]] · [[#Exercises]]
 
-A graphical model represents dependencies between variables. Its edges tell us which local relationships combine into a joint or conditional distribution.
+A graphical model uses edges to show local dependencies that determine a joint or conditional distribution.
 
-| Model | Main question |
-| --- | --- |
-| Bayesian network | How do directed conditional relationships generate data? |
-| HMM | Which hidden sequence could have generated these observations? |
-| Markov network | Which neighboring assignments are compatible? |
-| CRF | Which output labels best fit the observed input and one another? |
+| Model            | Main question                                                    |
+| ---------------- | ---------------------------------------------------------------- |
+| Bayesian network | How do directed conditional relationships generate data?         |
+| HMM              | Which hidden sequence could have generated these observations?   |
+| Markov network   | Which neighboring assignments are compatible?                    |
+| CRF              | Which output labels best fit the observed input and one another? |
 
 ## 4.3 Hidden Markov models
 
 ![Lecture figure: hidden states and their emitted observations](assets/hmm-lecture-p009.png)
 
-The top chain contains hidden states, called $y_t$ here and $z_t$ in the figure. The lower nodes are observed. Horizontal arrows show transitions. Vertical arrows show emissions.
+The upper nodes are hidden states ($y_t$ in the notes, $z_t$ in the figure). Horizontal arrows are transitions. Downward arrows are emissions to observed nodes.
 
 Suppose daily weather is hidden but umbrella use is observed. Rain affects umbrella use, yet an umbrella is not a perfect weather report. An **HMM** combines uncertainty about the current state with the tendency of states to persist or change.
 
@@ -47,7 +47,7 @@ $$
 \alpha_t(j)=B_j(x_t)\sum_i\alpha_{t-1}(i)A_{ij}.
 $$
 
-**Evaluate one column:** for each destination state $j$, multiply every previous forward value by its transition probability to $j$, add those incoming contributions, then multiply by $j$'s emission probability. Reuse the resulting column at the next time step; this avoids enumerating exponentially many complete paths.
+For each destination $j$, weight the previous forward values by their transition probabilities to $j$, sum them, then multiply by the emission probability. Reuse this column at the next step to avoid enumerating paths.
 
 Sum the final forward values to obtain $P(x)$. These prefix quantities are not yet posterior state probabilities.
 
@@ -69,43 +69,53 @@ $$
 
 Store the best predecessor and trace backward from the largest final score. This finds one best complete path, whereas forward–backward gives marginal probabilities. Dense transitions cost $O(nK^2)$ for $K$ states.
 
-**Worked example HMM inference.**
+**Worked example. Inferring sleep from sound**
 
-> **Question**
+> **Question** #ct1-2026-set-a #revision-01 #adapted #class-like
 >
-> A two-state HMM has $\pi=(0.6,0.4)$, transition rows $(0.7,0.3)$ and $(0.4,0.6)$, and emission probabilities $B_1(a)=0.5$, $B_2(a)=0.2$. For observations aa, calculate the sequence probability and best hidden path.
+> A baby monitor records sound. Define an HMM and explain why the sleep state is hidden. Then find the probability of hearing Quiet twice and the most likely sleep-state path.
+>
+> In state order Asleep (1), Awake (2), the initial probabilities are $(0.6,0.4)$, the transition rows are $(0.7,0.3)$ and $(0.4,0.6)$, and the probabilities of emitting Quiet ($a$) are $(0.5,0.2)$.
 
 **Solution**
 
-Apply the forward recurrence:
+An HMM is a Markov chain of unobserved states that produce observations. Here, the sleep state determines the probabilities of the next sleep state (**transition**) and the current sound (**emission**). The monitor hears sound, and either sleep state can produce Quiet.
 
-- $\alpha_1=(0.30,0.08)$.
-- $\alpha_2(1)=0.5(0.30\cdot0.7+0.08\cdot0.4)=0.121$.
-- $\alpha_2(2)=0.2(0.30\cdot0.3+0.08\cdot0.6)=0.0276$.
+**First Quiet.** Multiply the initial probability by the chance of Quiet in that state. This gives $0.6\times0.5=0.30$ for Asleep and $0.4\times0.2=0.08$ for Awake.
 
-Viterbi starts with the same first column. To end in state 1, take $0.5\max(0.30\cdot0.7,0.08\cdot0.4)=0.105$. To end in state 2, take $0.2\max(0.30\cdot0.3,0.08\cdot0.6)=0.018$. Both maxima use state 1 as predecessor, and the larger final value ends in state 1.
+**Second Quiet.** For each path, multiply its first-step value by the transition probability and the chance of Quiet in the destination state.
 
-**Result:** $P(aa)=0.1486$. The best path is $1\to1$, with joint probability $0.105$.
+| Hidden path | Probability of that path and both Quiet sounds |
+| --- | --- |
+| Asleep → Asleep | $0.30\times0.7\times0.5=0.105$ |
+| Awake → Asleep | $0.08\times0.4\times0.5=0.016$ |
+| Asleep → Awake | $0.30\times0.3\times0.2=0.018$ |
+| Awake → Awake | $0.08\times0.6\times0.2=0.0096$ |
+
+**Result**
+
+- **Forward sums.** Add the paths ending Asleep ($0.105+0.016=0.121$) and those ending Awake ($0.018+0.0096=0.0276$). Together they give $P(aa)=0.1486$.
+- **Viterbi takes the maximum.** The largest entry is $0.105$, so the most likely path is **Asleep → Asleep**. Given two Quiet sounds, its probability is $0.105/0.1486\approx70.66\%$.
 
 ![HMM state and observation arrows with a four-edge trellis. Forward sums end at 0.121 and 0.0276. The best path is state 1 to state 1.](../../Figures/hmm-trellis.svg)
 
-The trellis shows both possible states at each time step. The highlighted edge belongs to the best path. Each final forward value includes **both** incoming paths.
+The highlighted edge is Viterbi’s best path. Each forward total adds both edges entering its final state.
 
 ### Markov chains and tagging
 
-A Markov chain has observable states and transition matrix $A$. If $\mu_t$ is a row vector of state probabilities, $\mu_{t+1}=\mu_t A$. A stationary distribution $\mu$ satisfies $\mu=\mu A$ and $\sum_i\mu_i=1$. A finite irreducible, aperiodic chain converges to its unique stationary distribution. Estimate transition rows by dividing each outgoing transition count by the total count out of that state.
+In this observed-state model, the states can be read directly and the transition matrix is $A$. If $\mu_t$ is a row vector of state probabilities, $\mu_{t+1}=\mu_t A$. A stationary distribution $\mu$ satisfies $\mu=\mu A$ and $\sum_i\mu_i=1$. A finite irreducible, aperiodic chain converges to its unique stationary distribution. Estimate transition rows by dividing each outgoing transition count by the total count out of that state.
 
 ### Worked weather prediction with a Markov chain
 
-> **Question**
+> **Question** #ct1-2026-set-b
 >
-> Ten observed weather states are listed below: S = Sunny, R = Rainy, C = Cloudy. Estimate their transition probabilities and predict day 11 from day 10.
-
-**Given sequence**
-
-~~~text
-S -> S -> S -> R -> R -> C -> C -> S -> S -> S
-~~~
+> Use a Markov chain to predict day 11 from the ten weather states below. Estimate the transition probabilities and explain the effect of treating weather states as directly observable. S means Sunny, R means Rainy and C means Cloudy.
+>
+> **Given sequence**
+>
+> ~~~text
+> S -> S -> S -> R -> R -> C -> C -> S -> S -> S
+> ~~~
 
 **Solution**
 
@@ -122,7 +132,7 @@ S -> S -> S -> R -> R -> C -> C -> S -> S -> S
 
 **Result:** day 11 is predicted Sunny, with probabilities $(0.8,0.2,0)$.
 
-This calculation assumes the reports directly reveal the weather. The transition counts are observable, so prediction only needs the current state and its transition row. If the reports are noisy clues about the true weather, treating those reports as exact states can distort the transition estimates. An HMM separates the true state from the observed report and models the uncertainty through emission probabilities.
+Direct weather readings give observable transition counts. If a report is a noisy clue, use an HMM to model the true weather and the report it emits.
 
 In an HMM part-of-speech tagger, words are observed and tags are hidden. A bigram tagger uses one previous tag. A trigram tagger can use a pair of previous tags as its state. Add start and end transitions when the model includes them. Sparse transition and emission counts often need smoothing or an unknown-word rule.
 
@@ -162,22 +172,6 @@ $$
 
 On trees, this computes exact marginals; a chain uses one pass in each direction. On graphs with loops, iterated messages are approximate and need not converge. Replacing sums by maxima gives max-product; traceback recovers the best chain assignment.
 
-**Worked message.**
-
-> **Question**
->
-> For binary A and B, let $\phi_A=(1,1)$, $\phi_B=(2,1)$ and $\psi_{AB}=\begin{bmatrix}3&1\\1&3\end{bmatrix}$. Calculate the A→B message and B marginal.
-
-**Solution**
-
-Equal states are favored by the compatibility table:
-
-- **A to B:** sum each column to obtain $m_{A\to B}=(4,4)$.
-- **B's unnormalized belief:** $(2,1)\odot(4,4)=(8,4)$.
-- **Normalize:** divide $(8,4)$ by 12.
-
-**Result:** $m_{A\to B}=(4,4)$ and $P(B)=(2/3,1/3)$.
-
 ### Entropy and predictive uncertainty
 
 Entropy is high when several outcomes remain plausible and zero when one outcome is certain. Cross-entropy evaluates the probabilities a model assigns to outcomes; a confident wrong prediction incurs a large cost.
@@ -186,26 +180,35 @@ Entropy is $H(p)=-\sum_xp(x)\log p(x)$. A fair binary variable has one bit of en
 
 ## 4.5 Linear-chain CRFs
 
-![CRF: score a label path given the observed input](assets/crf-label-chain.svg)
+A **conditional random field (CRF)** assigns probabilities to possible labels for a given input. A **linear-chain CRF** links neighboring output labels so it can judge a sequence as a whole. For example, the word “New” looks ordinary on its own, but in “New York” it belongs to a location name.
 
-*Read the diagram:* Solid links couple neighboring labels. Dashed links indicate features of the conditioned input; they are not generative emission arrows.
+### How a CRF scores a sentence
 
-An independent word classifier may give locally plausible tags that form a poor sequence. A **conditional random field** combines clues from the input with preferences between neighboring labels. For “Riya lives in Kolkata”, capitalization supports person/location labels and neighboring tags help determine a coherent sequence.
+![CRF: the observed input informs each label, and adjacent labels are linked](assets/crf-label-chain.svg)
 
-```text
-y1 -------- y2 -------- y3 -------- y4   output-label dependencies
-|           |           |           |
-Riya        lives       in         Kolkata
-         observed sentence x
-```
+*Dashed lines show where the input informs a label. Solid links score neighboring label pairs.*
 
-This drawing shows local attachments; CRF features may also inspect neighboring words or the full observed sentence.
+- A **token score** measures how well a label fits a position. A feature could add points when a capitalized word is labeled Location. Features can also look at other words in the sentence.
+- A **transition score** measures how well two consecutive labels fit together. In **BIO tagging**, **B-LOC** starts a location, **I-LOC** continues it, and **O** is outside an entity. A transition from B-LOC to I-LOC can score higher than one from O to I-LOC.
 
-A linear-chain CRF models $P(y\mid x)$ directly. A token feature can fire when the word is *Kolkata* and its tag is **B-LOC**. A transition feature can fire when **O** is followed by **B-LOC**. In BIO tagging, B begins an entity, I continues it, and O is outside an entity. Each feature has a learned weight, and the total score sums the weights of features that fire.
+**Question** #chapter-practice
 
-**Score versus probability.** Feature weights first produce an unrestricted sequence score. Exponentiating makes it positive; dividing by $Z(x)$ converts the weights of all candidate label paths into probabilities. Here $E_t$ is a token score, not a physical energy. Higher CRF scores mean higher probabilities.
+> Label “New York” using L (Location) and O (Other, outside a named entity). The token scores for New are L: 0, O: 1, and for York they are L: 2, O: 0. The L→L transition adds 2. All other transitions and start/end scores are zero. Which labeling wins?
 
-With token scores $E_t(b)$ and adjacent-label scores $T(a,b)$, and zero start/end scores,
+**Solution**
+
+| Labels for New, York | New score + transition + York score |
+| --- | ---: |
+| O, O | $1+0+0=1$ |
+| O, L | $1+0+2=3$ |
+| L, O | $0+0+0=0$ |
+| L, L | $0+2+2=4$ |
+
+**Result.** **L, L** wins. Scoring each word alone picks O, L. The bonus for L→L makes the two-word location score higher as a sequence.
+
+### From scores to probabilities
+
+Let $x$ be the input sentence and $y=(y_1,\ldots,y_n)$ a proposed labeling. Let $E_t(b)$ be the token score for putting label $b$ at position $t$, and $T(a,b)$ the score for following label $a$ with $b$. With zero start/end scores, the total $S(x,y)$ adds the token and transition scores. Exponentiating gives a positive weight. Dividing by $Z(x)$, the sum of the weights for **all** labelings $y'$ of the same sentence, makes the probabilities sum to 1.
 
 $$
 \begin{aligned}
@@ -215,52 +218,47 @@ Z(x)&=\sum_{y'}e^{S(x,y')}.
 \end{aligned}
 $$
 
-| | HMM | Linear-chain CRF |
-|---|---|---|
-| What it models | Joint probability of states and observations | Probability of labels given the observed input |
-| Local terms | Transition and emission probabilities | Weighted input and label-transition features |
-| Where the input enters | Each emission depends on its hidden state | A feature can inspect context in the input sequence |
+In “New York”, $P(LL\mid x)=e^4/(e^1+e^3+e^0+e^4)\approx0.696$. Every labeling shares the same denominator, so the highest score also gives the highest probability.
 
-Both can use Viterbi to decode a highest-scoring path. Dense linear-chain inference costs $O(nK^2)$ for $n$ positions and $K$ labels.
+### Prediction and training
 
-These dependencies are useful when nearby output labels should be consistent. In named-entity recognition they label spans such as people and locations. In part-of-speech tagging they use words and nearby tags as clues. Grid CRFs can also link neighboring pixels or regions for image segmentation. The next example shows how token and transition scores work together in named-entity recognition.
+- **Predict with Viterbi.** Keep the best partial labeling for each possible last label. Paths ending in the same label get the same score for any given continuation, so keeping the better prefix is enough. Trace back from the best final label.
+- **Compute probabilities with the forward algorithm.** Every labeling contributes to $Z(x)$. Add their weights using the chain’s left-to-right structure. Forward–backward also gives the probability of a label or adjacent pair at a particular position.
+- **Learn from labeled sentences.** Feature weights determine the scores. Raise a weight if its feature occurs more often in the correct labels than the model expects across its possible labelings. Lower the weight if the model expects the feature too often.
 
-**CRF workflow**
+|                        | HMM                                          | Linear-chain CRF                                    |
+| ---------------------- | -------------------------------------------- | --------------------------------------------------- |
+| What it models         | Joint probability of states and observations | Probability of labels given the observed input      |
+| Local terms            | Transition and emission probabilities        | Weighted input and label-transition features        |
+| Where the input enters | Each emission depends on its hidden state    | A feature can inspect context in the input sequence |
 
-| Stage | How it works |
-|---|---|
-| Score | Add token and transition scores for each candidate labeling. |
-| Decode | Viterbi keeps the best prefix for each ending label, then traces predecessors. |
-| Normalize | A forward sum over exponentiated scores computes $Z(x)$ when probabilities are needed. |
-| Learn | Raise feature weights used more often in gold labels than the current model expects; lower overpredicted features. |
-
-Decoding needs the highest score; training needs model expectations. Therefore a Viterbi maximum cannot replace the forward sum when calculating $Z(x)$.
+Both HMMs and linear-chain CRFs can decode with Viterbi. Dense chain inference costs $O(nK^2)$ for $n$ positions and $K$ labels. Applications include entity recognition, part-of-speech tagging, and image segmentation with a grid of labels.
 
 ### Worked decoding. “Riya lives in Kolkata”
 
-> **Question**
+> **Question** #lecture-12
 >
-> For “Riya lives in Kolkata”, use labels P, O, L and zero start/end scores. The token scores are below; transition rows in P, O, L order are $(-0.5,1.5,-0.5)$, $(-0.5,0.7,1.2)$ and $(-0.5,0.3,-0.5)$. Find the best full labeling and its score.
-
-| Token | Given token scores (P, O, L) |
-|---|---|
-| Riya | $(2.5,0.2,-0.5)$ |
-| lives | $(-0.5,1.0,-0.5)$ |
-| in | $(-0.6,0.8,-0.5)$ |
-| Kolkata | $(-1.0,0.1,2.8)$ |
+> For “Riya lives in Kolkata”, use P (Person), O (Other, outside a named entity), L (Location), and zero start/end scores. The token scores are below. Transition rows and columns are in P, O, L order, with rows $(-0.5,1.5,-0.5)$, $(-0.5,0.7,1.2)$ and $(-0.5,0.3,-0.5)$. Find the best full labeling and its score.
+>
+> | Token   | Given token scores (P, O, L) |
+> | ------- | ---------------------------- |
+> | Riya    | $(2.5,0.2,-0.5)$             |
+> | lives   | $(-0.5,1.0,-0.5)$            |
+> | in      | $(-0.6,0.8,-0.5)$            |
+> | Kolkata | $(-1.0,0.1,2.8)$             |
 
 **Solution**
 
-Read transition rows as **previous label** and columns as **current label**. Each cell stores the best score so far among paths ending in its label. It also records which previous label gave that score.
+Start with the token scores for “Riya”. To fill the O cell for “lives”, try extending each previous label. Read transition rows as **previous label** and columns as **current label**. The incoming scores are $2.5+1.5=4.0$ from P, $0.2+0.7=0.9$ from O, and $-0.5+0.3=-0.2$ from L. Keep P and add the token score $1.0$ to get $5.0$. Repeat for each cell.
 
-| Token | Token scores | Best prefix scores |
-| --- | --- | --- |
-| Riya | $(2.5,0.2,-0.5)$ | $(2.5,0.2,-0.5)$ |
-| lives | $(-0.5,1.0,-0.5)$ | $(1.5,5.0,1.5)$ |
-| in | $(-0.6,0.8,-0.5)$ | $(3.9,6.5,5.7)$ |
-| Kolkata | $(-1.0,0.1,2.8)$ | $(5.0,7.3,10.5)$ |
+| Token | End in P | End in O | End in L |
+|---|---:|---:|---:|
+| Riya | 2.5 | 0.2 | −0.5 |
+| lives | 1.5 ← P | 5.0 ← P | 1.5 ← P |
+| in | 3.9 ← O | 6.5 ← O | 5.7 ← O |
+| Kolkata | 5.0 ← O | 7.3 ← O | 10.5 ← O |
 
-Initialize $V_1=E_1$. For each next token, compute $V_t(b)=E_t(b)+\max_a[V_{t-1}(a)+T(a,b)]$. At “in”, the L entry is $5.0+1.2-0.5=5.7$, from the preceding O. To end in L at “Kolkata”, compare the three predecessor totals $3.9-0.5=3.4$, $6.5+1.2=7.7$, and $5.7-0.5=5.2$. O wins. Add the token score $2.8$ to get $10.5$, then follow the stored predecessors. $Z(x)$ is shared by the paths for this sentence, so decoding can compare scores directly.
+The best prefix score ending in $b$ at position $t$ is $V_t(b)=E_t(b)+\max_a[V_{t-1}(a)+T(a,b)]$. The arrow records the best previous label $a$. For example, O gives the best route into L at “in”, scoring $5.0+1.2-0.5=5.7$. O also gives the best route into L at “Kolkata”, scoring $6.5+1.2+2.8=10.5$.
 
 **Result:** the best labeling is **P, O, O, L**, with score **10.5**.
 
@@ -274,7 +272,7 @@ Riya(P) <- lives(O) <- in(O) <- Kolkata(L)
 
 ### Worked training step. From scores to expected counts
 
-> **Question**
+> **Question** #lecture-13 #lecture-14 #adapted #class-like
 >
 > For “Sohan Kolkata”, use token scores $(2,0)$ and $(0,2)$ in P, L order. Start/end scores are zero; only $T(P,L)=1$ is nonzero. If the gold path is PL, calculate $Z$, the second-token L marginal, the expected P→L count and its weight update at learning rate 0.1.
 
@@ -287,6 +285,8 @@ Enumerate the four paths:
 | Score | 2 | 5 | 0 | 2 |
 | Unnormalized weight | $e^2$ | $e^5$ | $1$ | $e^2$ |
 
+For example, PL has score $2+1+2=5$: add the first token score, the P→L transition score, and the second token score.
+
 1. **Normalize.** $Z=2e^2+e^5+1\approx164.19$, so $P(PL\mid x)\approx0.904$.
 2. **Compute the node marginal.** The “Kolkata tagged L” feature fires for PL and LL. Its expected count is $(e^5+e^2)/Z\approx0.949$.
 3. **Compute the edge marginal.** P→L occurs only in PL. Its expected count is $e^5/Z\approx0.904$. If the gold path is PL, observed minus expected is $1-0.904\approx0.096$. A learning rate of $0.1$ increases this transition weight by about $0.0096$.
@@ -295,7 +295,7 @@ Enumerate the four paths:
 
 **Why observed minus expected?** The observed count rewards a feature used in the correct labeling. The expected count subtracts how often the current model already uses it across plausible labelings. Their difference raises support for features the gold path needs more often than the model predicts.
 
-These token and transition scores describe a model at one moment. Training sets the scores by updating feature weights. For longer chains, let $\psi_t(a,b)=e^{T(a,b)+E_t(b)}$. The forward pass sums prefix weights and the backward pass sums suffix weights.
+Training updates the feature weights behind the scores. On longer chains, use $\psi_t(a,b)=e^{T(a,b)+E_t(b)}$ to sum prefix and suffix weights with forward and backward passes.
 
 $$
 \begin{aligned}
@@ -322,10 +322,10 @@ Adding long-range edges changes the inference problem: chain recurrences no long
 
 ## Exercises
 
-- **4B.** For the HMM example, compute $P(a)$ and explain the difference between forward and Viterbi.
-- **4C.** Four CRF paths PP, PL, LP, LL have scores $0,1,0,0$. Compute $Z$, the probability of PL, and the expected count for the second label being L.
-- **4F.** Recompute the two-node belief-propagation example and the entropy of a fair binary variable in bits.
-- **4G.** In the two-token CRF example with gold path PL, calculate the P→L update at learning rate 0.1.
+- **4B.** An HMM starts in state 1 with probability $0.6$ and state 2 with probability $0.4$. The emission probabilities for symbol $a$ are $0.5$ and $0.2$. Find $P(a)$ and explain what forward and Viterbi each compute. #chapter-practice
+- **4C.** Four CRF paths PP, PL, LP, LL have scores $0,1,0,0$. Compute $Z$, the probability of PL, and the expected count for the second label being L. #chapter-practice
+- **4F.** Explain the four steps of belief propagation on a tree. What is the entropy of a fair binary variable in bits? #chapter-practice
+- **4G.** A CRF has paths PP, PL, LP, LL with scores $2,5,0,2$. The gold path is PL. Calculate the P→L weight update at learning rate $0.1$. #chapter-practice
 
 ## Answers
 
@@ -333,7 +333,7 @@ Adding long-range edges changes the inference problem: chain recurrences no long
 | --- | --- |
 | 4B | $P(a)=0.30+0.08=0.38$. Forward sums all path probabilities. Viterbi retains the best path and its predecessors. |
 | 4C | $Z=e+3\approx5.7183$, $P(PL\mid x)\approx0.4754$, and $P(y_2=L\mid x)=P(PL\mid x)+P(LL\mid x)\approx0.6502$. |
-| 4F | Message $(4,4)$; normalized belief $(2/3,1/3)$; fair binary entropy 1 bit. |
+| 4F | Multiply incoming messages and the local factor, sum out the sender, pass the result, and normalize the recipient’s belief. A fair binary variable has entropy 1 bit. |
 | 4G | $Z\approx164.1913$, expected transition count $\approx0.90390$; update $\approx+0.00961$. |
 
 ---
