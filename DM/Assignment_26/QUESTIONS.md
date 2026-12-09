@@ -78,8 +78,8 @@
 
   [3.5]
 
-- **Q19.** Use these methods to normalize the following group of data: 200, 300, 400, 600, 1000
-  - (a) min-max normalization by setting a target range of [0, 1]
+- **Q19.** Normalize the values 200, 300, 400, 600, and 1000 by each of these methods.
+  - (a) min–max normalization to [0, 1]
   - (b) z-score normalization
   - (c) z-score normalization using the mean absolute deviation instead of standard deviation
   - (d) normalization by decimal scaling
@@ -94,30 +94,9 @@
 
   [3.7]
 
-- **Q21.** Using the paired ages and body-fat percentages below, answer the following:
-  - (a) Normalize the two attributes based on z-score normalization.
-  - (b) Calculate the correlation coefficient (Pearson’s product moment coefficient). Are these two attributes positively or negatively correlated? Compute their covariance.
-
-  | Age | Body fat % |
-  |---:|---:|
-  | 23 | 9.5 |
-  | 23 | 26.5 |
-  | 27 | 7.8 |
-  | 27 | 17.8 |
-  | 39 | 31.4 |
-  | 41 | 25.9 |
-  | 47 | 27.4 |
-  | 49 | 27.2 |
-  | 50 | 31.2 |
-  | 52 | 34.6 |
-  | 54 | 42.5 |
-  | 54 | 28.8 |
-  | 56 | 33.4 |
-  | 57 | 30.2 |
-  | 58 | 34.1 |
-  | 58 | 32.9 |
-  | 60 | 41.2 |
-  | 61 | 35.7 |
+- **Q21.** Use the age and body-fat data referenced as Exercise 2.4 in the assignment.
+  - (a) Standardize both attributes using z-scores.
+  - (b) Compute Pearson’s correlation coefficient and covariance. Are the attributes positively or negatively correlated?
 
   [—]
 
@@ -137,7 +116,7 @@
 
   [3.10]
 
-- **Q24.** Using the ages in Q16,
+- **Q24.** Use the ages in Q16.
   - (a) Plot an equal-width histogram of width 10.
   - (b) Sketch examples of each of the following sampling techniques: SRSWOR, SRSWR, cluster sampling, and stratified sampling. Use samples of size 5 and the strata “youth,” “middle-aged,” and “senior.”
 
@@ -145,7 +124,7 @@
 
 - **Q25.** ChiMerge discretization.
   - (a) Briefly describe how ChiMerge works.
-  - (b) Take the IRIS data set, obtained from the University of California–Irvine Machine Learning Data Repository, as a data set to be discretized. Perform data discretization for each of the four numeric attributes using the ChiMerge method. (Let the stopping criteria be: maximum of six intervals). You need to write a small program to do this to avoid clumsy numerical computation. Submit your simple analysis and your test results: split-points, final intervals, and the documented source program.
+  - (b) Write a small program to apply ChiMerge to each of the four numeric attributes in the UCI Iris dataset. Stop at a maximum of six intervals per attribute. Report the split points and final intervals, with your analysis, test results, and documented code.
 
   [3.12]
 
@@ -161,22 +140,34 @@
 
 ## 4. Classification and Prediction
 
-- **Q28.** How does K-nearest neighbors classify a record? Work through an example and discuss its advantages and limitations. [CO4.1]
-- **Q29.** How does a decision tree choose splits and predict a class? Work through an example and discuss its advantages and limitations. [CO4.2]
-- **Q30.** How does Naive Bayes calculate class scores? Work through an example and discuss its advantages, assumptions, and limitations. [CO4.3]
-- **Q31.** How does a Bayesian belief network represent conditional dependencies? Work through an example and discuss its advantages and limitations. [CO4.3]
+### Assignment topics
+
+For each method, cover the algorithm, advantages, limitations, and practice problems.
+
+- **Q28.** K-nearest neighbors. [CO4.1]
+- **Q29.** Decision-tree methods. [CO4.2]
+- **Q30.** Naive Bayes. [CO4.3]
+- **Q31.** Bayesian belief networks. [CO4.3]
 
 ## 5. Clustering and Outliers
 
-- **Q32.** How do k-means and its variants assign objects and update groups? Work through an example and discuss their advantages and limitations. [CO5.1]
-- **Q33.** How does hierarchical clustering work? Trace an example and discuss its advantages and limitations. [CO5.2]
-- **Q34.** How does density-based clustering form clusters and identify noise? Trace an example and discuss its advantages and limitations. [CO5.3]
+### Assignment topics
+
+For each method, cover the algorithm, advantages, limitations, and practice problems.
+
+- **Q32.** K-means and its variants. [CO5.1]
+- **Q33.** Hierarchical clustering. [CO5.2]
+- **Q34.** Density-based clustering. [CO5.3]
+
+### Outlier analysis
 
 - **Q35.** Outliers are often discarded as noise. Give one example where outlier analysis is used for some applications. [7]
 
 ## 6. Application-Oriented Mining
 
-- **Q36.** What are the stages of the text-mining process, and what does each stage produce? [CO6.1]
-- **Q37.** How are attributes generated from text? How do documents become feature vectors? [CO6.2]
-- **Q38.** What is stream mining? How can continuously arriving data be summarized or analyzed? [CO6.3]
-- **Q39.** What is sequence data mining? How are ordered patterns represented, counted, and discovered? [CO6.4]
+### Assignment topics
+
+- **Q36.** Text-mining process. [CO6.1]
+- **Q37.** Attribute generation in text mining. [CO6.2]
+- **Q38.** Stream mining. [CO6.3]
+- **Q39.** Sequence data mining. [CO6.4]

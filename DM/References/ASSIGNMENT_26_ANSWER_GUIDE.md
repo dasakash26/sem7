@@ -1,6 +1,6 @@
 # Assignment 26 Answer Guide
 
-This answer guide uses the labels printed in the [original assignment](../Assignment_26/Assignment_26.pdf). The [questions-only sheet](../Assignment_26/QUESTIONS.md) is numbered in syllabus order. Each row gives the answer route or a result to check. The [semester-paper index](../Past_Questions/PYQ_TOPIC_INDEX.md) links the actual exam questions, including topics that the assignment does not list separately.
+This answer guide uses the labels printed in the [original assignment](../Assignment_26/Assignment_26.pdf). The [questions-only sheet](../Assignment_26/QUESTIONS.md) is numbered in syllabus order. Each row gives the answer route or a result to check.
 
 ## Foundations and data quality
 
@@ -77,19 +77,3 @@ This answer guide uses the labels printed in the [original assignment](../Assign
 - **CO6 Stream mining.** Define bounded state and show what arrives, expires, and changes in a sliding summary. Explain drift. [Worked window](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#6-stream-mining)
 
 - **CO6 Sequence mining.** Count each containing sequence once, preserve event order, and show how an infrequent subsequence prunes candidates. [Worked sequence](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#5-sequential-patterns-and-association-rules)
-
-## Where the papers overlap
-
-- **Both years:** Warehouse architecture and OLAP, data preparation, decision trees, and clustering. The papers ask you to show intermediate steps.
-- **2026:** Bin-mean smoothing and outliers are close to Assignment 3.3. ETL, the decision tree, density-based clustering and bag of words also overlap.
-- **2025:** KDD, mining functionalities, missing values, schema comparisons, KNN, text and sequential patterns all overlap.
-- **Association rules:** The assignment has no standalone association-mining block. Both papers allocate a section to it, including FP-growth in 2025 and Apriori in 2026. [Past-question index](../Past_Questions/PYQ_TOPIC_INDEX.md)
-
-
-## Variations for a second attempt
-
-| Based on | Change to try | Check |
-|---|---|---|
-| Assignment 3.3 | Use bin medians and compare the last bin with bin-mean smoothing. | The last bin becomes three copies of 52, instead of three copies of 56. |
-| Assignment 4.4 | Replace the department filter with a semester filter. Give one output per course. | Keep course detail, constrain semester, and aggregate over students and instructors. Recompute each average from sum and count. |
-| Assignment CO5 | Repeat the ten-point DBSCAN example with MinPts set to 5 and all distances unchanged. | No point has five neighbors, so every point is noise under the same self-counting convention. |

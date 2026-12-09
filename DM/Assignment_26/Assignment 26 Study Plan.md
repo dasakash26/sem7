@@ -1,68 +1,84 @@
 # Assignment 26 Study Plan
 
-Start with **Q16**, the bin-mean smoothing and boxplot question. Use the [questions sheet](QUESTIONS.md) as you go. Read the linked method, close the notes, and solve the question before checking the [answer guide](../References/ASSIGNMENT_26_ANSWER_GUIDE.md).
+Read one row at a time, then try the question listed beside it. The links open the exact note sections and the matching group in the question sheet.
 
-This plan takes **8 hours of study**, excluding breaks. If you have **4 hours**, halve each block and do one representative problem per topic. Keep time for association mining and closed-book practice.
+## 1. Data Warehousing
 
-## 1. Foundations and preprocessing · 90 min
+| Read this concept | Then try |
+|---|---|
+| [Warehouses and operational databases](../03_Data_Warehousing/Data_Warehousing.md#1-data-warehouse-concepts) · [OLTP versus OLAP](../03_Data_Warehousing/Data_Warehousing.md#oltp-and-olap-compared) | [Q1](QUESTIONS.md#1-data-warehousing) |
+| [Query-driven versus update-driven integration](../03_Data_Warehousing/Data_Warehousing.md#query-driven-and-update-driven-integration) | [Q2](QUESTIONS.md#1-data-warehousing) |
+| [ETL: cleaning and transformation](../03_Data_Warehousing/Data_Warehousing.md#extraction-transformation-and-loading) · [Warehouse refresh](../03_Data_Warehousing/Data_Warehousing.md#indexes-partitioning-and-refresh) | [Q3(b)](QUESTIONS.md#1-data-warehousing) |
+| [Facts, dimensions and grain](../03_Data_Warehousing/Data_Warehousing.md#5-multidimensional-data-models) · [Star, snowflake and fact constellation](../03_Data_Warehousing/Data_Warehousing.md#star-snowflake-and-fact-constellation-schemas) | [Q3(a)](QUESTIONS.md#1-data-warehousing), [Q4(a)](QUESTIONS.md#1-data-warehousing), [Q4(b)](QUESTIONS.md#1-data-warehousing), [Q5(a)](QUESTIONS.md#1-data-warehousing), [Q6(a)](QUESTIONS.md#1-data-warehousing), [Q7](QUESTIONS.md#1-data-warehousing) |
+| [Starnet, discovery-driven cubes, multifeature cubes and virtual warehouses](../03_Data_Warehousing/Data_Warehousing.md#reading-and-exploring-a-cube) | [Q3(a)](QUESTIONS.md#1-data-warehousing), [Q3(c)](QUESTIONS.md#1-data-warehousing) |
+| [Cubes and cuboids](../03_Data_Warehousing/Data_Warehousing.md#6-data-cubes-and-cuboids) · [Aggregating counts, sums and averages](../03_Data_Warehousing/Data_Warehousing.md#categories-of-cube-measures) · [Roll-up, slice and dice](../03_Data_Warehousing/Data_Warehousing.md#7-olap-operations) | [Q4(c)](QUESTIONS.md#1-data-warehousing), [Q5(b)](QUESTIONS.md#1-data-warehousing), [Q5(c)](QUESTIONS.md#1-data-warehousing), [Q6(b)](QUESTIONS.md#1-data-warehousing) |
+| [Doctor-fee SQL: filter, group and sum](../03_Data_Warehousing/Data_Warehousing.md#worked-warehouse-design-doctor-fees) | [Q4(d)](QUESTIONS.md#1-data-warehousing) |
+| [Bitmap indexing](../03_Data_Warehousing/Data_Warehousing.md#indexes-partitioning-and-refresh) | [Q6(c)](QUESTIONS.md#1-data-warehousing) |
 
-Solve Q16 first, then do Q19–Q20 on scaling and Q22 on discretization. Review KDD, missing values, sampling, and how ChiMerge chooses a pair of intervals to merge.
-
-### Preprocessing problems and methods
-
-- **Q14–Q15, Q17** · [Objects and attribute types](../02_Data_Preprocessing/Data_Preprocessing.md#1-begin-with-the-data-model) → [Data quality](../02_Data_Preprocessing/Data_Preprocessing.md#3-data-quality) → [Missing values](../02_Data_Preprocessing/Data_Preprocessing.md#missing-values) → [Schema and record integration](../02_Data_Preprocessing/Data_Preprocessing.md#6-data-integration)
-- **Q16** · [Mean and median](../02_Data_Preprocessing/Data_Preprocessing.md#central-tendency) → [Noise and smoothing](../02_Data_Preprocessing/Data_Preprocessing.md#noise-and-smoothing) → [Quartiles and boxplot fences](../02_Data_Preprocessing/Data_Preprocessing.md#quartiles-and-boxplot-outliers) → [Worked age example](../02_Data_Preprocessing/Data_Preprocessing.md#bin-means-and-boxplot-fences-for-ages)
-- **Q18–Q20** · [Standard deviation](../02_Data_Preprocessing/Data_Preprocessing.md#variance-and-standard-deviation) → [Min–max](../02_Data_Preprocessing/Data_Preprocessing.md#min-max-normalization) → [Z-score](../02_Data_Preprocessing/Data_Preprocessing.md#z-score-normalization) → [Decimal scaling](../02_Data_Preprocessing/Data_Preprocessing.md#decimal-scaling) → [All four methods, including mean absolute deviation](../02_Data_Preprocessing/Data_Preprocessing.md#four-ways-to-normalize-the-same-values)
-- **Q21** · [Covariance and Pearson correlation](../02_Data_Preprocessing/Data_Preprocessing.md#correlation-and-covariance) → [Worked paired-data exercise](../02_Data_Preprocessing/Data_Preprocessing.md#worked-example-standardizing-paired-measurements)
-- **Q22, Q24** · [Histograms](../02_Data_Preprocessing/Data_Preprocessing.md#choosing-a-plot) → [Equal width](../02_Data_Preprocessing/Data_Preprocessing.md#equal-width-binning) → [Equal frequency](../02_Data_Preprocessing/Data_Preprocessing.md#equal-frequency-binning) → [Clustering as grouping by distance](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#6-hierarchical-clustering) → [Worked price bins](../02_Data_Preprocessing/Data_Preprocessing.md#comparing-three-bins-for-sales-prices) → [Sampling methods](../02_Data_Preprocessing/Data_Preprocessing.md#sampling)
-- **Q23, Q25–Q26** · [Attribute subset selection](../02_Data_Preprocessing/Data_Preprocessing.md#reduce-the-number-of-attributes) → [Nominal and numeric hierarchies](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) → [Procedures for selection and hierarchy generation](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation) → [Chi-square tables, interval merges and stopping rule](../02_Data_Preprocessing/Data_Preprocessing.md#chimerge)
+## 2. Foundations and Preprocessing
 
 ### Mining fundamentals
 
-- **Q8–Q9** · [Data mining and its purpose](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-definition-and-scope) → [Knowledge discovery steps](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#2-data-mining-and-kdd-are-not-identical) → [How databases, ML and statistics support mining](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#10-data-mining-machine-learning-and-statistics)
-- **Q10–Q12, Q35** · [Mining tasks](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-choosing-the-correct-mining-task) → [Characterization and discrimination](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#5-descriptive-and-predictive-mining) → [Compare the three task pairs](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#three-pairs-that-sound-similar) → [Business example](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#from-a-query-to-a-business-decision) → [Uses of outlier detection](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#9-outlier-detection)
-- **Q13** · [Disk scans, memory, search cost and scalability](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#efficiency-and-scalability)
+| Read this concept | Then try |
+|---|---|
+| [Data mining and its purpose](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-definition-and-scope) · [Links to databases, statistics and ML](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#10-data-mining-machine-learning-and-statistics) | [Q8](QUESTIONS.md#mining-fundamentals) |
+| [Knowledge discovery and its stages](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#2-data-mining-and-kdd-are-not-identical) | [Q9](QUESTIONS.md#mining-fundamentals) |
+| [Mining tasks and when to use them](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-choosing-the-correct-mining-task) | [Q10](QUESTIONS.md#mining-fundamentals), [Q11](QUESTIONS.md#mining-fundamentals) |
+| [Characterization and discrimination](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#5-descriptive-and-predictive-mining) · [Task comparisons](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#three-pairs-that-sound-similar) | [Q10](QUESTIONS.md#mining-fundamentals), [Q12](QUESTIONS.md#mining-fundamentals) |
+| [Business example: querying, statistics and mining](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#from-a-query-to-a-business-decision) | [Q11](QUESTIONS.md#mining-fundamentals) |
+| [Mining at scale: disk scans, memory and search cost](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#efficiency-and-scalability) | [Q13](QUESTIONS.md#mining-fundamentals) |
 
-## 2. Warehousing · 75 min
+### Preprocessing
 
-Work Q4–Q6. Draw the schemas, write the OLAP steps, and do the doctor-fee SQL. Draw the three-tier architecture from memory. [Three-tier architecture](../03_Data_Warehousing/Data_Warehousing.md#3-three-tier-warehouse-architecture)
+| Read this concept | Then try |
+|---|---|
+| [Binning and smoothing](../02_Data_Preprocessing/Data_Preprocessing.md#noise-and-smoothing) · [Worked age example](../02_Data_Preprocessing/Data_Preprocessing.md#bin-means-and-boxplot-fences-for-ages) | [Q16(a)](QUESTIONS.md#data-quality-and-cleaning), [Q16(c)](QUESTIONS.md#data-quality-and-cleaning) |
+| [Quartiles, IQR and outliers](../02_Data_Preprocessing/Data_Preprocessing.md#quartiles-and-boxplot-outliers) | [Q16(b)](QUESTIONS.md#data-quality-and-cleaning) |
+| [Min–max, z-score, mean absolute deviation and decimal scaling](../02_Data_Preprocessing/Data_Preprocessing.md#four-ways-to-normalize-the-same-values) · [Standard deviation](../02_Data_Preprocessing/Data_Preprocessing.md#variance-and-standard-deviation) | [Q18](QUESTIONS.md#scaling-and-correlation), [Q19](QUESTIONS.md#scaling-and-correlation), [Q20](QUESTIONS.md#scaling-and-correlation), [Q21(a)](QUESTIONS.md#scaling-and-correlation) |
+| [Pearson correlation and covariance](../02_Data_Preprocessing/Data_Preprocessing.md#correlation-and-covariance) · [Worked paired-data exercise](../02_Data_Preprocessing/Data_Preprocessing.md#worked-example-standardizing-paired-measurements) | [Q21(b)](QUESTIONS.md#scaling-and-correlation) |
+| [Equal-frequency bins](../02_Data_Preprocessing/Data_Preprocessing.md#equal-frequency-binning) | [Q22(a)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Equal-width bins and histogram intervals](../02_Data_Preprocessing/Data_Preprocessing.md#equal-width-binning) | [Q22(b)](QUESTIONS.md#discretization-and-data-reduction), [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Binning by clustering: worked price example](../02_Data_Preprocessing/Data_Preprocessing.md#comparing-three-bins-for-sales-prices) | [Q22(c)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Data quality and fitness for use](../02_Data_Preprocessing/Data_Preprocessing.md#3-data-quality) | [Q14](QUESTIONS.md#data-quality-and-cleaning) |
+| [Missing values and imputation](../02_Data_Preprocessing/Data_Preprocessing.md#missing-values) | [Q15](QUESTIONS.md#data-quality-and-cleaning) |
+| [Schema matching, entity matching and redundancy](../02_Data_Preprocessing/Data_Preprocessing.md#6-data-integration) | [Q17](QUESTIONS.md#data-quality-and-cleaning) |
+| [Forward, backward and combined feature selection](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation) | [Q23](QUESTIONS.md#discretization-and-data-reduction) |
+| [Drawing and reading a histogram](../02_Data_Preprocessing/Data_Preprocessing.md#choosing-a-plot) | [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Sampling with and without replacement, cluster sampling and stratified sampling](../02_Data_Preprocessing/Data_Preprocessing.md#sampling) | [Q24(b)](QUESTIONS.md#discretization-and-data-reduction) |
+| [ChiMerge: chi-square tables, interval merges and stopping rule](../02_Data_Preprocessing/Data_Preprocessing.md#chimerge) | [Q25](QUESTIONS.md#discretization-and-data-reduction) |
+| [Concept hierarchies](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) · [Nominal and numeric hierarchy procedures](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation) | [Q26](QUESTIONS.md#discretization-and-data-reduction) |
 
-- **Q1–Q3** · [Warehouse purpose](../03_Data_Warehousing/Data_Warehousing.md#1-data-warehouse-concepts) → [Operational and analytical workloads](../03_Data_Warehousing/Data_Warehousing.md#oltp-and-olap-compared) → [Integration approaches](../03_Data_Warehousing/Data_Warehousing.md#query-driven-and-update-driven-integration) → [ETL and refresh](../03_Data_Warehousing/Data_Warehousing.md#extraction-transformation-and-loading)
-- **Q3–Q7** · [Facts, dimensions and grain](../03_Data_Warehousing/Data_Warehousing.md#5-multidimensional-data-models) → [Star, snowflake and fact constellation](../03_Data_Warehousing/Data_Warehousing.md#star-snowflake-and-fact-constellation-schemas) → [Cubes and cuboids](../03_Data_Warehousing/Data_Warehousing.md#6-data-cubes-and-cuboids) → [Sum, count and averages](../03_Data_Warehousing/Data_Warehousing.md#categories-of-cube-measures) → [Roll-up, slice and dice](../03_Data_Warehousing/Data_Warehousing.md#7-olap-operations) → [Starnet, discovery-driven and multifeature cubes, virtual warehouses](../03_Data_Warehousing/Data_Warehousing.md#reading-and-exploring-a-cube)
-- **Q4–Q6** · [Doctor fees, including SQL](../03_Data_Warehousing/Data_Warehousing.md#worked-warehouse-design-doctor-fees) → [University grades and cuboid count](../03_Data_Warehousing/Data_Warehousing.md#worked-snowflake-design-university-grades) → [Bitmap indexes](../03_Data_Warehousing/Data_Warehousing.md#indexes-partitioning-and-refresh)
+The PDF references Exercise 2.4 for Q21 and does not include the data table. The linked worked example uses the matching age and body-fat exercise from the bundled textbook, where it is numbered 2.9.
 
-## 3. Association mining · 85 min
+## 3. Association Mining
 
-Do the 2026 Apriori and 2025 FP-growth calculations by hand. Both past papers gave association mining a 20-mark section. [Past-question index](../Past_Questions/PYQ_TOPIC_INDEX.md)
+| Read this concept | Then try |
+|---|---|
+| [Association analysis and market baskets](../04_Association_Rule_Mining/Association_Rule_Mining.md#1-market-basket-model) · [Correlation in mining](../04_Association_Rule_Mining/Association_Rule_Mining.md#14-limitation-of-confidence) | [Q27](QUESTIONS.md#3-association-mining) |
 
-- **Q27 · Association and correlation** · [Market-basket model](../04_Association_Rule_Mining/Association_Rule_Mining.md#1-market-basket-model) → [Correlation and interestingness](../04_Association_Rule_Mining/Association_Rule_Mining.md#16-correlation-cosine-and-interestingness-properties)
-- [Worked 2026 Apriori question](../04_Association_Rule_Mining/Association_Rule_Mining.md#18-worked-2026-apriori-question)
-- [Worked 2025 FP-growth question](../04_Association_Rule_Mining/Association_Rule_Mining.md#17-worked-2025-fp-growth-question)
+## 4. Classification and Prediction
 
-## 4. Classification · 85 min
+| Read this concept | Then try |
+|---|---|
+| [KNN: distance, voting and choice of K](../05_Classification_and_Prediction/Classification_and_Prediction.md#2-distance-based-classification-and-knn) · [Worked KNN](../05_Classification_and_Prediction/Classification_and_Prediction.md#worked-knn-example) | [Q28](QUESTIONS.md#4-classification-and-prediction) |
+| [Recursive tree splits](../05_Classification_and_Prediction/Classification_and_Prediction.md#3-decision-trees-and-recursive-partitioning) · [Impurity and split selection](../05_Classification_and_Prediction/Classification_and_Prediction.md#4-impurity-and-split-selection) · [Trace the class example](../05_Classification_and_Prediction/Classification_and_Prediction.md#tracing-the-refund-example) | [Q29](QUESTIONS.md#4-classification-and-prediction) |
+| [Bayes: priors, likelihoods and posteriors](../05_Classification_and_Prediction/Classification_and_Prediction.md#8-bayesian-classification) · [Naive Bayes assumptions](../05_Classification_and_Prediction/Classification_and_Prediction.md#naive-bayes-algorithm-and-assumption) · [Worked Naive Bayes](../05_Classification_and_Prediction/Classification_and_Prediction.md#complete-categorical-example) | [Q30](QUESTIONS.md#4-classification-and-prediction) |
+| [Belief networks: conditional tables and inference](../05_Classification_and_Prediction/Classification_and_Prediction.md#bayesian-belief-networks) | [Q31](QUESTIONS.md#4-classification-and-prediction) |
 
-Build a full decision tree by hand. Use your ML revision to move faster through KNN and Naive Bayes. Check belief networks and work one confusion-matrix example. [Confusion-matrix numerical](../05_Classification_and_Prediction/Classification_and_Prediction.md#worked-evaluation-example)
+## 5. Clustering and Outliers
 
-- **Q28 · KNN** · [Training records and target class](../05_Classification_and_Prediction/Classification_and_Prediction.md#1-the-classification-problem) → [Distance and scaling](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#2-distance-similarity-and-data-types) → [KNN mechanism](../05_Classification_and_Prediction/Classification_and_Prediction.md#2-distance-based-classification-and-knn) → [KNN numerical](../05_Classification_and_Prediction/Classification_and_Prediction.md#worked-knn-example) → [Choice of K and tradeoffs](../05_Classification_and_Prediction/Classification_and_Prediction.md#choosing-k-and-understanding-the-tradeoffs)
-- **Q29 · Decision trees** · [Recursive splitting](../05_Classification_and_Prediction/Classification_and_Prediction.md#3-decision-trees-and-recursive-partitioning) → [Impurity and split criteria](../05_Classification_and_Prediction/Classification_and_Prediction.md#4-impurity-and-split-selection) → [Worked decision tree](../05_Classification_and_Prediction/Classification_and_Prediction.md#5-complete-decision-tree-example-object-table) → [Stopping and overfitting](../05_Classification_and_Prediction/Classification_and_Prediction.md#7-stopping-interpretation-and-limitations)
-- **Q30–Q31 · Bayes** · [Prior, likelihood and posterior](../05_Classification_and_Prediction/Classification_and_Prediction.md#8-bayesian-classification) → [Naive Bayes assumptions](../05_Classification_and_Prediction/Classification_and_Prediction.md#naive-bayes-algorithm-and-assumption) → [Naive Bayes numerical](../05_Classification_and_Prediction/Classification_and_Prediction.md#complete-categorical-example) → [Conditional tables and network inference](../05_Classification_and_Prediction/Classification_and_Prediction.md#bayesian-belief-networks)
+| Read this concept | Then try |
+|---|---|
+| [K-means: assignment, updates and tradeoffs](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#3-k-means-clustering) · [Worked iterations](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#complete-k-means-dry-run) · [K-means variants](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#bisecting-k-means-and-k-modes) | [Q32](QUESTIONS.md#5-clustering-and-outliers) |
+| [Hierarchical clustering](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#6-hierarchical-clustering) · [Linkage rules](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#linkage-definitions) · [Worked merges and dendrogram](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#complete-agglomerative-example) | [Q33](QUESTIONS.md#5-clustering-and-outliers) |
+| [DBSCAN: dense neighborhoods](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#7-density-based-clustering-and-dbscan) · [Worked core, border and noise labels](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#complete-dbscan-dry-run) · [Parameter tradeoffs](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#choosing-eps-and-minpts) | [Q34](QUESTIONS.md#5-clustering-and-outliers) |
+| [Outlier detection and applications](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#9-outlier-detection) | [Q35](QUESTIONS.md#5-clustering-and-outliers) |
 
-## 5. Clustering and outliers · 65 min
+## 6. Application-Oriented Mining
 
-Do a k-means trace, an agglomerative merge, and a DBSCAN neighborhood check. Review how a PAM swap is evaluated. [PAM worked example](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#small-complete-pam-example)
-
-- **Q32 · K-means and variants** · [Cluster types](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#1-clusters-and-types-of-clustering) → [Distances](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#2-distance-similarity-and-data-types) → [K-means objective and updates](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#3-k-means-clustering) → [Worked iterations](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#complete-k-means-dry-run) → [Advantages and limitations](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#initialization-k-and-limitations) → [K-means variants](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#bisecting-k-means-and-k-modes)
-- **Q33 · Hierarchical** · [Hierarchical clustering](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#6-hierarchical-clustering) → [Linkage rules](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#linkage-definitions) → [Worked merges and dendrogram](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#complete-agglomerative-example) → [Divisive clustering](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#divisive-clustering-with-a-minimum-spanning-tree)
-- **Q34 · Density-based** · [Density and neighborhoods](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#7-density-based-clustering-and-dbscan) → [DBSCAN procedure](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#dbscan-algorithm) → [Worked core, border and noise labels](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#complete-dbscan-dry-run) → [Parameter tradeoffs](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#choosing-eps-and-minpts)
-
-## 6. Applications · 30 min
-
-Write short answers on the text-mining pipeline, bag of words, stream mining, and sequential patterns.
-
-- **Q36–Q37 · Text pipeline and feature generation** · [Text-mining pipeline](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#2-text-mining) → [Cleaning and tokenization](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#preparing-documents) → [Generating and selecting features](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#attribute-generation-and-selection) → [Bag of words](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#bag-of-words-representation) → [Weighting and similarity](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#tf-idf-and-cosine-similarity) → [Mining and evaluation](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#applying-the-earlier-algorithms)
-- **Q38 · Stream mining** · [Streaming constraints, windows and drift](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#6-stream-mining)
-- **Q39 · Sequence data mining** · [Ordered support, candidate generation and pruning](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#5-sequential-patterns-and-association-rules)
-
-## 7. Closed-book practice · 50 min
-
-Choose a mixed set from the [past-question index](../Past_Questions/PYQ_TOPIC_INDEX.md). Spend 40 minutes answering and 10 minutes checking the first wrong step in each answer.
+| Read this concept | Then try |
+|---|---|
+| [Text-mining process](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#2-text-mining) · [Cleaning and tokenization](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#preparing-documents) · [Mining and evaluation](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#applying-the-earlier-algorithms) | [Q36](QUESTIONS.md#6-application-oriented-mining) |
+| [Generating and selecting attributes](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#attribute-generation-and-selection) · [Bag of words](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#bag-of-words-representation) · [TF-IDF weighting](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#tf-idf-and-cosine-similarity) | [Q37](QUESTIONS.md#6-application-oriented-mining) |
+| [Stream mining: streaming constraints and windows](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#6-stream-mining) | [Q38](QUESTIONS.md#6-application-oriented-mining) |
+| [Sequence mining: ordered patterns and support](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#5-sequential-patterns-and-association-rules) | [Q39](QUESTIONS.md#6-application-oriented-mining) |
