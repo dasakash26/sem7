@@ -12,7 +12,9 @@ The course follows one question: how can recorded observations become reliable k
 
 ## 1. Definition and scope
 
-Database systems store data and retrieve known facts. Data mining identifies patterns, relationships, and predictive regularities that are not explicitly stored in the database. For example, a database query may determine the number of customers who purchased a laptop in a given month, whereas a mining method may identify customers likely to purchase a laptop in a future period.
+Database systems store data and retrieve known facts. Data mining identifies patterns, relationships, and predictive regularities that are not explicitly stored in the database.
+
+For example, a database query may determine the number of customers who purchased a laptop in a given month, whereas a mining method may identify customers likely to purchase a laptop in a future period.
 
 **Data mining is the process of discovering valid, previously unknown, useful, and understandable patterns from large datasets.**
 
@@ -96,7 +98,9 @@ Both are predictive, but classification predicts a discrete label whereas regres
 
 **Characterization** can be produced by grouping a selected class, generalizing attributes, and calculating summaries. Suppose premium customers are generalized from exact cities to regions and exact ages to bands: a report might show that 60% are in the East region and their median monthly spending is 4,000. **Discrimination** runs compatible summaries for a contrasting group and compares proportions or measures. A difference is descriptive evidence; it does not alone demonstrate causation.
 
-Characterization can use **statistical measures and plots**, **OLAP roll-up**, or **attribute-oriented induction**. Attribute-oriented induction retrieves the target records, removes irrelevant detail, generalizes values through concept hierarchies, and merges identical generalized descriptions with counts. Generalizing city to region and age to age band produces a smaller descriptive summary. Discrimination applies compatible summaries to the target and contrasting classes.
+Characterization can use **statistical measures and plots**, **OLAP roll-up**, or **attribute-oriented induction**. Attribute-oriented induction retrieves the target records, removes irrelevant detail, generalizes values through concept hierarchies, and merges identical generalized descriptions with counts.
+
+Generalizing city to region and age to age band produces a smaller descriptive summary. Discrimination applies compatible summaries to the target and contrasting classes.
 
 ## 6. Frequent patterns and outliers
 
@@ -120,6 +124,20 @@ Data mining is not limited to ordinary tables. It can be applied to:
 - text, multimedia, and Web data.
 
 Different data forms need different representations. A transaction is naturally a set of items, while a social network is naturally a graph.
+
+### Three pairs that sound similar
+
+| Pair | Shared idea | Deciding difference |
+|---|---|---|
+| Discrimination and classification | Both use named groups. | Discrimination compares existing groups, such as loyal and occasional buyers. Classification predicts the group of a new buyer. |
+| Characterization and clustering | Both can summarize a group. | Characterization starts with a specified group. Clustering first discovers groups from the data and can summarize them afterward. |
+| Classification and regression | Both learn from records with known targets. | Classification predicts a category. Regression predicts a numeric value. |
+
+### From a query to a business decision
+
+A retailer can query last month's stockouts by branch because stockouts are recorded facts. It can then mine baskets to find products commonly bought together, forecast future demand to choose replenishment quantities, and flag unusually large returns for review.
+
+SQL can compute the counts and averages used by these methods. Mining adds a search or learning step when the desired pattern, grouping, or prediction rule is still unknown. Test a discovered rule on a later period before changing stock on its basis.
 
 ## 8. Components of a data-mining system
 
@@ -189,11 +207,15 @@ The fields overlap, but their emphasis differs.
 | Includes selection, cleaning, pattern evaluation, and presentation | Emphasizes training, prediction, and model evaluation |
 | May produce rules, summaries, clusters, or predictive models | Commonly produces a trained predictive or decision model |
 
-Machine-learning algorithms can therefore be used **inside** the data-mining stage of KDD. Statistics supplies estimation and uncertainty analysis; pattern recognition supplies methods for identifying regularities. Database and warehouse systems organize large datasets, information retrieval and natural-language processing support text, visualization communicates patterns, and efficient algorithms and high-performance computing make large-scale mining practical.
+Machine-learning algorithms can therefore be used **inside** the data-mining stage of KDD. Statistics supplies estimation and uncertainty analysis; pattern recognition supplies methods for identifying regularities.
+
+Database and warehouse systems organize large datasets, information retrieval and natural-language processing support text, visualization communicates patterns, and efficient algorithms and high-performance computing make large-scale mining practical.
 
 ## 11. How the Field Developed
 
-Data mining grew from the convergence of several developments rather than one invention date. Database systems made large structured collections accessible. Statistics supplied estimation, uncertainty, and experimental reasoning. Machine learning supplied methods that learn patterns from examples. Warehousing integrated historical business data; information retrieval and visualization made complex results accessible. The expansion of digital transactions, scientific measurement, and networked services created the need to combine these capabilities.
+Data mining grew from the convergence of several developments rather than one invention date. Database systems made large structured collections accessible. Statistics supplied estimation, uncertainty, and experimental reasoning. Machine learning supplied methods that learn patterns from examples.
+
+Warehousing integrated historical business data; information retrieval and visualization made complex results accessible. The expansion of digital transactions, scientific measurement, and networked services created the need to combine these capabilities.
 
 KDD emerged as a name for the broader discovery process. Frequent-itemset and association-rule research in the 1990s established scalable transaction mining as a major database problem. Later work extended mining to streams, text, graphs, biological sequences, and high-dimensional data. The field has several roots rather than a single origin year.
 
@@ -221,11 +243,15 @@ $$
 P(B\mid A)=\frac{P(A\cap B)}{P(A)},\qquad P(A)>0.
 $$
 
-If 20 of 25 bread baskets also contain milk, the empirical estimate of $P(\text{milk}\mid\text{bread})$ is 0.8. Association confidence uses this same conditional-frequency idea. Bayesian classification uses conditional probabilities to reverse the direction of inference. Classification precision and recall also condition on different subsets of a contingency table.
+If 20 of 25 bread baskets also contain milk, the empirical estimate of $P(\text{milk}\mid\text{bread})$ is 0.8. Association confidence uses this same conditional-frequency idea.
+
+Bayesian classification uses conditional probabilities to reverse the direction of inference. Classification precision and recall also condition on different subsets of a contingency table.
 
 **Independence** means $P(A\cap B)=P(A)P(B)$. It does not mean two observed events never co-occur. **Correlation** describes a statistical relationship; **causation** asserts an effect of changing one factor on another. A rule suggesting a promotion should ideally be tested with an appropriate intervention, since seasonal demand or customer preferences may explain the observed co-occurrence.
 
-A frequent pattern is not automatically statistically significant or useful. Searching many patterns increases the opportunity to find accidental regularities. Holdout evaluation, domain constraints, adequate sample sizes, and appropriate uncertainty analysis support stronger conclusions. There is no universal support count that proves validity for every dataset.
+A frequent pattern is not automatically statistically significant or useful. Searching many patterns increases the opportunity to find accidental regularities.
+
+Holdout evaluation, domain constraints, adequate sample sizes, and appropriate uncertainty analysis support stronger conclusions. There is no universal support count that proves validity for every dataset.
 
 ## 15. The Course as One Analytical Workflow
 
@@ -239,8 +265,12 @@ A frequent pattern is not automatically statistically significant or useful. Sea
 | Discover groups and exceptions | Which customer groups exist, and which transactions are unusual? | Clusters and outlier scores |
 | Adapt to the domain | How should reviews, sequences, and measurements be represented? | Text, biological, or time-series features and patterns |
 
-The stages share data and ideas. A hierarchy used for warehouse roll-up also supports multilevel rules. Entropy first appears when discretizing an attribute and later selects tree splits. Similarity supports KNN, clustering, outlier detection, and text retrieval. Every numerical result depends on the population, representation, and evaluation protocol used to obtain it.
+The stages share data and ideas. A hierarchy used for warehouse roll-up also supports multilevel rules. Entropy first appears when discretizing an attribute and later selects tree splits.
+
+Similarity supports KNN, clustering, outlier detection, and text retrieval. Every numerical result depends on the population, representation, and evaluation protocol used to obtain it.
 
 ## 16. Sources
 
-Primary source: `sources/1_DM_Intro.pdf`. Quality and descriptive statistics are developed in Chapter 2. Historical context, task specification, and evolution analysis also use *Data Mining: Concepts and Techniques*, second edition, Chapter 1.
+Primary source: `sources/01_Data_Mining_Introduction.pdf`. Quality and descriptive statistics are developed in Chapter 2. Historical context, task specification, and evolution analysis also use *Data Mining: Concepts and Techniques*, second edition, Chapter 1.
+
+[Assignment 26](../Assignment_26/Assignment_26.pdf) includes foundations prompts on KDD, mining tasks, business applications and scalability.

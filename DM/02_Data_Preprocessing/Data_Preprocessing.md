@@ -1,6 +1,8 @@
 # Chapter 2. Data Preprocessing
 
-Chapter 1 defined the intended knowledge. Data preprocessing now converts unreliable, incompatible, or unnecessarily large raw observations into a representation suitable for discovering it. The same cleaned retail records can later support warehouse summaries, basket rules, customer models, or customer clusters; the preparation choices depend on which task is intended.
+Chapter 1 defined the intended knowledge. Data preprocessing now converts unreliable, incompatible, or unnecessarily large raw observations into a representation suitable for discovering it.
+
+The same cleaned retail records can later support warehouse summaries, basket rules, customer models, or customer clusters; the preparation choices depend on which task is intended.
 
 ## At a glance
 
@@ -130,7 +132,9 @@ s^2=\frac{\sum_i x_i^2-(\sum_i x_i)^2/n}{n-1},
 \sigma^2=\frac{\sum_i x_i^2}{N}-\mu^2.
 $$
 
-Keeping count, sum, and sum of squares lets partitions combine their summaries without storing every observation. For $[2,4,4,6,9]$, these are 5, 25, and 153, giving sample variance $(153-625/5)/4=7$. This is why variance and standard deviation are algebraic cube measures. Subtraction of nearly equal large numbers can lose numerical precision; stable incremental implementations are preferable for computation.
+Keeping count, sum, and sum of squares lets partitions combine their summaries without storing every observation. For $[2,4,4,6,9]$, these are 5, 25, and 153, giving sample variance $(153-625/5)/4=7$.
+
+This is why variance and standard deviation are algebraic cube measures. Subtraction of nearly equal large numbers can lose numerical precision; stable incremental implementations are preferable for computation.
 
 ### Quartiles and boxplot outliers
 
@@ -187,7 +191,7 @@ LOESS fits low-degree local polynomials to neighboring observations with distanc
 
 ![Lecture figure: cleaning, integration, reduction and transformation](assets/preprocessing-lecture-p012.png)
 
-*Read the diagram:* Each row illustrates a different operation. Choose the operation from the data problem; fitting and evaluation still require separate partitions. [Source slide: PDF page 12](sources/2_DM_preprocessing.pdf#page=12).
+*Read the diagram:* Each row illustrates a different operation. Choose the operation from the data problem; fitting and evaluation still require separate partitions.
 
 Cleaning handles missing values, noise, outliers, inconsistencies, and duplicates. The appropriate treatment depends on the underlying cause; no universally optimal replacement method exists.
 
@@ -210,7 +214,9 @@ For strongly skewed data or data containing extreme values, the median is genera
 
 Missing completely at random means that the chance of absence does not depend on observed or unobserved values. Dropping complete rows can be defensible under appropriate sampling assumptions, but it still reduces sample size. A small missing fraction, such as 5%, does not establish those assumptions. If a sensor fails mainly at high temperatures, deleting its missing records can remove precisely the cases of interest.
 
-Mean imputation also changes variation. Observed values $[1,3]$ have mean 2 and population variance 1. Filling one missing value with 2 produces $[1,3,2]$, still with mean 2 but population variance $2/3$. Repeated replacements create a concentration at the mean and can distort correlations. A missingness indicator can preserve the fact that the measurement was absent.
+Mean imputation also changes variation. Observed values $[1,3]$ have mean 2 and population variance 1. Filling one missing value with 2 produces $[1,3,2]$, still with mean 2 but population variance $2/3$.
+
+Repeated replacements create a concentration at the mean and can distort correlations. A missingness indicator can preserve the fact that the measurement was absent.
 
 Fit replacement statistics on the training partition. Decide how to handle a future incomplete record; deleting incomplete training rows does not make missing values impossible at prediction time.
 
@@ -300,7 +306,9 @@ r=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}
 {\sqrt{\sum_i(x_i-\bar x)^2\sum_i(y_i-\bar y)^2}}.
 $$
 
-Covariance has units equal to the product of the variables' units. Correlation is dimensionless and lies in $[-1,1]$ when both variables have nonzero variance. For $X=[1,2,3]$ and $Y=[2,4,6]$, the sample covariance is 2 and $r=1$. Positive correlation means larger values tend to occur together; negative correlation means larger values of one variable tend to accompany smaller values of the other. The sign gives direction, while the magnitude measures linear strength. A constant attribute makes Pearson correlation undefined. Zero correlation excludes a linear trend, not every kind of dependence.
+Covariance has units equal to the product of the variables' units. Correlation is dimensionless and lies in $[-1,1]$ when both variables have nonzero variance. For $X=[1,2,3]$ and $Y=[2,4,6]$, the sample covariance is 2 and $r=1$.
+
+Positive correlation means larger values tend to occur together; negative correlation means larger values of one variable tend to accompany smaller values of the other. The sign gives direction, while the magnitude measures linear strength. A constant attribute makes Pearson correlation undefined. Zero correlation excludes a linear trend, not every kind of dependence.
 
 For categorical counts, the chi-square statistic compares observed and independence-expected frequencies:
 
@@ -309,7 +317,9 @@ $$
 \qquad E_{ij}=\frac{O_{i+}O_{+j}}N.
 $$
 
-In a two-by-two table $[[30,10],[10,50]]$, row totals are 40,60, column totals 40,60, and $N=100$. Expected counts are $[[16,24],[24,36]]$. Thus $\chi^2=196(1/16+1/24+1/24+1/36)=34.027778$. A large statistic is evidence against independence under the test assumptions; it is not an effect-size measure or a causal explanation. Degrees of freedom are $(r-1)(c-1)$ for an $r$-by-$c$ table, and sparse expected cells require care.
+In a two-by-two table $[[30,10],[10,50]]$, row totals are 40,60, column totals 40,60, and $N=100$. Expected counts are $[[16,24],[24,36]]$.
+
+Thus $\chi^2=196(1/16+1/24+1/24+1/36)=34.027778$. A large statistic is evidence against independence under the test assumptions; it is not an effect-size measure or a causal explanation. Degrees of freedom are $(r-1)(c-1)$ for an $r$-by-$c$ table, and sparse expected cells require care.
 
 ### Is information repeated?
 
@@ -443,7 +453,9 @@ When a minority class is deliberately over-sampled, the changed class distributi
 
 As the number of attributes grows, space becomes sparse, neighborhoods become less informative, and the number of possible attribute subsets grows exponentially. A grid with ten intervals per dimension has $10^d$ cells in $d$ dimensions: two dimensions give 100 cells, ten dimensions give ten billion. Keeping average occupancy fixed requires rapidly increasing data.
 
-Reduce irrelevant/redundant features, construct useful lower-dimensional representations, use domain-informed distances, or search for clusters in selected subspaces. More features can add useful signal, but collecting them without adequate examples or regularization can degrade results. This explains both KNN's distance problems and the later need for subspace clustering.
+Reduce irrelevant/redundant features, construct useful lower-dimensional representations, use domain-informed distances, or search for clusters in selected subspaces.
+
+More features can add useful signal, but collecting them without adequate examples or regularization can degrade results. This explains both KNN's distance problems and the later need for subspace clustering.
 
 ### Principal Components and Other Reduced Representations
 
@@ -456,7 +468,9 @@ Reduce irrelevant/redundant features, construct useful lower-dimensional represe
 5. Keep a declared number of components and project observations onto those directions.
 6. Apply the fitted centering, scaling, and directions unchanged to new data.
 
-For $(1,1),(2,2),(3,3)$, the mean is $(2,2)$ and the sample covariance matrix is $[[1,1],[1,1]]$. Its eigenvalues are 2 and 0. Keeping direction $(1,1)/\sqrt2$ gives scores $-\sqrt2,0,\sqrt2$ and retains all sample variance in one dimension. Generally, discarded components lose information. High variance need not mean high predictive relevance, and PCA changes feature interpretation.
+For $(1,1),(2,2),(3,3)$, the mean is $(2,2)$ and the sample covariance matrix is $[[1,1],[1,1]]$. Its eigenvalues are 2 and 0. Keeping direction $(1,1)/\sqrt2$ gives scores $-\sqrt2,0,\sqrt2$ and retains all sample variance in one dimension.
+
+Generally, discarded components lose information. High variance need not mean high predictive relevance, and PCA changes feature interpretation.
 
 **Why an eigenvector?** For centered data with covariance $S$, the variance of the projection $z=u^Tx$ is $u^TSu$. Require $u^Tu=1$ so increasing vector length cannot increase the objective artificially. A Lagrange multiplier gives
 
@@ -465,11 +479,17 @@ $$
 \quad\Longrightarrow\quad Su=\lambda u.
 $$
 
-The leading eigenvector maximizes projected variance; its eigenvalue is that variance. For $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$, eigenvalues are 3 and 1. Keeping $u=(1,1)/\sqrt2$ retains $3/(3+1)=75\%$ of total variance. Centered point $x=(2,0)$ projects to $z=\sqrt2$ and reconstructs as $uz=(1,1)$, giving squared reconstruction error 2. Changing $u$ to $-u$ flips scores but leaves the retained subspace unchanged.
+The leading eigenvector maximizes projected variance; its eigenvalue is that variance. For $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$, eigenvalues are 3 and 1. Keeping $u=(1,1)/\sqrt2$ retains $3/(3+1)=75\%$ of total variance.
 
-A simple Haar-style transform replaces pairs by their averages and half-differences. For $[2,4,6,8]$, pair averages are 3,7 and details are -1,-1; transforming the averages gives overall average 5 and detail -2. The four coefficients $[5,-2,-1,-1]$ reconstruct the original values exactly under this convention. Dropping small details gives compression with approximation error. Orthonormal wavelet conventions use different scaling; state the convention used.
+Centered point $x=(2,0)$ projects to $z=\sqrt2$ and reconstructs as $uz=(1,1)$, giving squared reconstruction error 2. Changing $u$ to $-u$ flips scores but leaves the retained subspace unchanged.
 
-Numerosity reduction instead replaces observations by model parameters or summaries. A regression stores a fitted relation; a log-linear model approximates multidimensional categorical counts through selected interactions. Histograms, samples, and cluster representatives store less detailed information. Their suitability depends on preserving the analysis of interest, not merely reducing bytes.
+A simple Haar-style transform replaces pairs by their averages and half-differences. For $[2,4,6,8]$, pair averages are 3,7 and details are -1,-1; transforming the averages gives overall average 5 and detail -2.
+
+The four coefficients $[5,-2,-1,-1]$ reconstruct the original values exactly under this convention. Dropping small details gives compression with approximation error. Orthonormal wavelet conventions use different scaling; state the convention used.
+
+Numerosity reduction instead replaces observations by model parameters or summaries. A regression stores a fitted relation; a log-linear model approximates multidimensional categorical counts through selected interactions.
+
+Histograms, samples, and cluster representatives store less detailed information. Their suitability depends on preserving the analysis of interest, not merely reducing bytes.
 
 ## 9. Discretization
 
@@ -613,7 +633,9 @@ For the nine labeled values above, the candidate midpoints and gains are:
 | 25 | (4,3) | (0,2) | 0.766289 | 0.224788 |
 | 27 | (4,4) | (0,1) | 0.888889 | 0.102187 |
 
-The best first split is 14. Recursive discretization repeats the search inside mixed intervals. Stop using a declared gain, minimum-bin-size, or statistical criterion; otherwise repeated splitting can encode noise. Entropy-based binning uses the labels, so learn its thresholds from training data only. This same weighted-uncertainty calculation will later choose decision-tree branches.
+The best first split is 14. Recursive discretization repeats the search inside mixed intervals. Stop using a declared gain, minimum-bin-size, or statistical criterion; otherwise repeated splitting can encode noise.
+
+Entropy-based binning uses the labels, so learn its thresholds from training data only. This same weighted-uncertainty calculation will later choose decision-tree branches.
 
 For categorical hierarchies, domain/schema knowledge can specify street-city-state-country. Ordering attributes by their numbers of distinct values can suggest this hierarchy, but counts alone do not prove valid containment: cities can share names and postal regions need not nest cleanly in administrative regions.
 
@@ -621,13 +643,13 @@ For categorical hierarchies, domain/schema knowledge can specify street-city-sta
 
 ### 2026 Q2(b): Bin-Mean Smoothing
 
-Given
+**Question.** Use smoothing by bin means with a bin depth of 3 on these values.
 
 $$
 7,12,5,8,5,9,13,12,19,7,12,12,13,3,4,5,13,8,7,6,
 $$
 
-the first compulsory step is sorting:
+**Solution.** Sort the values first.
 
 $$
 3,4,5,5,5,6,7,7,7,8,8,9,12,12,12,12,13,13,13,19.
@@ -645,7 +667,7 @@ A bin depth of 3 means three observations per bin. The final bin contains the re
 | $B_6$ | $12,13,13$ | $12.67$ | $12.67,12.67,12.67$ |
 | $B_7$ | $13,19$ | $16$ | $16,16$ |
 
-Hence the smoothed sequence is
+**Result.** The smoothed sequence, in sorted order, is
 
 $$
 4,4,4,5.33,5.33,5.33,7,7,7,8.33,8.33,8.33,
@@ -656,7 +678,7 @@ Where integer output is required, the rounding rule should be stated explicitly.
 
 ### 2026 Q2(c): Boxplot Outliers
 
-After sorting, the data is
+**Question.** Identify potential boxplot outliers from the following data, shown in sorted order.
 
 $$
 \begin{aligned}
@@ -665,7 +687,7 @@ $$
 \end{aligned}
 $$
 
-Using the median-of-halves convention,
+**Solution.** Using the median-of-halves convention,
 
 $$
 \text{median}=\frac{2.37+2.91}{2}=2.64,
@@ -695,7 +717,7 @@ Q_3+1.5\operatorname{IQR}
 =35.10.
 $$
 
-Thus the potential outliers are
+**Result.** The potential outliers are
 
 $$
 \boxed{39.41,\ 41.04,\ 49.09,\ 60.05}.
@@ -703,6 +725,134 @@ $$
 
 A boxplot identifies unusual observations but does not establish that they are erroneous.
 
+### Bin means and boxplot fences for ages
+
+**Question.** The sorted ages are in the table below. Smooth them with bin depth 3 and flag potential boxplot outliers. Use the median-of-halves convention excluding the overall median.
+
+| Consecutive triples | | |
+|---|---|---|
+| 13, 15, 16 | 16, 19, 20 | 20, 21, 22 |
+| 22, 25, 25 | 25, 25, 30 | 33, 33, 35 |
+| 35, 35, 35 | 36, 40, 45 | 46, 52, 70 |
+
+**Solution.** Read the triples left to right, then down. Replace each value in a triple by its mean. For example, the first triple gives $(13+15+16)/3=14.67$, and the last gives $(46+52+70)/3=56$.
+
+The median is the 14th value, $25$. The medians of the lower and upper 13 observations are $Q_1=20$ and $Q_3=35$. The IQR is $15$, so the fences are $-2.5$ and $57.5$.
+
+**Result.** The smoothed bins each contain three copies of their mean, in order: $14.67,18.33,21,24,26.67,33.67,35,40.33,56$. On the original data, $70$ is the only potential outlier. The last smoothed bin shows how an extreme value can pull up its neighbors. Bin medians are an alternative if that sensitivity matters.
+
+### Four ways to normalize the same values
+
+**Question.** Normalize $200,300,400,600,1000$ using min–max scaling to $[0,1]$, population z-scores, mean-absolute-deviation scaling, and decimal scaling.
+
+**Solution.** The range is $1000-200=800$ and the mean is $500$. The squared deviations total $400000$ and the absolute deviations total $1200$. Divide each total by 5.
+
+The resulting population standard deviation is $\sqrt{80000}\approx282.843$, and the mean absolute deviation about the mean is $240$. For decimal scaling, divide by $10^4$ so the largest absolute result is strictly below 1.
+
+**Result.**
+
+| Method | Calculation for 200 | All five values in order |
+|---|---:|---|
+| Min–max | $(200-200)/800$ | 0, .125, .25, .5, 1 |
+| Z-score | $(200-500)/282.843$ | −1.061, −.707, −.354, .354, 1.768 |
+| Mean absolute deviation | $(200-500)/240$ | −1.250, −.833, −.417, .417, 2.083 |
+| Decimal | $200/10000$ | .02, .03, .04, .06, .10 |
+
+Min–max scaling guarantees the requested interval for the data used to fit its endpoints. Future values can fall outside it. Neither centered method has a universal fixed range. Decimal scaling as defined here puts fitted values strictly between −1 and 1.
+
+### Worked example: standardizing paired measurements
+
+**Question.** Standardize these paired ages and body-fat percentages using population standard deviations. Then find the sample covariance and Pearson correlation.
+
+| Adult | Age | Body fat % |
+|---:|---:|---:|
+| 1 | 23 | 9.5 |
+| 2 | 23 | 26.5 |
+| 3 | 27 | 7.8 |
+| 4 | 27 | 17.8 |
+| 5 | 39 | 31.4 |
+| 6 | 41 | 25.9 |
+| 7 | 47 | 27.4 |
+| 8 | 49 | 27.2 |
+| 9 | 50 | 31.2 |
+| 10 | 52 | 34.6 |
+| 11 | 54 | 42.5 |
+| 12 | 54 | 28.8 |
+| 13 | 56 | 33.4 |
+| 14 | 57 | 30.2 |
+| 15 | 58 | 34.1 |
+| 16 | 58 | 32.9 |
+| 17 | 60 | 41.2 |
+| 18 | 61 | 35.7 |
+
+**Solution.** Subtract each column's own mean and divide by its own standard deviation. Age has mean $46.4444$ and standard deviation $12.8462$. Body-fat percentage has mean $28.7833$ and standard deviation $8.9937$.
+
+For the first adult, the age score is $(23-46.4444)/12.8462=-1.825$. The body-fat score is $(9.5-28.7833)/8.9937=-2.144$. Keep the original pairing when multiplying the centered values. Those products sum to $1700.3333$.
+
+**Result.**
+
+| Adult | Age z-score | Body fat z-score |
+|---:|---:|---:|
+| 1 | −1.825 | −2.144 |
+| 2 | −1.825 | −0.254 |
+| 3 | −1.514 | −2.333 |
+| 4 | −1.514 | −1.221 |
+| 5 | −0.580 | 0.291 |
+| 6 | −0.424 | −0.321 |
+| 7 | 0.043 | −0.154 |
+| 8 | 0.199 | −0.176 |
+| 9 | 0.277 | 0.269 |
+| 10 | 0.432 | 0.647 |
+| 11 | 0.588 | 1.525 |
+| 12 | 0.588 | 0.002 |
+| 13 | 0.744 | 0.513 |
+| 14 | 0.822 | 0.158 |
+| 15 | 0.900 | 0.591 |
+| 16 | 0.900 | 0.458 |
+| 17 | 1.055 | 1.381 |
+| 18 | 1.133 | 0.769 |
+
+The sample covariance is $1700.3333/17\approx100.0196$. Using population conventions gives $1700.3333/18\approx94.4630$. Divide that population covariance by the product of the population standard deviations to get $r\approx0.8176$. In this sample the two measurements are positively correlated.
+
+### Comparing three bins for sales prices
+
+**Question.** Divide $5,10,11,13,15,35,50,55,72,92,204,215$ into three groups by equal depth, equal width, and clustering.
+
+**Solution.** Equal depth places four observations in each group. Equal width divides the range $215-5=210$ into widths of $70$. Use intervals $[5,75)$, $[75,145)$ and $[145,215]$. For one valid clustering method, use one-dimensional single linkage: sort the prices and leave cuts at the two largest adjacent gaps, $112$ and $20$. Two gaps have width $20$. Cut at the earlier one, between 15 and 35.
+
+**Result.**
+
+| Method | First group | Second group | Third group |
+|---|---|---|---|
+| Equal depth | 5, 10, 11, 13 | 15, 35, 50, 55 | 72, 92, 204, 215 |
+| Equal width | 5, 10, 11, 13, 15, 35, 50, 55, 72 | 92 | 204, 215 |
+| Single linkage | 5, 10, 11, 13, 15 | 35, 50, 55, 72, 92 | 204, 215 |
+
+### Feature selection and hierarchy generation
+
+- **Forward selection:** Start empty → try adding each missing feature → retain the best addition if the validation score improves → repeat.
+- **Backward elimination:** Start with all features → try removing each feature → keep the best removal under the chosen stopping rule → repeat.
+- **Combined search:** After a forward addition, check whether a previously selected feature can now be dropped. Stop when the subset stops improving.
+
+For a **nominal hierarchy**, try attributes with more distinct values at finer levels. Verify that each child value maps to a single parent before accepting the ordering. A city name shared by several states may need a composite key.
+
+For a **numeric hierarchy**, split the domain into equal-width intervals, then recursively subdivide those intervals. Give each child bin exactly one parent and keep endpoint conventions consistent.
+
+### ChiMerge
+
+ChiMerge uses class labels to decide which neighboring intervals can be combined. Start with one interval per distinct sorted value. For each adjacent pair, build a two-row table of class counts. Compare observed counts $O$ with expected counts $E$ under the assumption that their class proportions match.
+
+$$
+\chi^2=\sum_{E>0}\frac{(O-E)^2}{E},
+\qquad E=\frac{\text{row total}\times\text{column total}}{\text{table total}}.
+$$
+
+A small statistic means the two class distributions are similar. Merge the adjacent pair with the smallest statistic, recompute the affected comparisons, and repeat until the stopping rule is met.
+
+For a six-interval limit, stop once at most six remain. Apply the procedure independently to each numeric attribute, and place split points between adjacent final intervals. Declare a tie rule if several pairs obtain the same score.
+
 ## 12. Sources
 
-Primary sources: `sources/2_DM_preprocessing.pdf` and the introduction lecture's quality/statistics material. Additional reduction, correlation, and hierarchy explanations use the shared textbook, Chapter 2. PCA and Haar examples extend the lecture overview. Bin means are kept exact before any stated rounding.
+Primary sources: `sources/02_Data_Preprocessing.pdf` and the introduction lecture's quality/statistics material. Additional reduction, correlation, and hierarchy explanations use the shared textbook, Chapter 2. PCA and Haar examples extend the lecture overview. Bin means are kept exact before any stated rounding.
+
+[Assignment 26](../Assignment_26/Assignment_26.pdf) includes the age and normalization examples and ChiMerge. The age and body-fat pairs match Exercise 2.9 in the bundled textbook. The assignment’s exercise number differs.

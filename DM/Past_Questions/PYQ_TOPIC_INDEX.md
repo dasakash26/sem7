@@ -2,6 +2,8 @@
 
 Question-by-question links for the supplied 2025 and 2026 papers. Full answers and calculations are in the chapters.
 
+[Assignment 26 answer guide](../References/ASSIGNMENT_26_ANSWER_GUIDE.md) maps the assignment prompts and shows their overlap with these papers.
+
 ## 2025 Paper
 
 | Question | Topic | Where to read |

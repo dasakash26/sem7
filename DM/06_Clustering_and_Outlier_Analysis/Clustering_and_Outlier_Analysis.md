@@ -31,6 +31,15 @@ Traditional partitional clustering divides all objects into nonoverlapping group
 
 Clustering is used for both **understanding** and **summarization**. Its groups are inferred from the data. Classification instead learns to reproduce supplied labels. An **outlier** is an observation unusually different from the bulk of the data under a chosen model; it may be an error or a valid rare event.
 
+### How the methods decide what belongs together
+
+| Method | Decision you repeat | State to show in a worked trace |
+|---|---|---|
+| K-means | Assign to the nearest center, then recompute means. | Each point's cluster and every new center. |
+| PAM | Try replacing a medoid with a data point. Keep a swap if total nearest-medoid distance falls. | Old and new medoids, assignments, and total cost. |
+| Agglomerative | Merge the closest pair of clusters under the chosen linkage. | Merge pair, distance, and the new cluster distances. |
+| DBSCAN | Grow a cluster from core points through dense neighborhoods. | Neighborhood counts, core points, border points, and noise. |
+
 ## 2. Distance, Similarity, and Data Types
 
 A dissimilarity is small for similar objects. A similarity is large for similar objects. Do not maximize a distance or minimize a similarity by confusing their meanings.
@@ -116,7 +125,9 @@ $$
 
 Small, Medium, and Large become 0, 0.5, and 1. This preserves order while imposing a convenient spacing; it does not prove that the original category gaps are equal.
 
-Ratio-scale measurements have a meaningful zero and meaningful ratios. For positive quantities varying multiplicatively, a logarithm $y_{if}=\log x_{if}$ can make relative differences easier to analyze. For example, 1, 10, and 100 become 0, 1, and 2 under $\log_{10}$. Not every ratio variable grows exponentially or needs a logarithm. The transformation is undefined for zero or negative values without a separately justified treatment. Ranking is another option when only order matters.
+Ratio-scale measurements have a meaningful zero and meaningful ratios. For positive quantities varying multiplicatively, a logarithm $y_{if}=\log x_{if}$ can make relative differences easier to analyze. For example, 1, 10, and 100 become 0, 1, and 2 under $\log_{10}$.
+
+Not every ratio variable grows exponentially or needs a logarithm. The transformation is undefined for zero or negative values without a separately justified treatment. Ranking is another option when only order matters.
 
 For mixed data, calculate a compatible dissimilarity for each attribute and combine them:
 
@@ -125,7 +136,9 @@ d(i,j)=\frac{\sum_{f=1}^{p}w_f\delta_{ij}^{(f)}d_{ij}^{(f)}}
 {\sum_{f=1}^{p}w_f\delta_{ij}^{(f)}}.
 $$
 
-Here $w_f\ge0$ is an importance weight, $\delta$ indicates whether the attribute is comparable, and $d_{ij}^{(f)}$ is the attribute-specific dissimilarity. Binary/nominal matches give 0 and mismatches give 1. Numerical absolute differences can be divided by their range. Ordinal values use rank scaling. Missing comparisons, and joint zeros for asymmetric binary attributes, can be excluded using $\delta=0$.
+Here $w_f\ge0$ is an importance weight, $\delta$ indicates whether the attribute is comparable, and $d_{ij}^{(f)}$ is the attribute-specific dissimilarity. Binary/nominal matches give 0 and mismatches give 1.
+
+Numerical absolute differences can be divided by their range. Ordinal values use rank scaling. Missing comparisons, and joint zeros for asymmetric binary attributes, can be excluded using $\delta=0$.
 
 For age 20 versus 30 with range 40, color Red versus Blue, and rank 1 versus 2 on three levels, equal weights give
 
@@ -221,7 +234,9 @@ A further assignment gives the same clusters: A-B-C versus D-E-F. The own-center
 
 ### Initialization, K, and Limitations
 
-Different initial centers can produce different local solutions. Multiple starts, selecting well-separated candidates, and hierarchical clustering of a sample can improve initialization. If there are $K$ equal-sized underlying groups and initial choices are modeled as independent uniform group selections, the chance of one seed from each group is $K!/K^K$. For $K=10$, this is 0.00036288. Sampling distinct records without replacement gives a different exact finite-sample probability.
+Different initial centers can produce different local solutions. Multiple starts, selecting well-separated candidates, and hierarchical clustering of a sample can improve initialization. If there are $K$ equal-sized underlying groups and initial choices are modeled as independent uniform group selections, the chance of one seed from each group is $K!/K^K$.
+
+For $K=10$, this is 0.00036288. Sampling distinct records without replacement gives a different exact finite-sample probability.
 
 Increasing $K$ can reduce SSE simply by increasing model flexibility. The globally best achievable SSE cannot increase when another center is allowed. A poor local solution with larger $K$ can nevertheless have worse SSE than a good solution with smaller $K$. SSE alone therefore does not determine a useful number of clusters.
 
@@ -258,7 +273,7 @@ Cosine or correlation-based clustering variants require objectives and represent
 
 ## 4. Worked 2025 Question: Books and Manhattan Assignment
 
-2025 Q5(a) supplies the following records, requires three clusters, and fixes records 1, 2, and 3 as the initial centroids:
+**Question.** Apply the requested k-means procedure to the ten books using Manhattan distance. Find three clusters starting at records 1, 2, and 3.
 
 | ID | Pages | Price |
 |---|---:|---:|
@@ -273,7 +288,9 @@ Cosine or correlation-based clustering variants require objectives and represent
 | 9 | 322 | 260 |
 | 10 | 167 | 190 |
 
-**Convention:** use the requested Manhattan assignment distance and the arithmetic-mean centroid update named in k-means. Use raw values because no scaling is specified. This is the paper's hybrid convention. Standard minimization of Manhattan absolute error instead uses coordinatewise medians, giving k-medians. Do not silently change the requested distance or claim the Euclidean SSE proof applies to this hybrid.
+**Solution.** Use Manhattan distance for assignment and the arithmetic mean for centroid updates. Use raw values because no scaling is specified. This is the paper's hybrid convention.
+
+Standard minimization of Manhattan absolute error instead uses coordinatewise medians, giving k-medians. Do not silently change the requested distance or claim the Euclidean SSE proof applies to this hybrid.
 
 For a record $(x,y)$ and center $(a,b)$, $d=|x-a|+|y-b|$. Start with $(245,135)$, $(335,255)$, and $(170,910)$.
 
@@ -340,7 +357,7 @@ A final assignment check gives:
 | 9 | 196.333 | 120 | 618.333 | $C_2$ |
 | 10 | 28.667 | 345 | 576.667 | $C_1$ |
 
-No assignments change, so terminate:
+**Result.** The assignments stabilize at
 
 $$
 C_1=\{1,5,10\},\quad C_2=\{2,6,7,9\},\quad C_3=\{3,4,8\}.
@@ -368,7 +385,9 @@ This uses the chosen dissimilarity directly. It is not automatically squared Euc
 
 ### PAM Algorithm
 
-**Partitioning Around Medoids (PAM)** improves a representative set by replacing medoids with nonmedoids. Inputs are a dataset or dissimilarity matrix, $K$, initial medoids, and tie policy. Outputs are $K$ medoids, nearest-medoid clusters, and total cost. Maintain current medoids, assignments, and cost; nearest and second-nearest distances can accelerate swap evaluation.
+**Partitioning Around Medoids (PAM)** improves a representative set by replacing medoids with nonmedoids. Inputs are a dataset or dissimilarity matrix, $K$, initial medoids, and tie policy.
+
+Outputs are $K$ medoids, nearest-medoid clusters, and total cost. Maintain current medoids, assignments, and cost; nearest and second-nearest distances can accelerate swap evaluation.
 
 1. Select $K$ initial observed objects as medoids. The course uses random initial choices; classical PAM also has a constructive BUILD initialization.
 2. Assign each object to its nearest medoid and calculate $J(M)$.
@@ -417,7 +436,7 @@ Classical PAM swap search with maintained distance information takes $O(K(n-K)^2
 
 ### Worked 2026 Question: Ice-Cream Data
 
-The paper supplies twelve points and asks for two clusters. It does not specify a distance, scaling, or initialization. Use **raw Euclidean distance**, $K=2$, and initial medoids records 1 and 5. These assumptions make the solution reproducible; other conventions can change the numerical result.
+**Question.** Find two clusters for the twelve observations below using PAM. Use raw Euclidean distance and initial medoids 1 and 5. The paper leaves the distance, scaling and initialization open, so these are declared conventions.
 
 | ID | Temperature | Ice-cream sales |
 |---|---:|---:|
@@ -434,7 +453,7 @@ The paper supplies twelve points and asks for two clusters. It does not specify 
 | 11 | 30 | 260 |
 | 12 | 38 | 370 |
 
-For example, $d(1,9)=\sqrt{(18-24)^2+(120-180)^2}=\sqrt{3636}=60.299254$.
+**Solution.** For example, $d(1,9)=\sqrt{(18-24)^2+(120-180)^2}=\sqrt{3636}=60.299254$.
 
 Evaluate swaps and reassign after every accepted change:
 
@@ -462,7 +481,7 @@ Final assignment distances are:
 | 11 | 80.224684 | 90.199778 | 9 |
 | 12 | 190.515091 | 20.099751 | 10 |
 
-Thus the final groups are
+**Result.** The final groups are
 
 $$
 C_1=\{1,2,3,6,7,9,11\},\quad m_1=(24,180),
@@ -476,7 +495,9 @@ For this small problem, all $\binom{12}{2}=66$ representative pairs were indepen
 
 ### CLARA and CLARANS for Large Datasets
 
-PAM compares many possible medoid swaps. **CLARA** reduces this work by drawing a sample, running PAM on the sample, assigning the full dataset to those medoids, and evaluating full-data cost. Repeat for several samples and retain the best full-data result. Its candidate medoids are restricted to sampled objects, so a missed small group can lead to poor representation.
+PAM compares many possible medoid swaps. **CLARA** reduces this work by drawing a sample, running PAM on the sample, assigning the full dataset to those medoids, and evaluating full-data cost.
+
+Repeat for several samples and retain the best full-data result. Its candidate medoids are restricted to sampled objects, so a missed small group can lead to poor representation.
 
 **CLARANS**, Clustering Large Applications based upon Randomized Search, samples the medoid-swap neighborhood instead of fixing one data sample. A search state is a set of K medoids, and two states are neighbors if one medoid is replaced by one nonmedoid.
 
@@ -489,7 +510,9 @@ PAM compares many possible medoid swaps. **CLARA** reduces this work by drawing 
 
 The maintained state contains the medoids, cost, failure counter, and best result across restarts. Budget termination does **not** prove that no improving swap exists, because untested neighbors remain. Each state has $K(n-K)$ one-swap neighbors; runtime depends on how many proposals and restarts are allowed and how their costs are evaluated.
 
-For $[1,2,3,8,9,10]$, start at medoids (1,8), cost 6. Propose (2,8), cost 5: accept. Propose (2,9), cost 4: accept. Propose (1,9), cost 5: reject. With failure budget 1, this run stops at (2,9), which happens to be optimal here. With a different proposal sequence, budget 1 can stop at a worse state. The example separates randomized search policy from an optimality guarantee.
+For $[1,2,3,8,9,10]$, start at medoids (1,8), cost 6. Propose (2,8), cost 5: accept. Propose (2,9), cost 4: accept. Propose (1,9), cost 5: reject. With failure budget 1, this run stops at (2,9), which happens to be optimal here.
+
+With a different proposal sequence, budget 1 can stop at a worse state. The example separates randomized search policy from an optimality guarantee.
 
 ## 6. Hierarchical Clustering
 
@@ -598,7 +621,9 @@ For A=1, B=2, C=6, D=10, an MST is A-B with weight 1, B-C with weight 4, and C-D
 
 ### Worked 2026 Agglomerative Question
 
-For the twelve ice-cream records in Section 5, the paper does not specify linkage, distance, or the number of final clusters. Use **single linkage, raw Euclidean distance**, and display the full merge sequence. Choose two clusters for illustration by cutting before the final merge; this is a declared cut rather than a uniquely specified answer.
+**Question.** Use the twelve ice-cream observations in Section 5 to find the agglomerative merge sequence and illustrate a two-cluster cut. Use single linkage and raw Euclidean distance. The paper leaves the linkage, distance and cut open.
+
+**Solution.** With single linkage, the next merge uses the closest pair of points in different clusters.
 
 In increasing temperature order, the record IDs are:
 
@@ -606,7 +631,9 @@ In increasing temperature order, the record IDs are:
 1, 2, 3, 9, 6, 7, 11, 8, 4, 10, 12, 5
 ```
 
-Both temperature and sales increase along this order. For two nonadjacent records, their Euclidean distance is at least every intervening adjacent distance because each coordinate difference accumulates positive increments. Consequently, the adjacent chain is an MST; processing its edges in increasing order gives the single-link merge levels. This avoids printing a redundant twelve-by-twelve matrix while retaining the distances needed to verify the hierarchy.
+Both temperature and sales increase along this order. For two nonadjacent records, their Euclidean distance is at least every intervening adjacent distance because each coordinate difference accumulates positive increments.
+
+Consequently, the adjacent chain is an MST; processing its edges in increasing order gives the single-link merge levels. This avoids printing a redundant twelve-by-twelve matrix while retaining the distances needed to verify the hierarchy.
 
 The adjacent distances are:
 
@@ -640,7 +667,7 @@ One valid ordering of equal-distance merges is:
 | 10 | {7,11} with {1,2,3,6,9} | 30.066593 | {1,2,3,6,7,9,11} |
 | 11 | The two remaining clusters | 40.049969 | All twelve records |
 
-The last merge uses the nearest cross-cluster pair, records 11 and 8. A cut between heights 30.066593 and 40.049969 gives the two clusters listed in Section 5. Their agreement with the PAM result is specific to this dataset and convention; hierarchical clustering and PAM do not generally agree.
+**Result.** The final merge connects records 11 and 8. A cut between heights 30.066593 and 40.049969 gives the two clusters listed in Section 5. Their agreement with the PAM result is specific to this dataset and convention; hierarchical clustering and PAM do not generally agree.
 
 ### BIRCH and Clustering Features
 
@@ -663,7 +690,9 @@ A **CF tree** stores leaf subcluster summaries and nonleaf sums of descendant su
 5. If necessary, rebuild a coarser tree that fits the memory budget.
 6. Cluster the leaf summaries globally, accounting for their counts; optionally reassign original observations for refinement.
 
-In one dimension with radius threshold 1.5, points 2 and 4 form CF=(2,6,20), mean 3, radius 1. Adding 5 gives CF=(3,11,45), mean $11/3$, radius $\sqrt{14/9}=1.247219$, so absorb it. Adding 20 would give CF=(4,31,445), radius $\sqrt{51.1875}=7.154544$, so it cannot join that entry; create another entry for 20. If leaf capacity is exceeded, split the leaf. The insertion phase ends after the scan; global clustering and optional refinement then produce the final groups.
+In one dimension with radius threshold 1.5, points 2 and 4 form CF=(2,6,20), mean 3, radius 1. Adding 5 gives CF=(3,11,45), mean $11/3$, radius $\sqrt{14/9}=1.247219$, so absorb it.
+
+Adding 20 would give CF=(4,31,445), radius $\sqrt{51.1875}=7.154544$, so it cannot join that entry; create another entry for 20. If leaf capacity is exceeded, split the leaf. The insertion phase ends after the scan; global clustering and optional refinement then produce the final groups.
 
 A larger compactness threshold allows larger subclusters and usually reduces the number of entries, trading detail for memory. A smaller threshold generally produces more entries. BIRCH can be incremental and efficient when summaries fit memory, but it depends on order, threshold, scale, and its numerical compactness model. It does not recover arbitrary irregular shapes merely by using a tree.
 
@@ -691,7 +720,9 @@ $$
 
 A common combined score is $RI\,RC^{\alpha}$ with a declared positive parameter $\alpha$; threshold-based rules are another choice. Degenerate zero denominators require an implementation policy.
 
-For equally sized groups with internal cut weights 4 and 6 and internal cut means 2 and 3, a crossing cut of total 5 and mean 2.5 yields RI=1 and RC=1. Another candidate with the same internal baselines but crossing total 3 and mean 1.5 yields RI=0.6 and RC=0.6. At $\alpha=1$, their scores are 1 and 0.36, so the first is preferred. Recompute summaries after merging; applying old values indefinitely would lose the dynamic normalization.
+For equally sized groups with internal cut weights 4 and 6 and internal cut means 2 and 3, a crossing cut of total 5 and mean 2.5 yields RI=1 and RC=1.
+
+Another candidate with the same internal baselines but crossing total 3 and mean 1.5 yields RI=0.6 and RC=0.6. At $\alpha=1$, their scores are 1 and 0.36, so the first is preferred. Recompute summaries after merging; applying old values indefinitely would lose the dynamic normalization.
 
 Unlike single linkage, a single close pair is not sufficient to prove strong connectivity between groups. The graph and partitioning stages still influence the answer; nearest-neighbor graphs and graph cuts also have computational costs. Chameleon's flexibility is a modeling advantage, not a guarantee of one correct hierarchy for every dataset.
 
@@ -759,7 +790,7 @@ A=0, B=0.4, C=0.8, D=1.2, E=2.1,
 F=5, G=5.3, H=5.6, I=5.9, J=10
 ```
 
-For example, $d(A,C)=0.8\le1$, while $d(A,D)=1.2>1$. Thus D is excluded from A's neighborhood.
+**Solution.** For example, $d(A,C)=0.8\le1$, while $d(A,D)=1.2>1$. Thus D is excluded from A's neighborhood.
 
 | Point | Neighborhood | Count | Final type |
 |---|---|---:|---|
@@ -784,7 +815,7 @@ Process in alphabetical order:
 6. Visit F. It is core and starts $C_2$. Its expansion visits G,H,I; all are core and belong to $C_2$.
 7. Visit J. It is not core and has no core neighbor, so its noise label remains.
 
-The final result is
+**Result.** The clusters and noise are
 
 $$
 C_1=\{A,B,C,D,E\},\quad C_2=\{F,G,H,I\},\quad\text{Noise}=\{J\}.
@@ -827,7 +858,9 @@ This differs from a raw geometric distance: a very close q still inherits the de
 5. When the queue empties, restart with an unprocessed point.
 6. Stop when every point has an output position. Analyze the reachability plot or apply a declared extraction rule to obtain clusters.
 
-For points $[0,0.2,0.4,3,3.2,3.4]$, MinPts=3, and maximum radius 1, start at 0. Its neighborhood contains 0,0.2,0.4 and core distance is 0.4. Both remaining neighbors receive reachability 0.4. Process 0.2 first by a coordinate tie rule; its core distance is 0.2 and it lowers 0.4's reachability to 0.2. The first ordering segment is 0(undefined),0.2(0.4),0.4(0.2). Restart at 3 and obtain 3(undefined),3.2(0.4),3.4(0.2). A plot shows two dense segments separated by undefined starts. A distance cut between 0.4 and 1 separates the two components for these parameters.
+For points $[0,0.2,0.4,3,3.2,3.4]$, MinPts=3, and maximum radius 1, start at 0. Its neighborhood contains 0,0.2,0.4 and core distance is 0.4. Both remaining neighbors receive reachability 0.4. Process 0.2 first by a coordinate tie rule; its core distance is 0.2 and it lowers 0.4's reachability to 0.2.
+
+The first ordering segment is 0(undefined),0.2(0.4),0.4(0.2). Restart at 3 and obtain 3(undefined),3.2(0.4),3.4(0.2). A plot shows two dense segments separated by undefined starts. A distance cut between 0.4 and 1 separates the two components for these parameters.
 
 OPTICS helps inspect varying density scales but still needs parameters and a rule for extracting clusters. Runtime depends on neighborhood search and queue operations; a spatial index is not a universal guarantee of $O(n\log n)$ behavior.
 
@@ -849,7 +882,9 @@ A **density attractor** is a local maximum of f. The method follows the density 
 5. Merge attractor groups connected through sufficiently dense regions if arbitrary-shape clustering is requested.
 6. Terminate ascent by gradient/step tolerance and terminate merging when no eligible connection remains.
 
-For observations $[-1,0,1]$ and $\sigma=1$, $f(0)=1+2e^{-1/2}=2.213061$. At $x=3$, $f(3)=e^{-8}+e^{-4.5}+e^{-2}=0.146780$. The derivative at 3 is negative, so gradient ascent moves left toward the central high-density region. A threshold $\xi=1$ retains the central attractor. This is a density calculation, not a guarantee that any isolated observation is noise: a separate isolated point contributes its own kernel and must be assessed under the chosen threshold.
+For observations $[-1,0,1]$ and $\sigma=1$, $f(0)=1+2e^{-1/2}=2.213061$. At $x=3$, $f(3)=e^{-8}+e^{-4.5}+e^{-2}=0.146780$. The derivative at 3 is negative, so gradient ascent moves left toward the central high-density region. A threshold $\xi=1$ retains the central attractor.
+
+This is a density calculation, not a guarantee that any isolated observation is noise: a separate isolated point contributes its own kernel and must be assessed under the chosen threshold.
 
 Bandwidth controls smoothing; a large bandwidth can merge peaks and a small one can split groups. Noise threshold controls which peaks count. High-dimensional density estimation remains difficult even with a mathematical model and indexing.
 
@@ -868,7 +903,9 @@ A grid method divides attribute space into cells and analyzes cell summaries. In
 5. Descend only through relevant cells until reaching the desired or bottom resolution.
 6. Return connected qualifying regions; inspect original records if the summaries cannot resolve the requested condition.
 
-For a four-cell fine grid with counts $[[8,1],[7,0]]$, total count is 16. A declared dense-cell rule count≥5 retains the two cells in the first column, which share an edge and form one region. The other two cells are rejected. A coarser parent stores count 16 but cannot by itself reveal which subcells are dense, so the algorithm descends. This illustrates density querying with cell summaries; statistical-confidence queries require the corresponding stored distribution information and decision rule.
+For a four-cell fine grid with counts $[[8,1],[7,0]]$, total count is 16. A declared dense-cell rule count≥5 retains the two cells in the first column, which share an edge and form one region.
+
+The other two cells are rejected. A coarser parent stores count 16 but cannot by itself reveal which subcells are dense, so the algorithm descends. This illustrates density querying with cell summaries; statistical-confidence queries require the corresponding stored distribution information and decision rule.
 
 Counts add and parent means use count-weighted averages. Grid boundaries limit shape accuracy, and results depend on resolution. Building statistics is typically linear in the number of input records for fixed dimensionality; subsequent traversal depends on visited cells. A fine grid in many dimensions can itself be huge.
 
@@ -885,7 +922,9 @@ Counts add and parent means use count-weighted averages. Grid boundaries limit s
 
 The pruning principle matches association support: a multidimensional cell's records are a subset of the records in each projection, so projection counts cannot be smaller. This requires compatible grids and the same count/fraction threshold in the compared projections.
 
-For six points $(0.1,0.1),(0.2,0.2),(0.3,0.3),(0.7,0.7),(0.8,0.8),(0.9,0.9)$, use intervals Low=$[0,0.5)$ and High=$[0.5,1]$, and minimum count 2. In both x and y, Low and High have count 3. Four two-dimensional candidates survive projection pruning. Their counts are Low/Low=3, Low/High=0, High/Low=0, High/High=3. Retain the two diagonal cells. They do not share a face, so they form two clusters. There is no higher dimension to extend, so terminate. An unrelated third attribute can be omitted from this useful x-y subspace.
+For six points $(0.1,0.1),(0.2,0.2),(0.3,0.3),(0.7,0.7),(0.8,0.8),(0.9,0.9)$, use intervals Low=$[0,0.5)$ and High=$[0.5,1]$, and minimum count 2. In both x and y, Low and High have count 3. Four two-dimensional candidates survive projection pruning.
+
+Their counts are Low/Low=3, Low/High=0, High/Low=0, High/High=3. Retain the two diagonal cells. They do not share a face, so they form two clusters. There is no higher dimension to extend, so terminate. An unrelated third attribute can be omitted from this useful x-y subspace.
 
 CLIQUE joins the course's grid, density, discretization, and Apriori ideas. It avoids assuming every dimension is relevant, but the number of possible subspaces can still grow exponentially, grid choice affects boundaries, and one density threshold can struggle with unequal densities. Reporting every overlapping subspace cluster may create redundant results.
 
@@ -901,13 +940,17 @@ Outlier detection scores or identifies observations inconsistent with a specifie
 | Contextual outlier | Unusual only within a stated context | A large purchase is normal during a festival but unusual for that customer on an ordinary weekday |
 | Collective outlier | A group or sequence is unusual together even if individual values look ordinary | Repeated small transactions forming an abnormal burst |
 
-Supervised detection uses labeled ordinary and anomalous examples. Semi-supervised or novelty detection may fit primarily clean normal training data and flag future deviations. Unsupervised outlier detection searches for anomalies in a possibly contaminated dataset. The assumption that most observations are ordinary must be checked rather than silently treated as a universal fact.
+Supervised detection uses labeled ordinary and anomalous examples. Semi-supervised or novelty detection may fit primarily clean normal training data and flag future deviations.
+
+Unsupervised outlier detection searches for anomalies in a possibly contaminated dataset. The assumption that most observations are ordinary must be checked rather than silently treated as a universal fact.
 
 Important challenges include rare labels, changing normal behavior, mixed data types, scale, contextual dependencies, masked anomalies, high dimensionality, and the cost of false alarms. An outlier is not automatically erroneous or fraudulent. Investigate the data and context before removing it or treating a score as a final explanation.
 
 ### Statistical Approaches
 
-A statistical method fits a normal-data model and identifies unlikely observations or large deviations. For a univariate approximately normal reference distribution, a standardized score is $z=(x-\mu)/\sigma$. If historical mean=100 and standard deviation=10, a new value 140 has z=4. A declared $|z|>3$ screening rule flags it. That threshold is an assumption-based screen, not a proof that the value is invalid. Contaminated estimates of mean and variance can hide outliers.
+A statistical method fits a normal-data model and identifies unlikely observations or large deviations. For a univariate approximately normal reference distribution, a standardized score is $z=(x-\mu)/\sigma$. If historical mean=100 and standard deviation=10, a new value 140 has z=4. A declared $|z|>3$ screening rule flags it.
+
+That threshold is an assumption-based screen, not a proof that the value is invalid. Contaminated estimates of mean and variance can hide outliers.
 
 Robust alternatives use medians and quantiles. Chapter 2's boxplot rule identifies values outside $[Q_1-1.5IQR,Q_3+1.5IQR]$. It is the same screening rule used during preprocessing. Multiple testing and distribution shape affect statistical interpretation.
 
@@ -966,7 +1009,9 @@ In high dimensions, irrelevant coordinates dilute useful distances, covariance e
 
 For example, customer records may be ordinary on age, location, and total spending but anomalous on the combination of transaction interval and device changes. Evaluate that relevant subspace rather than allowing many unrelated attributes to dominate.
 
-When labeled anomalies are available, report precision, recall, and a threshold policy, using the evaluation definitions in Chapter 5. For a rare target, ordinary accuracy can be high even when no anomaly is found. With no reliable labels, use domain review, stability checks, or controlled known anomalies, and state what evidence the evaluation supplies. Flagging the requested number of unusual records is not by itself proof of correctness.
+When labeled anomalies are available, report precision, recall, and a threshold policy, using the evaluation definitions in Chapter 5. For a rare target, ordinary accuracy can be high even when no anomaly is found.
+
+With no reliable labels, use domain review, stability checks, or controlled known anomalies, and state what evidence the evaluation supplies. Flagging the requested number of unusual records is not by itself proof of correctness.
 
 ### Clustering Quality
 
@@ -976,7 +1021,9 @@ $$
 s(p)=\frac{b(p)-a(p)}{\max(a(p),b(p))}.
 $$
 
-For a=1 and b=4, silhouette is 0.75. Near 1 suggests separation, near 0 a boundary, and negative values a potentially poor assignment under that metric. Declare how singletons and unassigned noise are treated. A meaningful density cluster with a curved shape can receive a less favorable compactness-based score, so evaluation should match the objective and intended use.
+For a=1 and b=4, silhouette is 0.75. Near 1 suggests separation, near 0 a boundary, and negative values a potentially poor assignment under that metric.
+
+Declare how singletons and unassigned noise are treated. A meaningful density cluster with a curved shape can receive a less favorable compactness-based score, so evaluation should match the objective and intended use.
 
 ## 10. Comparing Clustering Methods
 
@@ -989,6 +1036,6 @@ For a=1 and b=4, silhouette is 0.75. Near 1 suggests separation, near 0 a bounda
 
 ## 11. Sources
 
-Primary source: `sources/6_Clustering.pdf` (figures: PDF pages 37 and 79); advanced clustering and outlier methods also use the shared textbook, Chapter 7. Worked numericals use the 2025 books and 2026 ice-cream tables, with assumptions stated beside each solution.
+Primary source: `sources/06_Clustering.pdf` (figures: PDF pages 37 and 79); advanced clustering and outlier methods also use the shared textbook, Chapter 7. Worked numericals use the 2025 books and 2026 ice-cream tables, with assumptions stated beside each solution.
 
 Definitions are supported by the official references for [DBSCAN](https://scikit-learn.org/stable/modules/clustering.html#dbscan), [MinPts including self](https://scikit-learn.org/stable/modules/generated/sklearn.cluster.DBSCAN.html), [LOF](https://scikit-learn.org/stable/modules/generated/sklearn.neighbors.LocalOutlierFactor.html), and [outlier versus novelty detection](https://scikit-learn.org/stable/modules/outlier_detection.html).

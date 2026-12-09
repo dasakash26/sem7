@@ -2,6 +2,8 @@
 
 [Semester README](../README.md)
 
+**Assignment 26** · [Study plan](Assignment_26/Assignment%2026%20Study%20Plan.md) · [Questions by topic](Assignment_26/QUESTIONS.md) · [Original PDF](Assignment_26/Assignment_26.pdf)
+
 | Chapter | Notes |
 |---|---|
 | 1 | [Data Mining Foundations](01_Data_Mining_Foundations/Data_Mining_Foundations.md) |
@@ -12,10 +14,8 @@
 | 6 | [Clustering and Outlier Analysis](06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md) |
 | 7 | [Application-Oriented Mining](07_Application_Oriented_Mining/Application_Oriented_Mining.md) |
 
-Read Chapters 1–7 in order, then use the [revision guide](00_Course_Guide/REVISION_GUIDE.md) for mixed theory and numerical practice.
-
-[Past-question index](00_Course_Guide/PYQ_TOPIC_INDEX.md) · [Syllabus map](00_Course_Guide/SYLLABUS_MAP.md)
+[Past-question index](Past_Questions/PYQ_TOPIC_INDEX.md) · [Syllabus map](SYLLABUS_MAP.md)
 
 Original lectures are in each chapter's `sources/` folder; used figures are in `assets/`. Each chapter ends with a short source note.
 
-Reference material: [2025 paper](90_Past_Questions/sources/QP_DM_SEM_25.pdf), [2026 paper](90_Past_Questions/sources/QP_DM_SEM_26.pdf), [course syllabus](99_References/Data%20Warehousing%20and%20Data%20Mining%20Syllabus.docx), and [textbook](99_References/data-mining-concepts-and-techniques-2nd-edition-impressao.pdf). Selected textbook sections support topics beyond the lecture decks; applications are covered at overview depth.
+Reference material: [2025 paper](Past_Questions/sources/QP_DM_SEM_25.pdf), [2026 paper](Past_Questions/sources/QP_DM_SEM_26.pdf), [course syllabus](References/Data%20Warehousing%20and%20Data%20Mining%20Syllabus.docx), and [textbook](References/data-mining-concepts-and-techniques-2nd-edition-impressao.pdf). Selected textbook sections support topics beyond the lecture decks; applications are covered at overview depth.

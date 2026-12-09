@@ -1,6 +1,8 @@
 # Chapter 7. Application-Oriented Mining
 
-The earlier chapters developed a common process: define the question, represent observations, prepare data, apply a method, and evaluate the result. Text, biological data, and time series follow this process, but their representations must preserve different kinds of structure. A document has language and context; a DNA sequence has ordered symbols; a time series has temporal dependence. Flattening all three into arbitrary columns can destroy the information being mined.
+The earlier chapters developed a common process: define the question, represent observations, prepare data, apply a method, and evaluate the result.
+
+Text, biological data, and time series follow this process, but their representations must preserve different kinds of structure. A document has language and context; a DNA sequence has ordered symbols; a time series has temporal dependence. Flattening all three into arbitrary columns can destroy the information being mined.
 
 ## At a glance
 
@@ -34,7 +36,13 @@ The choice of method follows the task. Known categories suggest classification. 
 
 ## 2. Text Mining
 
-**Text mining** extracts useful patterns and knowledge from unstructured or partly structured text. Information retrieval finds documents relevant to a query; text classification assigns predefined categories; text clustering groups similar documents without predefined labels. Information extraction identifies entities, attributes, or relationships, such as a product name and a reported defect.
+**Text mining** extracts useful patterns and knowledge from unstructured or partly structured text. Information retrieval finds documents relevant to a query; text classification assigns predefined categories; text clustering groups similar documents without predefined labels.
+
+Information extraction identifies entities, attributes, or relationships, such as a product name and a reported defect.
+
+![Text-mining pipeline from text through preprocessing, attribute generation, selection, pattern discovery and evaluation](assets/text-mining-pipeline.png)
+
+*Follow the arrows from the lower left. Evaluation can send you back to an earlier stage when the representation or result needs improvement.*
 
 ### Preparing Documents
 
@@ -49,6 +57,20 @@ A basic document-processing pipeline has the following steps:
 7. Transform training and future documents with that same representation; apply the chosen mining algorithm.
 
 This pipeline is task-dependent. Removing punctuation can damage code or medical abbreviations. Aggressive stemming can merge distinct concepts. Preprocessing decisions should improve the intended signal rather than merely shorten the input.
+
+For language-sensitive tasks, **part-of-speech tagging** labels tokens as nouns, verbs, and other grammatical categories. **Word-sense disambiguation** uses context to choose a meaning, as with *bank* beside *loan* or *river*. **Parsing** identifies relationships between words. These steps help when counts leave important ambiguities unresolved.
+
+### Attribute generation and selection
+
+| Stage | What changes | Example |
+|---|---|---|
+| Generation | Build measurable features from tokens or phrases. | Create a column for each vocabulary term, then populate it with presence, counts or TF-IDF. |
+| Selection | Choose which generated columns to keep. | Filter terms that occur in too few documents, or use a class-based score such as information gain. |
+| Mining | Learn from the resulting matrix. | Fit a classifier to labeled documents or group unlabeled documents by similarity. |
+
+A **filter** scores features before fitting the final model. A **wrapper** compares subsets using validation performance from a chosen model. Wrappers can account for how features work together, at the cost of repeated model fits.
+
+Text matrices are usually sparse. A document contains only a small fraction of the full vocabulary. Feature selection can reduce computation and remove distracting terms, but a rare word may be valuable for a particular task. Judge the choice on held-out data.
 
 ### Bag-of-Words Representation
 
@@ -100,7 +122,17 @@ Logarithms turn this product into a sum and reduce numerical underflow. Smoothin
 
 Unlabeled documents can be clustered using normalized vectors and a similarity-compatible method. Repeated term sets can be mined as itemsets, but a high-confidence co-occurrence rule does not establish a linguistic or causal relationship. Retrieval can rank documents by similarity to a query vector.
 
-Evaluate classification with held-out labels and the metrics in Chapter 5. Evaluate retrieval with relevance judgments, for example precision and recall at a chosen cutoff. Split related or duplicate documents together when their overlap would otherwise make evaluation unrealistically easy. Learn vocabulary and IDF without using the test collection during model selection.
+Evaluate classification with held-out labels and the metrics in Chapter 5. Evaluate retrieval with relevance judgments, for example precision and recall at a chosen cutoff.
+
+Split related or duplicate documents together when their overlap would otherwise make evaluation unrealistically easy. Learn vocabulary and IDF without using the test collection during model selection.
+
+### Grouping documents by cosine similarity
+
+**Question.** The documents D1, D2 and D3 have count vectors $(2,0,1)$, $(0,1,1)$ and $(1,1,0)$ in the vocabulary order bread, butter, milk. Initialize two centers with D1 and D2. Assign documents by cosine similarity and find the new center directions.
+
+**Solution.** Normalize nonzero document vectors to unit length. D1 and D2 each match their own starting center with cosine 1. D3 has cosine $2/\sqrt{10}\approx0.632$ with D1 and $1/2=0.5$ with D2, so D3 joins D1. Add the two unit vectors in the first group and normalize their sum. The second center stays in the direction of D2.
+
+**Result.** After one pass the groups are $\{D1,D3\}$ and $\{D2\}$. Their center directions are approximately $(0.886,0.391,0.248)$ and $(0,0.707,0.707)$. This normalized cosine variant is called **spherical k-means**. It groups by term proportions, so two documents with the same proportions can be close even if their lengths differ.
 
 ## 3. Biological Data Mining
 
@@ -112,7 +144,9 @@ Typical tasks include finding conserved sequences, recognizing sequence families
 
 Check missing values, measurement quality, identifier consistency, and sample provenance. Expression data may need suitable transformation and normalization before distance-based analysis. A **batch effect** is systematic variation associated with measurement conditions, such as different laboratories or runs, rather than the biological factor of interest.
 
-Feature selection is important when there are far more measured genes than samples. Fit selection, scaling, and learned corrections within the training process. Related specimens or repeated measurements should not be split in a way that leaks specimen-specific information into evaluation. Preserve annotations so that a statistical pattern can be interpreted after discovery.
+Feature selection is important when there are far more measured genes than samples. Fit selection, scaling, and learned corrections within the training process.
+
+Related specimens or repeated measurements should not be split in a way that leaks specimen-specific information into evaluation. Preserve annotations so that a statistical pattern can be interpreted after discovery.
 
 ### Sequence Alignment
 
@@ -150,7 +184,9 @@ A - C
 A G C
 ```
 
-There are two matches and one gap: $1-1+1=1$. The algorithm considers competing alignments instead of greedily aligning each symbol to the next identical symbol. A full table takes $O(mn)$ time and space. Score-only memory can be reduced; complete traceback then needs additional care. Local alignment changes the recurrence to permit a restart at zero and traces back from a maximum-scoring cell.
+There are two matches and one gap: $1-1+1=1$. The algorithm considers competing alignments instead of greedily aligning each symbol to the next identical symbol. A full table takes $O(mn)$ time and space.
+
+Score-only memory can be reduced; complete traceback then needs additional care. Local alignment changes the recurrence to permit a restart at zero and traces back from a maximum-scoring cell.
 
 ### Motifs, Classification, and Clustering
 
@@ -158,7 +194,9 @@ A **motif** is a recurring sequence pattern that may be biologically meaningful.
 
 Exact substring mining is only a starting point. Real motifs can allow substitutions or variable spacing, so their scoring and significance must reflect the biological question. An amino-acid pattern cannot be treated as an unordered itemset when position matters.
 
-Expression vectors can support classification of known sample categories or clustering of unknown groups. Gene clustering groups genes with similar profiles across specimens, whereas sample clustering groups specimens across selected genes. The orientation of the matrix therefore determines the meaning of a cluster. A cluster is a statistical grouping, not automatically a validated biological category.
+Expression vectors can support classification of known sample categories or clustering of unknown groups. Gene clustering groups genes with similar profiles across specimens, whereas sample clustering groups specimens across selected genes.
+
+The orientation of the matrix therefore determines the meaning of a cluster. A cluster is a statistical grouping, not automatically a validated biological category.
 
 ## 4. Time-Series Mining
 
@@ -177,7 +215,9 @@ Core tasks include forecasting future values, finding similar subsequences, iden
 
 An additive representation is $y_t=T_t+S_t+R_t$, with trend $T_t$, seasonality $S_t$, and residual $R_t$. A multiplicative representation is useful for positive data when the seasonal amplitude grows with the level. These are modeling assumptions, not mandatory properties of every series.
 
-Check timestamp order, sampling frequency, missing intervals, duplicates, units, and changes in measurement. Distinguish an absent observation from a true zero. Smoothing can reveal broad structure but can also hide short anomalies. Differencing, $\Delta y_t=y_t-y_{t-1}$, removes a level and can reduce some trends; it changes the meaning of the variable being modeled.
+Check timestamp order, sampling frequency, missing intervals, duplicates, units, and changes in measurement. Distinguish an absent observation from a true zero.
+
+Smoothing can reveal broad structure but can also hide short anomalies. Differencing, $\Delta y_t=y_t-y_{t-1}$, removes a level and can reduce some trends; it changes the meaning of the variable being modeled.
 
 Window features can include recent values, moving averages, and calendar indicators. A feature used to predict time $t+1$ must be available at prediction time. A centered moving average uses future observations and is unsuitable as an online forecasting feature unless those observations are actually available.
 
@@ -191,20 +231,24 @@ $$
 
 **Inputs:** ordered observations, window length, and forecast horizon. **Output:** successive forecasts. Maintain the most recent window; produce a forecast, reveal the next actual observation, update the window, and continue until the test interval ends.
 
-Take training observations 100, 120, 110 and $w=3$. Hold out the next observations 130 and 125.
+**Question.** The starting observations are 100, 120 and 110. Use a moving average of width 3 to forecast the next two observations one at a time. Their actual values are 130 and 125, revealed only after their respective forecasts. Compute the forecast errors, MAE and RMSE.
+
+**Solution.** Average the three values known at each step. Once 130 is revealed, remove the oldest observation and include 130.
 
 | Forecast step | Available window | Forecast | Actual | Actual minus forecast |
 |---|---|---:|---:|---:|
 | First | 100, 120, 110 | 110 | 130 | 20 |
 | Second, after observing 130 | 120, 110, 130 | 120 | 125 | 5 |
 
-Thus $MAE=(20+5)/2=12.5$ and $RMSE=\sqrt{(400+25)/2}=14.577380$. This is **rolling one-step evaluation** because the first actual test observation becomes available before the second forecast. A two-step forecast made entirely at the original cutoff would require a different procedure; it cannot use the future actual 130.
+**Result.** The forecasts are 110 and 120, with $MAE=(20+5)/2=12.5$ and $RMSE=\sqrt{(400+25)/2}\approx14.5774$. This is **rolling one-step evaluation** because the first actual test observation becomes available before the second forecast. A two-step forecast made entirely at the original cutoff would require a different procedure; it cannot use the future actual 130.
 
 A running sum permits $O(1)$ update work per observation with a fixed window. A moving average is interpretable but lags changing levels and does not automatically model seasonality. Compare forecasts against an appropriate baseline, such as predicting the most recent observation or the same seasonal position.
 
 ### Similarity and Temporal Anomalies
 
-Euclidean distance compares aligned time positions and is sensitive to scale and timing shifts. Normalize only when amplitude is irrelevant to the question. **Dynamic time warping (DTW)** permits constrained nonlinear alignment between positions; it can match similar shapes occurring at different speeds. Excessive warping can align unrelated events, so the permitted path and window matter.
+Euclidean distance compares aligned time positions and is sensitive to scale and timing shifts.
+
+Normalize only when amplitude is irrelevant to the question. **Dynamic time warping (DTW)** permits constrained nonlinear alignment between positions; it can match similar shapes occurring at different speeds. Excessive warping can align unrelated events, so the permitted path and window matter.
 
 A point unusual relative to the whole series is a global anomaly. A value normal in one season but unusual in another is contextual. A sustained unusual run may be a collective anomaly. This connects temporal mining to the outlier distinctions in Chapter 6.
 
@@ -232,10 +276,33 @@ With minimum sequence support count 2, a simple levelwise algorithm works as fol
 
 At length two, `ab`, `ac`, and `bc` each occur in two sequences. The reverse orders `ba`, `ca`, and `cb`, and repeated-symbol pairs, have support zero. The length-three candidate `abc` passes subsequence pruning but occurs only in S1, so its support is 1 and it is rejected. Mining terminates with the three frequent singletons and three frequent pairs.
 
-Under ordinary subsequence support, every subsequence of a frequent sequence must be frequent: any sequence containing the longer pattern also contains its subsequences. This is the same downward-closure reasoning used by Apriori, applied to order-preserving patterns. Additional constraints such as maximum gaps require careful treatment because deleting an intermediate event can change whether a constrained occurrence is valid.
+Under ordinary subsequence support, every subsequence of a frequent sequence must be frequent: any sequence containing the longer pattern also contains its subsequences.
+
+This is the same downward-closure reasoning used by Apriori, applied to order-preserving patterns. Additional constraints such as maximum gaps require careful treatment because deleting an intermediate event can change whether a constrained occurrence is valid.
 
 General sequential mining can allow an event to contain several simultaneous items and may use projection methods instead of repeated candidate generation. The distinction between simultaneous itemsets and successive events must remain explicit.
 
-## 6. Sources
+## 6. Stream Mining
 
-The shared textbook supplies this syllabus overview: Chapter 8 for time series, sequences, and biological data; Chapter 10 for text mining. There is no separate application lecture deck. The worked examples are teaching examples; the short-note topics also address Q6 of the 2025 and 2026 papers.
+A **data stream** is a continuing arrival of records, such as sensor readings or transactions. A stored time series can be re-read. A live stream may arrive faster than it can be stored or scanned repeatedly, so it needs incremental processing and bounded state.
+
+| What you want to measure | What to retain |
+|---|---|
+| Everything seen so far | A growing-history summary, such as count and sum. |
+| The most recent behavior | A sliding window. Expire old observations as new ones arrive. |
+| Recent behavior with some historical context | A damped summary. Gradually reduce the weight of old observations. |
+
+**Question.** The last three sensor readings are 10, 12, 14. The next reading is 20. Update the sliding mean with a window of three readings.
+
+**Solution.** The running sum starts at $36$. Remove the oldest reading and add the new one, giving $36-10+20=46$.
+
+**Result.** The active window is $12,14,20$ and its mean is $46/3\approx15.33$. Updating the sum takes constant work per arrival and uses only the active window.
+
+A short window reacts quickly but fluctuates more. A long window is smoother but responds slowly to changing conditions. A persistent change in how the data are generated is **concept drift**. Check summaries or model performance over time to decide when to adapt.
+
+## 7. Sources
+
+- [Text Mining lecture](sources/07_Text_Mining.pdf)
+- [Mining Stream, Time-Series, and Sequence Data](sources/08_Stream_Time_Series_and_Sequence_Data.pdf), supplemented by the shared textbook for background
+- [Assignment 26](../Assignment_26/Assignment_26.pdf) for the application topics
+- The shared textbook's Chapter 10 extends the text-mining overview.

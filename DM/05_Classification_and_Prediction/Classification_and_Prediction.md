@@ -1,6 +1,8 @@
 # Chapter 5. Classification and Prediction
 
-The preceding chapter discovered relationships without designating one target attribute. Classification instead learns from examples whose correct categories are already known. The learned relationship is then used to label previously unseen objects. A bank can learn from transactions labeled legitimate or fraudulent; a news service can learn to assign stories to sports, finance, or weather.
+The preceding chapter discovered relationships without designating one target attribute. Classification instead learns from examples whose correct categories are already known.
+
+The learned relationship is then used to label previously unseen objects. A bank can learn from transactions labeled legitimate or fraudulent; a news service can learn to assign stories to sports, finance, or weather.
 
 ## At a glance
 
@@ -19,7 +21,9 @@ $$
 \hat y=f(x).
 $$
 
-The hat indicates a predicted value. Learning from known labels is **supervised learning**. **Classification** predicts a discrete category. **Numeric prediction**, commonly formulated as regression, predicts a numerical value. Predicting “buys a computer: yes/no” is classification; predicting the amount spent is numeric prediction. Clustering differs because the groups are discovered without supplied class labels.
+The hat indicates a predicted value. Learning from known labels is **supervised learning**. **Classification** predicts a discrete category. **Numeric prediction**, commonly formulated as regression, predicts a numerical value.
+
+Predicting “buys a computer: yes/no” is classification; predicting the amount spent is numeric prediction. Clustering differs because the groups are discovered without supplied class labels.
 
 Model construction and model evaluation serve different purposes:
 
@@ -74,7 +78,9 @@ The maintained information during prediction is the set of nearest records and t
 
 ### Worked KNN Example
 
-Use two already comparable numerical features. The stored training data are:
+**Question.** Classify $(3,2)$ using Euclidean KNN with $K=3$. The stored observations are A $(1,1)$ Red, B $(2,2)$ Red, C $(4,2)$ Blue, D $(6,5)$ Blue, and E $(1,3)$ Red. The features are already on comparable scales. Break distance ties by record order.
+
+**Solution.** Compute the distances to the query.
 
 | Record | Coordinates | Class | Squared distance to $x=(3,2)$ | Distance |
 |---|---|---|---:|---:|
@@ -84,14 +90,14 @@ Use two already comparable numerical features. The stored training data are:
 | D | $(6,5)$ | Blue | $18$ | $4.243$ |
 | E | $(1,3)$ | Red | $5$ | $2.236$ |
 
-Let $K=3$. Break equal distances by record order. The nearest neighbors are B, C, and A. Red has two votes and Blue has one:
+The three nearest neighbors are B, C, and A. Red has two votes and Blue has one:
 
 $$
 \operatorname{vote}(\text{Red})=2/3,\qquad
 \operatorname{vote}(\text{Blue})=1/3.
 $$
 
-The prediction is **Red**. The A/E tie does not affect this result because both are Red. These are stored training observations and one new query; the vote alone is not a test accuracy estimate.
+**Result.** The predicted class is **Red**. The A/E tie does not affect this result because both are Red. These are stored training observations and one new query; the vote alone is not a test accuracy estimate.
 
 ### Choosing K and Understanding the Tradeoffs
 
@@ -101,13 +107,15 @@ Use $K=1$ as a baseline. The heuristic $K<\sqrt n$ suggests starting candidates,
 
 Advantages include a simple mechanism, flexible decision boundaries, and little conventional fitting. Limitations include memory use, slow prediction, sensitivity to irrelevant dimensions and scale, and performance loss in high-dimensional spaces. Data compression can reduce storage but may remove useful neighborhood information.
 
-With brute-force distance computation, one query needs $O(nd)$ arithmetic work. Fully sorting the distances adds $O(n\log n)$; maintaining only the closest $K$ can avoid a full sort. Storing the data requires $O(nd)$ space. “No training time” means no substantial parameter fitting in the basic method; storing, preprocessing, and indexing data still require work.
+With brute-force distance computation, one query needs $O(nd)$ arithmetic work. Fully sorting the distances adds $O(n\log n)$; maintaining only the closest $K$ can avoid a full sort.
+
+Storing the data requires $O(nd)$ space. “No training time” means no substantial parameter fitting in the basic method; storing, preprocessing, and indexing data still require work.
 
 ## 3. Decision Trees and Recursive Partitioning
 
 ![Lecture figure: training rows and a learned classification tree](assets/decision-tree-lecture-p018.png)
 
-*Read the diagram:* Trace Refund, marital status and income from the root to a leaf. This is the source example; use the notes below for split calculations and boundary conventions. [Source slide: PDF page 18](sources/5_Classification.pdf#page=18).
+*Read the diagram:* Trace Refund, marital status and income from the root to a leaf. This is the source example; use the notes below for split calculations and boundary conventions.
 
 A **decision tree** predicts by applying tests from a root to a leaf. Internal nodes test attributes, edges represent test outcomes, and leaves supply class labels. Each root-to-leaf path can be expressed as a rule.
 
@@ -176,7 +184,9 @@ Static discretization creates intervals before induction. Node-specific threshol
 
 An ordinary numerical split $x_j\le t$ cuts perpendicular to one feature axis. Several splits form rectangular regions: the path $x_1\le3$ followed by $x_2>5$ describes their intersection. A leaf gives the same class prediction throughout its region, so a deeper tree can approximate a curved boundary with many small regions.
 
-A strictly increasing transformation preserves each feature's order and therefore the set of attainable partitions for an ordinary threshold tree; the numerical thresholds change. Trees generally need no scaling for this reason, whereas KNN distances can change substantially. This argument assumes ordinary threshold splits and ignores finite-precision or implementation-specific binning effects.
+A strictly increasing transformation preserves each feature's order and therefore the set of attainable partitions for an ordinary threshold tree; the numerical thresholds change.
+
+Trees generally need no scaling for this reason, whereas KNN distances can change substantially. This argument assumes ordinary threshold splits and ignores finite-precision or implementation-specific binning effects.
 
 Deeper trees can fit training labels more closely but create tiny leaves with unstable estimates. Discuss depth, minimum leaf size and pruning alongside split impurity; choosing the largest training gain alone does not control generalization.
 
@@ -312,7 +322,7 @@ The parent has counts (3,7) and Gini 0.42. Threshold 97.5 minimizes weighted Gin
 
 ## 5. Complete Decision Tree Example: Object Table
 
-The 2025 paper gives ten records and asks for class Target Location for the query $(\text{Triangle},\text{Medium},\text{Light},\text{Blue})$.
+**Question.** Use the ten records below to build an information-gain tree and predict Target Location for the query $(\text{Triangle},\text{Medium},\text{Light},\text{Blue})$.
 
 | ID | Shape | Size | Weight | Color | Target Location |
 |---|---|---|---|---|---|
@@ -328,6 +338,8 @@ The 2025 paper gives ten records and asks for class Target Location for the quer
 | 10 | Square | Medium | Light | Red | Shelf 1 |
 
 All ten records form the training set. There is no separate labeled test set in this question, so construction of a fitting tree does not establish unseen-data accuracy.
+
+**Solution.** Compute parent entropy, compare each split, and repeat within impure branches.
 
 ### Step 1: Parent Entropy
 
@@ -370,13 +382,13 @@ Color
              Heavy -> Shelf 4
 ```
 
-All leaves are pure, so induction terminates. For the query, Color = Blue immediately reaches **Shelf 2**. Shape, Size, and Weight are not examined on this path.
+**Result.** All leaves are pure. For the query, Color = Blue immediately reaches **Shelf 2**. Shape, Size, and Weight are not examined on this path.
 
 The parent-entropy calculation also answers 2025 Q4(c). The reason Color is best is its maximum gain among all evaluated attributes, not simply that its name appears in the final tree.
 
 ## 6. Complete Decision Tree Example: Buys Computer
 
-Use the exact eight-row training table printed in 2026 Q4(a):
+**Question.** Use the eight records from 2026 Q4(a) to choose the best root split by information gain and draw the resulting decision tree.
 
 | ID | Age | Income | Student | Credit rating | Buys computer |
 |---|---|---|---|---|---|
@@ -389,7 +401,7 @@ Use the exact eight-row training table printed in 2026 Q4(a):
 | 7 | Middle | Low | No | Excellent | No |
 | 8 | Youth | High | Yes | Fair | No |
 
-There are four Yes and four No labels, so $H(D)=1$.
+**Solution.** There are four Yes and four No labels, so $H(D)=1$.
 
 | Attribute | Class counts in children (Yes, No) | Weighted child entropy | Gain |
 |---|---|---:|---:|
@@ -409,7 +421,7 @@ Age
               Yes -> No
 ```
 
-The tree fits all eight training records. This is a construction result, not an independent accuracy estimate. Attribute usefulness is conditional: Student has zero gain at the root but is useful after restricting the data to Youth.
+**Result.** The root is Age, and the tree shown above fits all eight training records. Estimate generalization on separate records. Attribute usefulness is conditional: Student has zero gain at the root but is useful after restricting the data to Youth.
 
 ## 7. Stopping, Interpretation, and Limitations
 
@@ -445,25 +457,27 @@ It does not assume that all features are independent without conditioning. The a
 4. For a new record, calculate each class's prior multiplied by its feature likelihoods.
 5. Select the maximum score; normalize scores if posterior estimates are required.
 
-Maintain class counts and class-feature counts, or numerical distribution parameters. Training ends after parameter estimation; prediction ends after all class scores have been compared. For categorical inputs, basic counting takes $O(nd)$ work and one prediction takes $O(cd)$ for $c$ classes. Correlated features can double-count evidence, and smoothing does not fix a wrong independence assumption.
+Maintain class counts and class-feature counts, or numerical distribution parameters. Training ends after parameter estimation; prediction ends after all class scores have been compared.
+
+For categorical inputs, basic counting takes $O(nd)$ work and one prediction takes $O(cd)$ for $c$ classes. Correlated features can double-count evidence, and smoothing does not fix a wrong independence assumption.
 
 ### Complete Categorical Example
 
-Suppose eight training baskets have features Bread and Milk and target HighValue:
+**Question.** Given these eight training baskets, classify a new basket that contains both Bread and Milk. Use categorical Naive Bayes with unsmoothed counts.
 
 | Class | Number of training baskets | Bread=Yes count | Milk=Yes count |
 |---|---:|---:|---:|
 | High | 4 | 3 | 3 |
 | Low | 4 | 1 | 2 |
 
-For a new Bread=Yes,Milk=Yes basket, use unsmoothed counts in this nonzero example. Scores are
+**Solution.** Each class has four of the eight baskets, so both priors are $4/8$. Among the four High baskets, three contain Bread and three contain Milk. The class-conditional likelihoods are therefore $3/4$ and $3/4$. Repeat the counting within Low and multiply each pair of likelihoods by its own class prior.
 
 $$
 s_H=\frac48\frac34\frac34=\frac9{32},\qquad
 s_L=\frac48\frac14\frac24=\frac2{32}.
 $$
 
-Normalize: $P(H\mid x)=9/11$ and $P(L\mid x)=2/11$. Predict High. These are model-based estimates from training counts; an independent test set is still needed to measure accuracy.
+**Result.** Predict **High**. Dividing the scores by their sum gives $P(H\mid x)=9/11$ and $P(L\mid x)=2/11$ under the fitted model. Measure accuracy separately using held-out labels.
 
 For a categorical feature with $v$ possible values, **Laplace smoothing** uses
 
@@ -490,9 +504,13 @@ $$
 P(X_1,\ldots,X_d)=\prod_fP(X_f\mid\operatorname{Parents}(X_f)).
 $$
 
+Read a node's probability table by fixing the values of its parents first. For example, a WetRoad table has one row for Rain=yes and one for Rain=no. To explain a prediction, state which values were observed, which stay unknown, and which table entries the evidence selects.
+
 For Rain→WetRoad and Rain→Umbrella, the factorization is $P(R)P(W\mid R)P(U\mid R)$. The graph states that WetRoad and Umbrella are independent conditional on Rain, not necessarily independent marginally. Naive Bayes is a special structure with Class as the parent of each feature.
 
-To classify, enter observed feature values, combine the factors, sum over hidden variables, and compare target posteriors. With a known graph and fully observed data, conditional tables can be estimated by counts. Hidden values can require iterative estimation, and learning the graph is a separate search problem. More expressive dependency structures need more parameters and can make inference expensive.
+To classify, enter observed feature values, combine the factors, sum over hidden variables, and compare target posteriors. With a known graph and fully observed data, conditional tables can be estimated by counts.
+
+Hidden values can require iterative estimation, and learning the graph is a separate search problem. More expressive dependency structures need more parameters and can make inference expensive.
 
 ## 9. Rule-Based and Frequent-Pattern Classification
 
@@ -511,7 +529,9 @@ A basic separate-and-conquer rule learner operates as follows:
 5. Add the rule and remove the target-class examples it correctly covers, under the learner's declared covering policy.
 6. Repeat while enough uncovered positives remain; then add a default prediction.
 
-Different algorithms use different quality measures and removal policies, so these details must be specified for a numerical trace. On the Object Table, Color=Blue → Shelf 2 covers IDs 2,5,8; Color=Green → Shelf 3 covers 3,6,9; Red/Light → Shelf 1 covers 1,10; Red/Heavy → Shelf 4 covers 4,7. These four rules account for every record and terminate. They fit training examples; their validation quality must be assessed separately.
+Different algorithms use different quality measures and removal policies, so these details must be specified for a numerical trace. On the Object Table, Color=Blue → Shelf 2 covers IDs 2,5,8; Color=Green → Shelf 3 covers 3,6,9; Red/Light → Shelf 1 covers 1,10; Red/Heavy → Shelf 4 covers 4,7.
+
+These four rules account for every record and terminate. They fit training examples; their validation quality must be assessed separately.
 
 ### Classification by Association
 
@@ -521,7 +541,9 @@ For ten customers, suppose four satisfy Bread=Yes and three of those are HighVal
 
 A typical CBA-style workflow mines class rules, orders them by decreasing confidence then support with a stable tie policy, builds a decision list while accounting for covered training cases, and chooses a useful prefix/default by observed training or validation error. Related methods can combine several matching rules; their voting details are not interchangeable with a decision list.
 
-**Classification using frequent patterns** can also construct features rather than direct class rules. Encode $z_P(x)=1$ when pattern $P$ occurs in record $x$, and train a classifier on the resulting pattern indicators. For pattern {Bread,Milk}, a basket containing both has $z_P=1$, even if it contains additional items. Mine and select these patterns inside the training partition to avoid leaking test-label information. Too many correlated pattern features can increase cost and overfitting.
+**Classification using frequent patterns** can also construct features rather than direct class rules. Encode $z_P(x)=1$ when pattern $P$ occurs in record $x$, and train a classifier on the resulting pattern indicators.
+
+For pattern {Bread,Milk}, a basket containing both has $z_P=1$, even if it contains additional items. Mine and select these patterns inside the training partition to avoid leaking test-label information. Too many correlated pattern features can increase cost and overfitting.
 
 ## 10. Neural Classification by Backpropagation
 
@@ -564,7 +586,9 @@ Forward pass: $a_h=0$, $h=0.5$, $a_o=0$, $o=0.5$, and $E=0.125$.
 
 Backward pass: $\delta_o=(1-0.5)(0.5)(0.5)=0.125$. Using old $w_2=0$, $\delta_h=0.5(0.5)(0)(0.125)=0$.
 
-Updates: $w_2'=0+1(0.125)(0.5)=0.0625$, $b_o'=0.125$, while $w_1'$ and $b_h'$ remain 0. The new hidden activation remains 0.5; output preactivation becomes $0.0625(0.5)+0.125=0.15625$. New output is approximately 0.538983 and loss approximately 0.106268, lower than 0.125. Later examples and epochs continue the learning process; one update is not a trained classifier.
+Updates: $w_2'=0+1(0.125)(0.5)=0.0625$, $b_o'=0.125$, while $w_1'$ and $b_h'$ remain 0. The new hidden activation remains 0.5; output preactivation becomes $0.0625(0.5)+0.125=0.15625$.
+
+New output is approximately 0.538983 and loss approximately 0.106268, lower than 0.125. Later examples and epochs continue the learning process; one update is not a trained classifier.
 
 ## 11. Numeric Prediction and Regression
 
@@ -609,7 +633,9 @@ Improve accuracy by fixing data quality, selecting meaningful features, tuning m
 
 **Pre-pruning** stops tree growth early; **post-pruning** grows a tree and replaces subtrees with leaves when the replacement improves an estimate of generalization or an error/complexity criterion. A subtree with lower training error can still be pruned if its extra detail fits noise. Validation records used to choose pruning must not later be represented as an untouched final test set.
 
-**Bagging** draws bootstrap training samples, fits one model per sample, and combines predictions by majority vote or numerical averaging. Bootstrap samples contain replacement duplicates. For three class predictions Yes,No,Yes, the combined vote is Yes. Bagging can reduce variance, especially for unstable learners; heavily correlated model errors reduce the benefit.
+**Bagging** draws bootstrap training samples, fits one model per sample, and combines predictions by majority vote or numerical averaging. Bootstrap samples contain replacement duplicates.
+
+For three class predictions Yes,No,Yes, the combined vote is Yes. Bagging can reduce variance, especially for unstable learners; heavily correlated model errors reduce the benefit.
 
 **Random forests** add random feature-subset selection at tree splits to the bootstrap/ensemble idea, encouraging diversity among trees. They combine many trees' predictions while reducing dependence on one unstable tree.
 
@@ -665,7 +691,9 @@ A multiclass confusion matrix has one row per actual class and one column per pr
 
 Semi-supervised learning uses a small labeled set $L$ and an additional unlabeled set $U$. It requires assumptions relating unlabeled structure to labels; unlabeled data do not supply ground-truth labels automatically.
 
-A **self-training** procedure fits a classifier on $L$, predicts $U$, accepts only pseudo-labels meeting a confidence policy, adds them to the training set, and repeats until no eligible records remain or a round limit is reached. If two unlabeled records receive estimated probabilities 0.96 and 0.60 for a class with threshold 0.9, only the first is added. The second remains unlabeled. Refit and reconsider it in later rounds. Confident mistakes can reinforce themselves, so independent labeled validation is essential.
+A **self-training** procedure fits a classifier on $L$, predicts $U$, accepts only pseudo-labels meeting a confidence policy, adds them to the training set, and repeats until no eligible records remain or a round limit is reached. If two unlabeled records receive estimated probabilities 0.96 and 0.60 for a class with threshold 0.9, only the first is added.
+
+The second remains unlabeled. Refit and reconsider it in later rounds. Confident mistakes can reinforce themselves, so independent labeled validation is essential.
 
 **Label propagation** constructs a similarity graph, fixes known labels, and repeatedly distributes class information along edges until stable. It assumes that sufficiently connected nearby observations tend to share labels. If a nearest-neighbor chain has A-labeled points at one end and B-labeled points at the other, unlabeled middle points receive competing information; graph weights determine the boundary. A graph connecting unlike populations can spread wrong labels.
 
@@ -696,14 +724,14 @@ $FPR=1-\text{specificity}$. Precision conditions on **predictions**; recall cond
 
 ### Worked Evaluation Example
 
-Suppose a classifier is trained on a separate labeled training set and evaluated on 100 untouched test records:
+**Question.** A classifier gives the following counts on 100 test records. Find accuracy, precision, recall, specificity, false positive rate and F1 for Fraud as the positive class.
 
 | Actual class | Predicted Fraud | Predicted Legitimate |
 |---|---:|---:|
 | Fraud | 30 | 10 |
 | Legitimate | 5 | 55 |
 
-Thus $TP=30$, $FN=10$, $FP=5$, $TN=55$:
+**Solution.** With Fraud as positive, $TP=30$, $FN=10$, $FP=5$ and $TN=55$. Insert those counts into the metrics.
 
 $$
 \text{Accuracy}=85/100=85\%,\qquad
@@ -719,7 +747,7 @@ $$
 FPR=5/60=8.33\%,\qquad F_1=60/75=80\%.
 $$
 
-The model misses 25% of fraud cases even though its overall accuracy is 85%. A false negative and a false positive may have very different business costs.
+**Result.** Overall accuracy is 85%, and the fraud miss rate is 25%. A false negative and a false positive may have very different business costs.
 
 ### Imbalance and Weighted Accuracy
 
@@ -751,7 +779,9 @@ $$
 
 For 90 records in three-fold cross-validation, each round trains on 60 and evaluates on 30. If the held-out correct counts are 24, 27, and 25, pooled accuracy is $(24+27+25)/90=84.44\%$. No record is used to train the model that evaluates it in that round.
 
-Stratification and class rebalancing are distinct. Oversampling increases minority-class training observations; undersampling reduces majority-class training observations. Apply these operations inside the training partition, keeping the evaluation protocol representative of the target problem. Fit normalization and choose $K$ inside the training/validation workflow as well.
+Stratification and class rebalancing are distinct. Oversampling increases minority-class training observations; undersampling reduces majority-class training observations.
+
+Apply these operations inside the training partition, keeping the evaluation protocol representative of the target problem. Fit normalization and choose $K$ inside the training/validation workflow as well.
 
 Performance estimates depend on class distribution, error costs, and train/test size as well as the learning algorithm. Compare models using the same evaluation conditions and a metric suited to the task.
 
@@ -797,7 +827,7 @@ Using trapezoids between these points gives AUC $0.2(0.2)+0.6(0.4)+0.2(0.6)=0.40
 
 ## 16. Sources and Lecture Corrections
 
-Primary source: `sources/5_Classification.pdf`; additional classifier families and regression use the shared textbook, Chapter 6. Worked trees use the actual 2025 and 2026 paper tables.
+Primary source: `sources/05_Classification.pdf`; additional classifier families and regression use the shared textbook, Chapter 6. Worked trees use the actual 2025 and 2026 paper tables.
 
 - PDF page 46: counts (5,2) and (1,4) give weighted Gini 0.371429 and gain 0.128571; the printed 0.333 is inconsistent.
 - PDF page 51: the second entropy term for counts (1,5) is $-(5/6)\log_2(5/6)$; entropy is 0.650022.

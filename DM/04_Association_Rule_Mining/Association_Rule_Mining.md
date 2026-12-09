@@ -11,6 +11,10 @@ Chapters 2 and 3 explain how to prepare transactions and organize their history.
 | [**FP-growth**](#7-fp-growth-algorithm) | Compress ordered transactions and mine conditional patterns. | Use one consistent frequency order and retain path counts. |
 | [**Interpretation**](#15-lift-and-interest-factor) | Lift compares confidence with the consequent baseline. | High confidence alone can reflect a common consequent. |
 
+The job has two stages. **Frequent-itemset mining** answers “which products occur together often enough?” **Rule generation** then asks “among baskets containing the left-hand items, how often do the right-hand items also occur?” The first stage counts baskets in the whole database.
+
+The second divides by the baskets containing the antecedent. Keeping those denominators separate prevents a common mistake.
+
 ## 1. Market-basket model
 
 Let
@@ -253,7 +257,9 @@ For transaction {1,2,5,6,8}, its ten 3-subsets are
 125 126 128 156 158 168 256 258 268 568
 ```
 
-Follow the corresponding hash branches and compare subsets with the candidates in reached leaves. Only **125** belongs to the candidate set, so only its counter increases, by one. Other candidates in a reached leaf are not automatically counted: hashing can collide, and exact containment is still required. Repeat for each transaction, then retain candidates whose counters meet minimum support.
+Follow the corresponding hash branches and compare subsets with the candidates in reached leaves. Only **125** belongs to the candidate set, so only its counter increases, by one.
+
+Other candidates in a reached leaf are not automatically counted: hashing can collide, and exact containment is still required. Repeat for each transaction, then retain candidates whose counters meet minimum support.
 
 This reduces candidate lookup, but it does not solve Apriori's two main problems:
 
@@ -264,7 +270,7 @@ This reduces candidate lookup, but it does not solve Apriori's two main problems
 
 ![Lecture figure: counted FP-tree, header links and conditional pattern bases](assets/fp-tree-lecture-p033.png)
 
-*Read the diagram:* Read node counts along prefixes and follow dashed header links for each suffix item. Prefix-path multiplicities are carried into its conditional base. [Source slide: PDF page 33](sources/4_Association_Rules.pdf#page=33).
+*Read the diagram:* Read node counts along prefixes and follow dashed header links for each suffix item. Prefix-path multiplicities are carried into its conditional base.
 
 
 FP-growth avoids explicit candidate generation. It compresses transactions with common prefixes into a **frequent-pattern tree (FP-tree)**.
@@ -367,7 +373,9 @@ $$
 
 The maximal frequent itemsets for the example are $\{b\}$, $\{c,p\}$, and $\{f,c,a,m\}$. The singleton $b$ has count 3 but no frequent pair containing it; it must not be discarded.
 
-For the remaining suffixes, $b$ has conditional base fca:1, f:1, c:1, in which no item reaches 3, but singleton b:3 is still frequent. Suffix a has conditional path f:3 → c:3, producing af:3,ac:3,acf:3. Suffix c produces cf:3; suffix f has no prefix. Together with the p and m results and all six singletons, this exhausts the frequent patterns. A recursion with an empty conditional tree stops after reporting its suffix; a single-path tree emits each nonempty path subset combined with the suffix.
+For the remaining suffixes, $b$ has conditional base fca:1, f:1, c:1, in which no item reaches 3, but singleton b:3 is still frequent. Suffix a has conditional path f:3 → c:3, producing af:3,ac:3,acf:3. Suffix c produces cf:3; suffix f has no prefix.
+
+Together with the p and m results and all six singletons, this exhausts the frequent patterns. A recursion with an empty conditional tree stops after reporting its suffix; a single-path tree emits each nonempty path subset combined with the suffix.
 
 ## 8. Vertical Mining and Scalable Search
 
@@ -469,7 +477,9 @@ Bakery -> Bread -> Brown bread
 
 A **multilevel rule** can describe broad or specific products, such as Dairy → Bakery or Skim milk → Brown bread. Encode basket ancestors consistently, count each ancestor at most once per basket, and apply the declared thresholds at each level. A basket with both skim and whole milk contains Milk once, not twice.
 
-With a common minimum count 3, a fine-level item can be pruned if its ancestor count is below 3. With decreasing thresholds at deeper levels, that inference is invalid unless the ancestor is tested against a sufficiently low bound. For example, parent support 2 fails a broad count threshold 3 while a child with support 2 can meet a fine threshold 2. State whether thresholds are uniform or level-dependent.
+With a common minimum count 3, a fine-level item can be pruned if its ancestor count is below 3. With decreasing thresholds at deeper levels, that inference is invalid unless the ancestor is tested against a sufficiently low bound.
+
+For example, parent support 2 fails a broad count threshold 3 while a child with support 2 can meet a fine threshold 2. State whether thresholds are uniform or level-dependent.
 
 A rule that merely says Skim milk → Milk is true by the hierarchy and generally uninformative. Exclude such ancestor-descendant redundancies when the goal is cross-selling.
 
@@ -484,7 +494,7 @@ A single-dimensional market-basket rule repeats the same “buys” predicate fo
 
 For four customer records, suppose two are Young/High/Laptop, one Young/Low/Phone, and one Senior/High/Laptop. Young ∧ High → Laptop has support $2/4=50\%$ and confidence $2/2=100\%$. High → Laptop has support $3/4$ and confidence 1. Different conditions describe different subpopulations.
 
-Numerical association mining first needs a representation for ranges or quantitative relations. Discretizing age or spending produces categorical conditions; domain-aware quantitative-rule methods can optimize interval choices. 
+Numerical association mining first needs a representation for ranges or quantitative relations. Discretizing age or spending produces categorical conditions; domain-aware quantitative-rule methods can optimize interval choices.
 
 ## 13. Constraint-Based Mining and High-Dimensional Patterns
 
@@ -503,7 +513,9 @@ For nonnegative item prices, sum ≤ 100 is anti-monotone: once exceeded, adding
 
 For a query requiring Milk and support ≥ 2, prune low-support prefixes immediately, but do not prune a prefix solely because it does not yet contain Milk if future extension can add Milk. A length limit allows pruning after the maximum allowed size. Constraint conjunctions require combining the safe implications, not treating every condition as anti-monotone.
 
-High-dimensional sparse data create many possible combinations even when each record has few present items. Restrict the pattern language, use sparse/vertical representations, choose meaningful support, and use closed/maximal patterns when their information tradeoff is acceptable. With $d$ items, $2^d-1$ nonempty itemsets exist in principle. No representation can make writing an exponentially large requested output take constant time.
+High-dimensional sparse data create many possible combinations even when each record has few present items. Restrict the pattern language, use sparse/vertical representations, choose meaningful support, and use closed/maximal patterns when their information tradeoff is acceptable.
+
+With $d$ items, $2^d-1$ nonempty itemsets exist in principle. No representation can make writing an exponentially large requested output take constant time.
 
 ## 14. Limitation of confidence
 
@@ -598,7 +610,9 @@ $$
 
 Tea/Coffee gives $150/\sqrt{200\cdot800}=0.375$. Cosine compares co-presence with the geometric mean of the individual frequencies; it does not use joint absence.
 
-The two tables with counts $(880,50,50,20)$ and $(20,50,50,880)$ illustrate different questions. The first has confidence $880/930=0.946237$, lift $1000(880)/930^2=1.017459$, and cosine 0.946237. The second has confidence $20/70=0.285714$, lift $1000(20)/70^2=4.081633$, and cosine 0.285714. The second shows a larger increase over its much lower baseline, while the first shows much greater co-presence. Neither number alone establishes an unconditional ranking of “relatedness.” Both tables have phi 0.231951 because swapping both presence/absence labels preserves phi.
+The two tables with counts $(880,50,50,20)$ and $(20,50,50,880)$ illustrate different questions. The first has confidence $880/930=0.946237$, lift $1000(880)/930^2=1.017459$, and cosine 0.946237. The second has confidence $20/70=0.285714$, lift $1000(20)/70^2=4.081633$, and cosine 0.285714.
+
+The second shows a larger increase over its much lower baseline, while the first shows much greater co-presence. Neither number alone establishes an unconditional ranking of “relatedness.” Both tables have phi 0.231951 because swapping both presence/absence labels preserves phi.
 
 **Inversion invariance** means that swapping presence and absence for both variables leaves the measure unchanged. **Null-addition invariance** means that adding joint-zero records leaves it unchanged.
 
@@ -614,7 +628,9 @@ Adding records with neither item increases $N$ while leaving the three co-presen
 
 ## 17. Worked 2025 FP-Growth Question
 
-Map F1,C1,N1,B1,S1 to F,C,N,B,S. The six baskets are FC SNB, CSB, FCN, FB, FCNB, FCN, interpreted as sets. Minimum count is 3. Counts are F=5,C=5,N=4,B=4,S=2. Remove S and fix order F,C,N,B, including the declared tie order.
+**Question.** Use FP-growth with minimum support count 3 on the six baskets {F,C,S,N,B}, {C,S,B}, {C,F,N}, {F,B}, {F,C,N,B}, and {C,F,N}. The letters abbreviate the printed item IDs F1, C1, S1, N1 and B1. Find the frequent and maximal itemsets.
+
+**Solution.** Singleton counts are F=5, C=5, N=4, B=4, and S=2. Remove S and break frequency ties using the order F,C,N,B.
 
 | TID | Filtered ordered basket |
 |---|---|
@@ -649,11 +665,11 @@ The header connects the two C nodes and the three B nodes; F and N each have one
 
 In B's conditional base, N occurs only twice and is removed. F and C each have count 3, but their joint conditional count is 2, so FCB is not frequent. The empty prefix for the root C contributes to C's singleton support without supporting FC.
 
-The complete frequent collection is F:5,C:5,N:4,B:4; FC:4,FN:4,CN:4,FB:3,CB:3; FCN:4. No larger pattern meets support. The maximal patterns are **FCN, FB, and CB**. The conditional recursion has no further frequent extension, so it terminates.
+**Result.** The complete frequent collection is F:5,C:5,N:4,B:4; FC:4,FN:4,CN:4,FB:3,CB:3; FCN:4. No larger pattern meets support. The maximal patterns are **FCN, FB, and CB**. The conditional recursion has no further frequent extension, so it terminates.
 
 ## 18. Worked 2026 Apriori Question
 
-Treat baskets as sets, so the repeated O in the printed last basket counts once:
+**Question.** Use Apriori with minimum support 30% and confidence 40%. Find the frequent itemsets and strong rules from the five baskets below. The repeated O in the last printed basket is shown once because baskets are sets.
 
 | TID | Basket |
 |---|---|
@@ -663,7 +679,7 @@ Treat baskets as sets, so the repeated O in the printed last basket counts once:
 | 400 | M,U,C,K,Y |
 | 500 | C,O,K,I,E |
 
-There are five baskets. A 30% support threshold requires $\lceil0.3(5)\rceil=2$ occurrences. The singleton counts are C:2,E:4,K:5,M:3,N:2,O:3,Y:3; A,D,I,U each have count 1 and are removed.
+**Solution.** There are five baskets. A 30% support threshold requires $\lceil0.3(5)\rceil=2$ occurrences. The singleton counts are C:2,E:4,K:5,M:3,N:2,O:3,Y:3; A,D,I,U each have count 1 and are removed.
 
 All 21 pairs from the seven frequent singletons are candidates. The following 14 pairs survive:
 
@@ -700,15 +716,17 @@ The five surviving four-item candidates are EKNO,EKNY,EKOY,ENOY,KNOY, each with 
 
 For every frequent $F$ of size at least 2, generate every nonempty proper antecedent $A$ and use $A\rightarrow F\setminus A$. All these rules meet support. Here they also all meet the 40% confidence threshold: $\sigma(F)\ge2$ while $\sigma(A)\le5$, so confidence is at least $2/5=0.4$.
 
-The complete answer can therefore be specified exactly as
+**Result.** The strong-rule set is specified by
 
 $$
 \{A\rightarrow F\setminus A:\ F\in L_2\cup L_3\cup L_4\cup L_5,
 \ \varnothing\ne A\subsetneq F\}.
 $$
 
-This denotes **200 strong rules**: $14(2)+12(6)+5(14)+1(30)=200$. It is an exhaustive description, not a sample of the rule set. For illustration, K→C has support 40% and confidence 40%; EO→K has support 60% and confidence 100%; M→EK has support 40% and confidence $2/3$. The generating itemsets and the formula determine every remaining rule without a repetitive 200-row listing.
+This denotes **200 strong rules**: $14(2)+12(6)+5(14)+1(30)=200$. It is an exhaustive description, not a sample of the rule set.
+
+For illustration, K→C has support 40% and confidence 40%; EO→K has support 60% and confidence 100%; M→EK has support 40% and confidence $2/3$. The generating itemsets and the formula determine every remaining rule without a repetitive 200-row listing.
 
 ## 19. Sources
 
-Primary source: `sources/4_Association_Rules.pdf`. Vertical, multilevel, multidimensional, and constrained mining also use the shared textbook, Chapter 5. Worked questions use the 2025 and 2026 papers. The lecture's maximal-pattern list omits singleton b; the corrected FP-growth example includes it.
+Primary source: `sources/04_Association_Rules.pdf`. Vertical, multilevel, multidimensional, and constrained mining also use the shared textbook, Chapter 5. Worked questions use the 2025 and 2026 papers. The lecture's maximal-pattern list omits singleton b; the corrected FP-growth example includes it.

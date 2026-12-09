@@ -181,7 +181,7 @@ The word “cube” does not restrict the data to three dimensions. A data cube 
 
 ![Lecture figure showing office, city, country, region and all levels](assets/location-hierarchy-lecture-p038.png)
 
-*Read the diagram:* Move upward to aggregate detail and downward to inspect finer levels. Each branch describes a hierarchy, not a sequence of processing steps. [Source slide: PDF page 38](sources/3_Data_Warehouse.pdf#page=38).
+*Read the diagram:* Move upward to aggregate detail and downward to inspect finer levels. Each branch describes a hierarchy, not a sequence of processing steps.
 
 
 A **concept hierarchy** connects detailed dimension values to more general values:
@@ -348,7 +348,9 @@ A warehouse design begins with the process to be analyzed, not with a list of co
 
 A common dimension definition used across several fact tables is a **conformed dimension**. Shared product and calendar definitions allow sales and inventory analyses to be compared consistently. Different fact-table grains must be reconciled before combining measures; directly joining many sales lines to many inventory rows can multiply totals.
 
-A surrogate dimension key is an internal warehouse identifier. It can distinguish successive historical versions of the same business entity. For example, preserving an old customer region separately from its current region permits sales to be reported according to the region applicable when the sale occurred. The chosen history policy must match the analytical question.
+A surrogate dimension key is an internal warehouse identifier. It can distinguish successive historical versions of the same business entity.
+
+For example, preserving an old customer region separately from its current region permits sales to be reported according to the region applicable when the sale occurred. The chosen history policy must match the analytical question.
 
 ### Cube Materialization
 
@@ -362,7 +364,9 @@ A surrogate dimension key is an internal warehouse identifier. It can distinguis
 
 Suppose sales detail includes `(day, product, store, revenue)`. A stored `(month, product, store)` SUM view can answer a `(year, product)` SUM query by rolling up months and stores. It cannot recover a day-level receipt query. A view must retain enough detail, dimensions, and aggregation state to answer the requested query correctly.
 
-For AVG, store SUM and COUNT and combine those states; averaging precomputed averages gives the wrong result when group sizes differ. This links materialization directly to distributive and algebraic measures. Even with only $2^d$ cuboids for $d$ simple dimensions, the number of cells within those cuboids may be extremely large; hierarchies add further grouping choices.
+For AVG, store SUM and COUNT and combine those states; averaging precomputed averages gives the wrong result when group sizes differ. This links materialization directly to distributive and algebraic measures.
+
+Even with only $2^d$ cuboids for $d$ simple dimensions, the number of cells within those cuboids may be extremely large; hierarchies add further grouping choices.
 
 ### Preliminary Cube Computation
 
@@ -374,17 +378,23 @@ Count-based pruning uses the fact that adding grouping restrictions cannot incre
 
 ### Indexes, Partitioning, and Refresh
 
-A **bitmap index** records membership in a value using a bit vector over rows. For four facts with regions `[North, South, North, South]` and categories `[Food, Food, Books, Books]`, North is `1010` and Food is `1100`. Their bitwise AND is `1000`, selecting only the first fact. Bitmaps are especially useful for suitable low-cardinality analytical attributes; their maintenance and compression behavior matter.
+A **bitmap index** records membership in a value using a bit vector over rows. For four facts with regions `[North, South, North, South]` and categories `[Food, Food, Books, Books]`, North is `1010` and Food is `1100`.
+
+Their bitwise AND is `1000`, selecting only the first fact. Bitmaps are especially useful for suitable low-cardinality analytical attributes; their maintenance and compression behavior matter.
 
 A **join index** records relationships between rows in fact and dimension tables to reduce repeated join work. It supports star-schema access; it is not itself an aggregate cube. A conventional B-tree can be useful for selective range or key access. Index choice follows workload rather than a universal warehouse rule.
 
-Partitioning facts by date can avoid scanning irrelevant periods and simplify period-based loading. Incremental refresh updates affected facts and summaries rather than rebuilding everything. Inserts, corrections, deletes, and late-arriving records must follow an explicit policy. Reconcile row counts and measures after refresh, and expose consistent snapshots to readers.
+Partitioning facts by date can avoid scanning irrelevant periods and simplify period-based loading. Incremental refresh updates affected facts and summaries rather than rebuilding everything.
+
+Inserts, corrections, deletes, and late-arriving records must follow an explicit policy. Reconcile row counts and measures after refresh, and expose consistent snapshots to readers.
 
 ## 10. Usage, Benefits, and Difficulties
 
 Warehouse applications fall into three groups. **Information processing** provides queries, basic statistics, tables, charts, and routine reports. **Analytical processing** supports multidimensional operations such as slicing and drilling. **Data mining** discovers patterns and builds models for association, classification, prediction, and clustering.
 
-Integrated preparation reduces duplicated work across reporting systems. Common definitions support more consistent decisions. Historical detail and flexible aggregation help reveal trends, improve market analysis, and support business process redesign. These benefits can improve productivity and competitive decisions; a high return on investment depends on useful requirements, quality, and execution.
+Integrated preparation reduces duplicated work across reporting systems. Common definitions support more consistent decisions. Historical detail and flexible aggregation help reveal trends, improve market analysis, and support business process redesign.
+
+These benefits can improve productivity and competitive decisions; a high return on investment depends on useful requirements, quality, and execution.
 
 Common difficulties include:
 
@@ -397,6 +407,61 @@ Common difficulties include:
 - **Long projects:** enterprise-wide integration can delay useful results without incremental delivery.
 - **Homogenization:** forcing unlike concepts into one representation can discard meaningful differences if mappings are poorly designed.
 
+### Reading and exploring a cube
+
+| Term | What it describes | Example |
+|---|---|---|
+| Starnet query model | A radial diagram of dimension hierarchies used to plan cube navigation. | Trace a time spoke from day to month and year. |
+| Discovery-driven cube | A cube with indications of cells that depart from expected values. | Flag a region whose weekly returns are unexpectedly high and drill down. |
+| Multifeature cube | A cube that computes related measures with different aggregations or conditions at multiple levels. | Summarize revenue and report the product associated with the highest revenue for each region. |
+| Virtual warehouse | An analytical view defined over operational data. Some summaries may be materialized for speed. | A federated sales view with selected stored totals. |
+
+Cleaning fixes quality problems. Transformation converts codes, units, or formats. Refresh brings the warehouse up to date using new or changed source records.
+
+### Worked warehouse design: doctor fees
+
+**Question.** A visit has a day, doctor and patient, with measures visit count and charge. Draw one of the three common schemas and show how to obtain the total fee for each doctor in 2010 from the base cuboid $[\text{day},\text{doctor},\text{patient}]$.
+
+Write the equivalent query for the relation fee with columns day, month, year, doctor, hospital, patient, count and charge. Assume each row's charge is one visit fee.
+
+**Solution.** The three common schemas are star, snowflake and fact constellation. A star schema places each dimension directly around the visit fact table.
+
+    Date(day_key, month, year) ──┐
+    Doctor(doctor_key) ──────────┼── Visit(day_key, doctor_key, patient_key, count, charge)
+    Patient(patient_key) ────────┘
+
+1. Roll day up to year and select 2010.
+2. Roll patient up to All Patients, summing the fees over patients.
+3. Keep doctor at doctor level so each doctor has a separate total.
+
+~~~sql
+SELECT doctor, SUM(charge) AS total_fee
+FROM fee
+WHERE year = 2010
+GROUP BY doctor;
+~~~
+
+**Result.** The output is one total fee per doctor for 2010. If a stored row summarizes several visits and its charge is a per-visit rate, calculate the row total as count times charge before summing. The table grain tells you which expression is appropriate.
+
+### Worked snowflake design: university grades
+
+**Question.** The base cuboid has student, course, semester and instructor dimensions. Measures are count and average grade. At base level the average is the actual course grade. Draw a snowflake, then show how to obtain the average grade in CS courses for each student. Count all cuboids if each dimension has five independently selectable levels including All.
+
+**Solution.** Connect grade facts to four dimension tables. Move shared hierarchy information into linked tables. The arrows below point from the fact or finer table to the referenced dimension or coarser table.
+
+    Grade Fact ──→ Student ──→ Major
+               ├─→ Course ──→ Department
+               ├─→ Semester ──→ Academic Year
+               └─→ Instructor
+
+Select courses in the CS department. Keep student at the individual level and roll course, semester and instructor up to their All levels. Carry both grade total and count. If reading a stored average, recover its subtotal by multiplying the average by its count. For example, one grade of 90 and three grades averaging 70 give $(90+3(70))/4=75$.
+
+**Result.** The output is one weighted average per student with CS grades. There are $5\times5\times5\times5=625$ cuboids, including the finest base cuboid and the All-level apex.
+
 ## 11. Sources
 
-Primary source: `sources/3_Data_Warehouse.pdf`. Design, materialization, cube computation, and indexing also use the shared textbook, Chapters 3–4. The architecture figure is from lecture PDF page 23. Extraction strategies are supported by [Oracle's extraction guide](https://docs.oracle.com/en/database/oracle/oracle-database/26/dwhsg/extraction-data-warehouses.html); maintenance and recovery by its [warehouse concepts guide](https://docs.oracle.com/en/database/oracle/oracle-database/26/dwhsg/introduction-data-warehouse-concepts.html).
+Primary source: `sources/03_Data_Warehousing.pdf`. Design, materialization, cube computation, and indexing also use the shared textbook, Chapters 3–4. The architecture figure is from lecture PDF page 23.
+
+Extraction strategies are supported by [Oracle's extraction guide](https://docs.oracle.com/en/database/oracle/oracle-database/26/dwhsg/extraction-data-warehouses.html); maintenance and recovery by its [warehouse concepts guide](https://docs.oracle.com/en/database/oracle/oracle-database/26/dwhsg/introduction-data-warehouse-concepts.html).
+
+[Assignment 26](../Assignment_26/Assignment_26.pdf) includes the doctor-fee case and additional schema, OLAP and indexing practice.
