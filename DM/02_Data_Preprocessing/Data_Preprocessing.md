@@ -158,6 +158,14 @@ $$
 
 Always sort the data and state the quartile convention. Different software may interpolate quartiles differently.
 
+### Boxplot of ten class-test marks
+
+**Question.** Use a boxplot to identify outliers among the marks 12, 12, 15, 18, 20, 22, 25, 27, 28 and 35.
+
+**Solution.** The marks are sorted. The median is $(20+22)/2=21$. Split the data into two halves of five and take the middle value of each half. This gives $Q_1=15$ and $Q_3=27$. The interquartile range is $12$, so the lower fence is $15-1.5(12)=-3$ and the upper fence is $27+1.5(12)=45$.
+
+**Result.** All marks lie within the fences. There are **no boxplot outliers**. The five-number summary is $(12,15,21,27,35)$, so the whiskers end at 12 and 35.
+
 ### Choosing a plot
 
 - Use a **histogram** to examine the shape of one numerical distribution.
@@ -212,7 +220,8 @@ For strongly skewed data or data containing extreme values, the median is genera
 
 ### Deletion and imputation change the evidence
 
-Missing completely at random means that the chance of absence does not depend on observed or unobserved values. Dropping complete rows can be defensible under appropriate sampling assumptions, but it still reduces sample size. A small missing fraction, such as 5%, does not establish those assumptions. If a sensor fails mainly at high temperatures, deleting its missing records can remove precisely the cases of interest.
+- **When deletion can work.** Missing completely at random means the chance of a missing value is independent of both observed and unobserved values. Dropping incomplete rows may then be defensible, but it reduces the sample size.
+- **When deletion can bias the data.** The percentage missing tells you little about the cause. If a sensor mainly fails at high temperatures, dropping its missing records can remove the cases you most need to study.
 
 Mean imputation also changes variation. Observed values $[1,3]$ have mean 2 and population variance 1. Filling one missing value with 2 produces $[1,3,2]$, still with mean 2 but population variance $2/3$.
 
@@ -276,6 +285,22 @@ Other ways to handle noise include regression, clustering, and computer-assisted
 
 Regression smoothing replaces a value with that predicted by a fitted relationship. Clustering identifies values that are far from their nearest cluster as possible noise or outliers. These methods are more suitable than simple binning when the data contains a clear trend or natural groups.
 
+### Smoothing cricket scores by bin means
+
+**Question.** Smooth the 20 scores 130, 150, 160, 165, 195, 200, 205, 210, 220, 225, 235, 245, 250, 125, 30, 133, 313, 235, 136 and 240 using bin means and depth 4.
+
+**Solution.** Sort the values and make consecutive bins of four. Both occurrences of 235 stay in the data.
+
+| Bin | Sorted scores | Mean |
+|---|---|---:|
+| 1 | 30, 125, 130, 133 | $418/4=104.5$ |
+| 2 | 136, 150, 160, 165 | $611/4=152.75$ |
+| 3 | 195, 200, 205, 210 | $810/4=202.5$ |
+| 4 | 220, 225, 235, 235 | $915/4=228.75$ |
+| 5 | 240, 245, 250, 313 | $1048/4=262$ |
+
+**Result.** In sorted order, the smoothed sequence contains four copies each of **104.5, 152.75, 202.5, 228.75 and 262**. The low score of 30 pulls the first mean down. The high score of 313 pulls the last mean up.
+
 ### Outliers
 
 An **outlier** is far from the behavior of most observations. It may be:
@@ -286,6 +311,22 @@ An **outlier** is far from the behavior of most observations. It may be:
 Possible detection methods include boxplots, histograms, clustering, curve fitting, and hypothesis tests.
 
 Outliers should not be removed automatically. In anomaly and fraud detection, an outlier may represent the required pattern.
+
+### Bin means and boxplot fences for ages
+
+**Question.** The sorted ages are in the table below. Smooth them with bin depth 3 and flag potential boxplot outliers. Use the median-of-halves convention excluding the overall median.
+
+| Consecutive triples | | |
+|---|---|---|
+| 13, 15, 16 | 16, 19, 20 | 20, 21, 22 |
+| 22, 25, 25 | 25, 25, 30 | 33, 33, 35 |
+| 35, 35, 35 | 36, 40, 45 | 46, 52, 70 |
+
+**Solution.** Read the triples left to right, then down. Replace each value in a triple by its mean. For example, the first triple gives $(13+15+16)/3=14.67$, and the last gives $(46+52+70)/3=56$.
+
+The median is the 14th value, $25$. The medians of the lower and upper 13 observations are $Q_1=20$ and $Q_3=35$. The IQR is $15$, so the fences are $-2.5$ and $57.5$.
+
+**Result.** The smoothed bins each contain three copies of their mean, in order: $14.67,18.33,21,24,26.67,33.67,35,40.33,56$. On the original data, $70$ is the only potential outlier. The last smoothed bin shows how an extreme value can pull up its neighbors. Bin medians are an alternative if that sensitivity matters.
 
 ## 6. Data integration
 
@@ -308,7 +349,11 @@ $$
 
 Covariance has units equal to the product of the variables' units. Correlation is dimensionless and lies in $[-1,1]$ when both variables have nonzero variance. For $X=[1,2,3]$ and $Y=[2,4,6]$, the sample covariance is 2 and $r=1$.
 
-Positive correlation means larger values tend to occur together; negative correlation means larger values of one variable tend to accompany smaller values of the other. The sign gives direction, while the magnitude measures linear strength. A constant attribute makes Pearson correlation undefined. Zero correlation excludes a linear trend, not every kind of dependence.
+| Check | Interpretation |
+|---|---|
+| Sign | Positive means larger values tend to occur together. Negative means larger values of one variable tend to accompany smaller values of the other. |
+| Magnitude | Values closer to $1$ in absolute value indicate a stronger linear relationship. A zero coefficient can occur even when variables have a nonlinear relationship. |
+| Constant variable | Pearson correlation is undefined because one standard deviation is zero. |
 
 For categorical counts, the chi-square statistic compares observed and independence-expected frequencies:
 
@@ -411,6 +456,79 @@ $$
 
 If the largest absolute value is $987$, then $j=3$ and $987$ becomes $0.987$.
 
+### Four ways to normalize the same values
+
+**Question.** Normalize $200,300,400,600,1000$ using min–max scaling to $[0,1]$, population z-scores, mean-absolute-deviation scaling, and decimal scaling.
+
+**Solution.** The range is $1000-200=800$ and the mean is $500$. The squared deviations total $400000$ and the absolute deviations total $1200$. Divide each total by 5.
+
+The resulting population standard deviation is $\sqrt{80000}\approx282.843$, and the mean absolute deviation about the mean is $240$. For decimal scaling, divide by $10^4$ so the largest absolute result is strictly below 1.
+
+**Result.**
+
+| Method | Calculation for 200 | All five values in order |
+|---|---:|---|
+| Min–max | $(200-200)/800$ | 0, .125, .25, .5, 1 |
+| Z-score | $(200-500)/282.843$ | −1.061, −.707, −.354, .354, 1.768 |
+| Mean absolute deviation | $(200-500)/240$ | −1.250, −.833, −.417, .417, 2.083 |
+| Decimal | $200/10000$ | .02, .03, .04, .06, .10 |
+
+Min–max scaling guarantees the requested interval for the data used to fit its endpoints. Future values can fall outside it. Neither centered method has a universal fixed range. Decimal scaling as defined here puts fitted values strictly between −1 and 1.
+
+### Worked example: standardizing paired measurements
+
+**Question.** Standardize these paired ages and body-fat percentages using population standard deviations. Then find the sample covariance and Pearson correlation.
+
+| Adult | Age | Body fat % |
+|---:|---:|---:|
+| 1 | 23 | 9.5 |
+| 2 | 23 | 26.5 |
+| 3 | 27 | 7.8 |
+| 4 | 27 | 17.8 |
+| 5 | 39 | 31.4 |
+| 6 | 41 | 25.9 |
+| 7 | 47 | 27.4 |
+| 8 | 49 | 27.2 |
+| 9 | 50 | 31.2 |
+| 10 | 52 | 34.6 |
+| 11 | 54 | 42.5 |
+| 12 | 54 | 28.8 |
+| 13 | 56 | 33.4 |
+| 14 | 57 | 30.2 |
+| 15 | 58 | 34.1 |
+| 16 | 58 | 32.9 |
+| 17 | 60 | 41.2 |
+| 18 | 61 | 35.7 |
+
+**Solution.** Subtract each column's own mean and divide by its own standard deviation. Age has mean $46.4444$ and standard deviation $12.8462$. Body-fat percentage has mean $28.7833$ and standard deviation $8.9937$.
+
+For the first adult, the age score is $(23-46.4444)/12.8462=-1.825$. The body-fat score is $(9.5-28.7833)/8.9937=-2.144$. Keep the original pairing when multiplying the centered values. Those products sum to $1700.3333$.
+
+**Result.**
+
+| Adult | Age z-score | Body fat z-score |
+|---:|---:|---:|
+| 1 | −1.825 | −2.144 |
+| 2 | −1.825 | −0.254 |
+| 3 | −1.514 | −2.333 |
+| 4 | −1.514 | −1.221 |
+| 5 | −0.580 | 0.291 |
+| 6 | −0.424 | −0.321 |
+| 7 | 0.043 | −0.154 |
+| 8 | 0.199 | −0.176 |
+| 9 | 0.277 | 0.269 |
+| 10 | 0.432 | 0.647 |
+| 11 | 0.588 | 1.525 |
+| 12 | 0.588 | 0.002 |
+| 13 | 0.744 | 0.513 |
+| 14 | 0.822 | 0.158 |
+| 15 | 0.900 | 0.591 |
+| 16 | 0.900 | 0.458 |
+| 17 | 1.055 | 1.381 |
+| 18 | 1.133 | 0.769 |
+
+The sample covariance is $1700.3333/17\approx100.0196$. Using population conventions gives $1700.3333/18\approx94.4630$. Divide that population covariance by the product of the population standard deviations to get $r\approx0.8176$. In this sample the two measurements are positively correlated.
+
 ## 8. Data reduction
 
 Reduction produces a smaller representation that gives the same or nearly the same analytical result.
@@ -424,6 +542,14 @@ Reduction produces a smaller representation that gives the same or nearly the sa
 - a combination of forward and backward steps.
 
 Feature selection retains original attributes. Dimensionality-reduction methods such as PCA may instead construct new reduced attributes from combinations of the original attributes.
+
+### Feature selection and hierarchy generation
+
+- **Forward selection:** Start empty → try adding each missing feature → retain the best addition if the validation score improves → repeat.
+- **Backward elimination:** Start with all features → try removing each feature → keep the best removal under the chosen stopping rule → repeat.
+- **Combined search:** After a forward addition, check whether a previously selected feature can now be dropped. Stop when the subset stops improving.
+
+For concept hierarchies, see [how to build nominal and numeric levels](#building-nominal-and-numeric-hierarchies).
 
 ### Reduce the number of stored values or records
 
@@ -451,7 +577,8 @@ When a minority class is deliberately over-sampled, the changed class distributi
 
 ### The Curse of Dimensionality
 
-As the number of attributes grows, space becomes sparse, neighborhoods become less informative, and the number of possible attribute subsets grows exponentially. A grid with ten intervals per dimension has $10^d$ cells in $d$ dimensions: two dimensions give 100 cells, ten dimensions give ten billion. Keeping average occupancy fixed requires rapidly increasing data.
+- **Sparse neighborhoods.** A grid with ten intervals per dimension has $10^d$ cells for $d$ dimensions. Two dimensions give 100 cells and ten give ten billion. Keeping average occupancy fixed requires far more data.
+- **Larger searches.** The number of candidate attribute subsets grows exponentially. Distances may also become less informative as unrelated coordinates accumulate.
 
 Reduce irrelevant/redundant features, construct useful lower-dimensional representations, use domain-informed distances, or search for clusters in selected subspaces.
 
@@ -523,6 +650,24 @@ $$
 (0,4,12),\quad(16,16,18),\quad(24,26,28).
 $$
 
+### Comparing three bins for sales prices
+
+**Question.** Divide $5,10,11,13,15,35,50,55,72,92,204,215$ into three groups by equal depth, equal width, and clustering.
+
+**Solution.**
+
+1. **Equal depth.** Put four sorted observations in each group.
+2. **Equal width.** Divide the range $215-5=210$ by 3. The intervals are $[5,75)$, $[75,145)$ and $[145,215]$.
+3. **Single-linkage clustering.** Cut the two largest adjacent gaps, $112$ and $20$. Two gaps have width $20$, so break the tie at the earlier gap, between 15 and 35.
+
+**Result.**
+
+| Method | First group | Second group | Third group |
+|---|---|---|---|
+| Equal depth | 5, 10, 11, 13 | 15, 35, 50, 55 | 72, 92, 204, 215 |
+| Equal width | 5, 10, 11, 13, 15, 35, 50, 55, 72 | 92 | 204, 215 |
+| Single linkage | 5, 10, 11, 13, 15 | 35, 50, 55, 72, 92 | 204, 215 |
+
 ### Concept hierarchies
 
 A hierarchy replaces detailed values with higher-level concepts:
@@ -536,6 +681,25 @@ Likewise, exact ages may be replaced by `young`, `middle-aged`, and `senior`.
 Discretization forms intervals; a concept hierarchy gives those values or intervals progressively broader meaning.
 
 Concept hierarchies support analysis at different levels of abstraction. For example, a rule concerning a city can be generalized to a state or country when a broader pattern is required.
+
+### Building nominal and numeric hierarchies
+
+For a **nominal hierarchy**, try attributes with more distinct values at finer levels. Verify that each child value maps to a single parent before accepting the ordering. A city name shared by several states may need a composite key.
+
+For a **numeric hierarchy**, split the domain into equal-width intervals, then recursively subdivide those intervals. Give each child bin exactly one parent and keep endpoint conventions consistent.
+
+### ChiMerge
+
+ChiMerge uses class labels to decide which neighboring intervals can be combined. Start with one interval per distinct sorted value. For each adjacent pair, build a two-row table of class counts. Compare observed counts $O$ with expected counts $E$ under the assumption that their class proportions match.
+
+$$
+\chi^2=\sum_{E>0}\frac{(O-E)^2}{E},
+\qquad E=\frac{\text{row total}\times\text{column total}}{\text{table total}}.
+$$
+
+A small statistic means the two class distributions are similar. Merge the adjacent pair with the smallest statistic, recompute the affected comparisons, and repeat until the stopping rule is met.
+
+For a six-interval limit, stop once at most six remain. Apply the procedure independently to each numeric attribute, and place split points between adjacent final intervals. Declare a tie rule if several pairs obtain the same score.
 
 ## 10. Entropy-based discretization
 
@@ -641,6 +805,8 @@ For categorical hierarchies, domain/schema knowledge can specify street-city-sta
 
 ## 11. Worked Questions
 
+These two problems combine the earlier methods for [bin-mean smoothing](#noise-and-smoothing) and [boxplot fences](#quartiles-and-boxplot-outliers).
+
 ### 2026 Q2(b): Bin-Mean Smoothing
 
 **Question.** Use smoothing by bin means with a bin depth of 3 on these values.
@@ -724,156 +890,6 @@ $$
 $$
 
 A boxplot identifies unusual observations but does not establish that they are erroneous.
-
-### Bin means and boxplot fences for ages
-
-**Question.** The sorted ages are in the table below. Smooth them with bin depth 3 and flag potential boxplot outliers. Use the median-of-halves convention excluding the overall median.
-
-| Consecutive triples | | |
-|---|---|---|
-| 13, 15, 16 | 16, 19, 20 | 20, 21, 22 |
-| 22, 25, 25 | 25, 25, 30 | 33, 33, 35 |
-| 35, 35, 35 | 36, 40, 45 | 46, 52, 70 |
-
-**Solution.** Read the triples left to right, then down. Replace each value in a triple by its mean. For example, the first triple gives $(13+15+16)/3=14.67$, and the last gives $(46+52+70)/3=56$.
-
-The median is the 14th value, $25$. The medians of the lower and upper 13 observations are $Q_1=20$ and $Q_3=35$. The IQR is $15$, so the fences are $-2.5$ and $57.5$.
-
-**Result.** The smoothed bins each contain three copies of their mean, in order: $14.67,18.33,21,24,26.67,33.67,35,40.33,56$. On the original data, $70$ is the only potential outlier. The last smoothed bin shows how an extreme value can pull up its neighbors. Bin medians are an alternative if that sensitivity matters.
-
-### Four ways to normalize the same values
-
-**Question.** Normalize $200,300,400,600,1000$ using min–max scaling to $[0,1]$, population z-scores, mean-absolute-deviation scaling, and decimal scaling.
-
-**Solution.** The range is $1000-200=800$ and the mean is $500$. The squared deviations total $400000$ and the absolute deviations total $1200$. Divide each total by 5.
-
-The resulting population standard deviation is $\sqrt{80000}\approx282.843$, and the mean absolute deviation about the mean is $240$. For decimal scaling, divide by $10^4$ so the largest absolute result is strictly below 1.
-
-**Result.**
-
-| Method | Calculation for 200 | All five values in order |
-|---|---:|---|
-| Min–max | $(200-200)/800$ | 0, .125, .25, .5, 1 |
-| Z-score | $(200-500)/282.843$ | −1.061, −.707, −.354, .354, 1.768 |
-| Mean absolute deviation | $(200-500)/240$ | −1.250, −.833, −.417, .417, 2.083 |
-| Decimal | $200/10000$ | .02, .03, .04, .06, .10 |
-
-Min–max scaling guarantees the requested interval for the data used to fit its endpoints. Future values can fall outside it. Neither centered method has a universal fixed range. Decimal scaling as defined here puts fitted values strictly between −1 and 1.
-
-### Worked example: standardizing paired measurements
-
-**Question.** Standardize these paired ages and body-fat percentages using population standard deviations. Then find the sample covariance and Pearson correlation.
-
-| Adult | Age | Body fat % |
-|---:|---:|---:|
-| 1 | 23 | 9.5 |
-| 2 | 23 | 26.5 |
-| 3 | 27 | 7.8 |
-| 4 | 27 | 17.8 |
-| 5 | 39 | 31.4 |
-| 6 | 41 | 25.9 |
-| 7 | 47 | 27.4 |
-| 8 | 49 | 27.2 |
-| 9 | 50 | 31.2 |
-| 10 | 52 | 34.6 |
-| 11 | 54 | 42.5 |
-| 12 | 54 | 28.8 |
-| 13 | 56 | 33.4 |
-| 14 | 57 | 30.2 |
-| 15 | 58 | 34.1 |
-| 16 | 58 | 32.9 |
-| 17 | 60 | 41.2 |
-| 18 | 61 | 35.7 |
-
-**Solution.** Subtract each column's own mean and divide by its own standard deviation. Age has mean $46.4444$ and standard deviation $12.8462$. Body-fat percentage has mean $28.7833$ and standard deviation $8.9937$.
-
-For the first adult, the age score is $(23-46.4444)/12.8462=-1.825$. The body-fat score is $(9.5-28.7833)/8.9937=-2.144$. Keep the original pairing when multiplying the centered values. Those products sum to $1700.3333$.
-
-**Result.**
-
-| Adult | Age z-score | Body fat z-score |
-|---:|---:|---:|
-| 1 | −1.825 | −2.144 |
-| 2 | −1.825 | −0.254 |
-| 3 | −1.514 | −2.333 |
-| 4 | −1.514 | −1.221 |
-| 5 | −0.580 | 0.291 |
-| 6 | −0.424 | −0.321 |
-| 7 | 0.043 | −0.154 |
-| 8 | 0.199 | −0.176 |
-| 9 | 0.277 | 0.269 |
-| 10 | 0.432 | 0.647 |
-| 11 | 0.588 | 1.525 |
-| 12 | 0.588 | 0.002 |
-| 13 | 0.744 | 0.513 |
-| 14 | 0.822 | 0.158 |
-| 15 | 0.900 | 0.591 |
-| 16 | 0.900 | 0.458 |
-| 17 | 1.055 | 1.381 |
-| 18 | 1.133 | 0.769 |
-
-The sample covariance is $1700.3333/17\approx100.0196$. Using population conventions gives $1700.3333/18\approx94.4630$. Divide that population covariance by the product of the population standard deviations to get $r\approx0.8176$. In this sample the two measurements are positively correlated.
-
-### Comparing three bins for sales prices
-
-**Question.** Divide $5,10,11,13,15,35,50,55,72,92,204,215$ into three groups by equal depth, equal width, and clustering.
-
-**Solution.** Equal depth places four observations in each group. Equal width divides the range $215-5=210$ into widths of $70$. Use intervals $[5,75)$, $[75,145)$ and $[145,215]$. For one valid clustering method, use one-dimensional single linkage: sort the prices and leave cuts at the two largest adjacent gaps, $112$ and $20$. Two gaps have width $20$. Cut at the earlier one, between 15 and 35.
-
-**Result.**
-
-| Method | First group | Second group | Third group |
-|---|---|---|---|
-| Equal depth | 5, 10, 11, 13 | 15, 35, 50, 55 | 72, 92, 204, 215 |
-| Equal width | 5, 10, 11, 13, 15, 35, 50, 55, 72 | 92 | 204, 215 |
-| Single linkage | 5, 10, 11, 13, 15 | 35, 50, 55, 72, 92 | 204, 215 |
-
-### Feature selection and hierarchy generation
-
-- **Forward selection:** Start empty → try adding each missing feature → retain the best addition if the validation score improves → repeat.
-- **Backward elimination:** Start with all features → try removing each feature → keep the best removal under the chosen stopping rule → repeat.
-- **Combined search:** After a forward addition, check whether a previously selected feature can now be dropped. Stop when the subset stops improving.
-
-For a **nominal hierarchy**, try attributes with more distinct values at finer levels. Verify that each child value maps to a single parent before accepting the ordering. A city name shared by several states may need a composite key.
-
-For a **numeric hierarchy**, split the domain into equal-width intervals, then recursively subdivide those intervals. Give each child bin exactly one parent and keep endpoint conventions consistent.
-
-### ChiMerge
-
-ChiMerge uses class labels to decide which neighboring intervals can be combined. Start with one interval per distinct sorted value. For each adjacent pair, build a two-row table of class counts. Compare observed counts $O$ with expected counts $E$ under the assumption that their class proportions match.
-
-$$
-\chi^2=\sum_{E>0}\frac{(O-E)^2}{E},
-\qquad E=\frac{\text{row total}\times\text{column total}}{\text{table total}}.
-$$
-
-A small statistic means the two class distributions are similar. Merge the adjacent pair with the smallest statistic, recompute the affected comparisons, and repeat until the stopping rule is met.
-
-For a six-interval limit, stop once at most six remain. Apply the procedure independently to each numeric attribute, and place split points between adjacent final intervals. Declare a tie rule if several pairs obtain the same score.
-
-### Boxplot of ten class-test marks
-
-**Question.** Use a boxplot to identify outliers among the marks 12, 12, 15, 18, 20, 22, 25, 27, 28 and 35.
-
-**Solution.** The marks are sorted. The median is $(20+22)/2=21$. Split the data into two halves of five and take the middle value of each half. This gives $Q_1=15$ and $Q_3=27$. The interquartile range is $12$, so the lower fence is $15-1.5(12)=-3$ and the upper fence is $27+1.5(12)=45$.
-
-**Result.** All marks lie within the fences. There are **no boxplot outliers**. The five-number summary is $(12,15,21,27,35)$, so the whiskers end at 12 and 35.
-
-### Smoothing cricket scores by bin means
-
-**Question.** Smooth the 20 scores 130, 150, 160, 165, 195, 200, 205, 210, 220, 225, 235, 245, 250, 125, 30, 133, 313, 235, 136 and 240 using bin means and depth 4.
-
-**Solution.** Sort the values and make consecutive bins of four. Both occurrences of 235 stay in the data.
-
-| Bin | Sorted scores | Mean |
-|---|---|---:|
-| 1 | 30, 125, 130, 133 | $418/4=104.5$ |
-| 2 | 136, 150, 160, 165 | $611/4=152.75$ |
-| 3 | 195, 200, 205, 210 | $810/4=202.5$ |
-| 4 | 220, 225, 235, 235 | $915/4=228.75$ |
-| 5 | 240, 245, 250, 313 | $1048/4=262$ |
-
-**Result.** In sorted order, the smoothed sequence contains four copies each of **104.5, 152.75, 202.5, 228.75 and 262**. The low score of 30 pulls the first mean down. The high score of 313 pulls the last mean up.
 
 ## 12. Sources
 

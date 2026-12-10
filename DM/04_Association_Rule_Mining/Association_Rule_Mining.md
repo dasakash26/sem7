@@ -100,7 +100,17 @@ $$
 
 The direction does not affect support, but it does affect confidence because the denominator changes.
 
+### Support and confidence for milk and bread
+
+**Question.** Among 50 transactions, 40 contain milk, 30 contain bread, and 20 contain both. Find support and confidence for Milk $\rightarrow$ Bread.
+
+**Solution.** Support uses all 50 baskets as the denominator, giving $20/50$. Confidence uses the 40 baskets containing the antecedent, giving $20/40$.
+
+**Result.** Support is **40%** and confidence is **50%**.
+
 ## 3. Computational complexity of exhaustive search
+
+Once you know how to score a rule, the next problem is finding itemsets worth testing. A large catalog can produce far more candidates than the database has transactions.
 
 With $n$ distinct items, there are $2^n$ possible itemsets including the empty set, or $2^n-1$ nonempty itemsets. Testing every itemset against every transaction becomes infeasible as $n$ grows.
 
@@ -377,6 +387,33 @@ For the remaining suffixes, $b$ has conditional base fca:1, f:1, c:1, in which n
 
 Together with the p and m results and all six singletons, this exhausts the frequent patterns. A recursion with an empty conditional tree stops after reporting its suffix; a single-path tree emits each nonempty path subset combined with the suffix.
 
+### FP-growth on five symptom transactions
+
+**Question.** Find all frequent itemsets with minimum support count 3 for the five transactions below.
+
+| Transaction | Symptoms |
+|---|---|
+| T1 | Cold, sore throat |
+| T2 | Cold, fever |
+| T3 | Cold, fever, running nose |
+| T4 | Difficulty breathing, fever |
+| T5 | Fever, cold, difficulty breathing |
+
+**Solution.** Cold and fever occur four times each. Difficulty breathing occurs twice, while sore throat and running nose occur once each. Remove the last three symptoms and use cold before fever as the tie order.
+
+T1 inserts Cold. T2, T3 and T5 insert Cold → Fever. T4 inserts a separate Fever branch.
+
+~~~text
+Root
+├─ Cold: 4
+│  └─ Fever: 3
+└─ Fever: 1
+~~~
+
+Fever’s conditional pattern base contains Cold with count 3. The root-level Fever node has an empty prefix and contributes only to the singleton count. Cold has no nonempty prefix to mine.
+
+**Result.** $\{\text{Cold}\}$ and $\{\text{Fever}\}$ each have support count **4**. $\{\text{Cold},\text{Fever}\}$ has support count **3**. These are all the frequent itemsets.
+
 ## 8. Vertical Mining and Scalable Search
 
 The horizontal representation stores TID-to-items rows. A **vertical representation** stores each itemset's set of transaction identifiers, called its tidset. Support becomes the tidset size, and extension becomes intersection:
@@ -398,7 +435,12 @@ Using the four-transaction A-B-C example, $T(A)=\{1,2,3\}$, $T(B)=\{1,3,4\}$, $T
 
 A prefix and its extension lists form the maintained search state. A singleton-to-pair-to-triple branch gives the complete dry run above. Sorted-list intersection is linear in the combined list sizes; bitsets can make intersections efficient but require storage. Dense tidsets and many frequent combinations can still create substantial memory or output cost.
 
-Other scalability techniques exploit different opportunities. **Transaction reduction** discards transactions that cannot contain further candidates. **Partitioning** mines locally with an equivalent relative threshold, unions locally frequent candidates, and verifies them globally: any globally frequent pattern must be frequent in at least one partition. **Sampling** mines a sample but needs verification and a strategy for potentially missed patterns. **Hashing** can discard pair buckets whose counts cannot reach support. These optimize search; they do not change support's definition.
+| Technique | How it saves work | What to check |
+|---|---|---|
+| Transaction reduction | Discard baskets that cannot contain any remaining candidate. | Apply the candidate constraints before discarding a basket. |
+| Partitioning | Mine each partition at the same relative support threshold. Union its frequent candidates and verify them globally. | A globally frequent itemset is frequent in at least one partition. |
+| Sampling | Mine fewer baskets first. | Verify counts on the full dataset and allow for patterns the sample missed. |
+| Hashing | Prune pair buckets whose counts fall below the support threshold. | A surviving bucket can contain multiple pairs, so count each candidate separately. |
 
 ## 9. Apriori versus FP-growth
 
@@ -490,7 +532,13 @@ $$
 \ \rightarrow\ \operatorname{Buys}=\text{Laptop}.
 $$
 
-A single-dimensional market-basket rule repeats the same “buys” predicate for different items. An interdimension rule uses each involved dimension/predicate once; a hybrid rule can combine customer attributes with multiple purchases. Support counts complete record matches, and confidence divides by antecedent matches, just as before. Do not include mutually exclusive values of the same single-valued attribute in one candidate.
+| Rule type | How to recognize it | Example |
+|---|---|---|
+| Single-dimensional | Uses the same predicate throughout | Buys Bread → Buys Milk |
+| Interdimension | Uses each dimension or predicate once | Age Band = Young and Income Band = High → Buys Laptop |
+| Hybrid | Combines different predicates and repeats at least one | Income Band = High and Buys Bread → Buys Milk |
+
+Support counts complete matches. Confidence divides by matches of the antecedent. A candidate cannot require two mutually exclusive values of one single-valued attribute.
 
 For four customer records, suppose two are Young/High/Laptop, one Young/Low/Phone, and one Senior/High/Laptop. Young ∧ High → Laptop has support $2/4=50\%$ and confidence $2/2=100\%$. High → Laptop has support $3/4$ and confidence 1. Different conditions describe different subpopulations.
 
@@ -726,41 +774,6 @@ $$
 This denotes **200 strong rules**: $14(2)+12(6)+5(14)+1(30)=200$. It is an exhaustive description, not a sample of the rule set.
 
 For illustration, K→C has support 40% and confidence 40%; EO→K has support 60% and confidence 100%; M→EK has support 40% and confidence $2/3$. The generating itemsets and the formula determine every remaining rule without a repetitive 200-row listing.
-
-### Support and confidence for milk and bread
-
-**Question.** Among 50 transactions, 40 contain milk, 30 contain bread, and 20 contain both. Find support and confidence for Milk $\rightarrow$ Bread.
-
-**Solution.** Support uses all 50 baskets as the denominator, giving $20/50$. Confidence uses the 40 baskets containing the antecedent, giving $20/40$.
-
-**Result.** Support is **40%** and confidence is **50%**.
-
-### FP-growth on five symptom transactions
-
-**Question.** Find all frequent itemsets with minimum support count 3 for the five transactions below.
-
-| Transaction | Symptoms |
-|---|---|
-| T1 | Cold, sore throat |
-| T2 | Cold, fever |
-| T3 | Cold, fever, running nose |
-| T4 | Difficulty breathing, fever |
-| T5 | Fever, cold, difficulty breathing |
-
-**Solution.** Cold and fever occur four times each. Difficulty breathing occurs twice, while sore throat and running nose occur once each. Remove the last three symptoms and use cold before fever as the tie order.
-
-T1 inserts Cold. T2, T3 and T5 insert Cold → Fever. T4 inserts a separate Fever branch.
-
-~~~text
-Root
-├─ Cold: 4
-│  └─ Fever: 3
-└─ Fever: 1
-~~~
-
-Fever’s conditional pattern base contains Cold with count 3. The root-level Fever node has an empty prefix and contributes only to the singleton count. Cold has no nonempty prefix to mine.
-
-**Result.** $\{\text{Cold}\}$ and $\{\text{Fever}\}$ each have support count **4**. $\{\text{Cold},\text{Fever}\}$ has support count **3**. These are all the frequent itemsets.
 
 ## 19. Sources
 

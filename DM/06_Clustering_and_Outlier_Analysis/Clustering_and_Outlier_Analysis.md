@@ -1,6 +1,8 @@
 # Chapter 6. Clustering and Outlier Analysis
 
-Chapter 5 learned known labels. Cluster analysis discovers groups of related objects when class labels are not supplied; outlier analysis then studies observations that do not fit the chosen description of ordinary behavior. It can organize documents by subject, group genes with similar behavior, summarize precipitation patterns, or identify stocks with similar price movements.
+- **Classification** learns to predict known labels, such as topics assigned to training documents.
+- **Clustering** discovers groups in unlabeled data, such as documents with similar subjects or stocks with similar price movements.
+- **Outlier analysis** identifies observations that depart from the expected behavior, such as an unusual precipitation pattern.
 
 ## At a glance
 
@@ -234,7 +236,8 @@ A further assignment gives the same clusters: A-B-C versus D-E-F. The own-center
 
 ### Initialization, K, and Limitations
 
-Different initial centers can produce different local solutions. Multiple starts, selecting well-separated candidates, and hierarchical clustering of a sample can improve initialization. If there are $K$ equal-sized underlying groups and initial choices are modeled as independent uniform group selections, the chance of one seed from each group is $K!/K^K$.
+- **Seed choice matters.** Different initial centers can give different local solutions. Try multiple starts, choose well-separated candidates, or use hierarchical clustering on a sample to get starting centers.
+- **One seed per group can be unlikely.** With $K$ equal-sized groups and independent uniform choices, there are $K^K$ possible seed-group sequences. Of those, $K!$ visit each group once, so the probability is $K!/K^K$.
 
 For $K=10$, this is 0.00036288. Sampling distinct records without replacement gives a different exact finite-sample probability.
 
@@ -493,6 +496,25 @@ $$
 
 For this small problem, all $\binom{12}{2}=66$ representative pairs were independently enumerated. Pair $(9,10)$ has the smallest cost under the stated distance and scale. This confirms global optimality **for this instance**, beyond what PAM's stopping rule guarantees in general.
 
+### K-medoids on six points
+
+**Question.** Apply k-medoids with $K=2$ to the points 2, 4, 6, 8, 10 and 12, starting with medoids 2 and 10. Assign each point, calculate the cost, and select new medoids.
+
+**Solution.** Use absolute distance and break assignment ties in favor of the smaller medoid.
+
+| Point | Distance to 2 | Distance to 10 | Assigned medoid |
+|---:|---:|---:|---:|
+| 2 | 0 | 8 | 2 |
+| 4 | 2 | 6 | 2 |
+| 6 | 4 | 4 | 2 |
+| 8 | 6 | 2 | 10 |
+| 10 | 8 | 0 | 10 |
+| 12 | 10 | 2 | 10 |
+
+The initial cost is $0+2+4+2+0+2=10$. Among 2, 4 and 6, using 4 as the medoid gives the smallest within-group cost, $2+0+2=4$. Among 8, 10 and 12, medoid 10 also gives cost 4. After assigning again with these medoids, the groups stay the same.
+
+**Result.** The new medoids are **4 and 10**. The final clusters are $\{2,4,6\}$ and $\{8,10,12\}$, with total cost **8**.
+
 ### CLARA and CLARANS for Large Datasets
 
 PAM compares many possible medoid swaps. **CLARA** reduces this work by drawing a sample, running PAM on the sample, assigning the full dataset to those medoids, and evaluating full-data cost.
@@ -515,6 +537,8 @@ For $[1,2,3,8,9,10]$, start at medoids (1,8), cost 6. Propose (2,8), cost 5: acc
 With a different proposal sequence, budget 1 can stop at a worse state. The example separates randomized search policy from an optimality guarantee.
 
 ## 6. Hierarchical Clustering
+
+K-means and PAM start with a chosen number of groups. A hierarchy records how groups combine or split, so you can choose a cut after seeing several levels.
 
 Hierarchical clustering organizes groups within larger groups. **Agglomerative** methods begin with singleton clusters and merge them. **Divisive** methods begin with one all-inclusive cluster and split it. Both can produce a dendrogram.
 
@@ -727,6 +751,8 @@ Another candidate with the same internal baselines but crossing total 3 and mean
 Unlike single linkage, a single close pair is not sufficient to prove strong connectivity between groups. The graph and partitioning stages still influence the answer; nearest-neighbor graphs and graph cuts also have computational costs. Chameleon's flexibility is a modeling advantage, not a guarantee of one correct hierarchy for every dataset.
 
 ## 7. Density-Based Clustering and DBSCAN
+
+Distance to a center works for compact clusters. For winding or irregular clusters, look for chains of nearby points in dense neighborhoods.
 
 ![DBSCAN expands through core points](assets/dbscan-density.svg)
 
@@ -1005,7 +1031,9 @@ Its neighborhood is much denser than it is. This uses **LOF reachability**, not 
 
 ### High-Dimensional Outliers and Evaluation
 
-In high dimensions, irrelevant coordinates dilute useful distances, covariance estimates become unstable, and anomalies may occur only in a subspace. Domain-based feature selection, robust scaling, dimensionality reduction, and subspace/projection scores can help. A projection can also hide an anomaly if it discards its important direction, so lower dimension is not automatically better.
+- **Distance.** Irrelevant coordinates dilute useful differences between records.
+- **Estimation.** Covariance estimates can become unstable when there are many features.
+- **Subspace.** An anomaly may be visible only in a few features. Feature selection, robust scaling, dimensionality reduction, or subspace scores can help. Check that a projection preserves the direction in which the anomaly occurs.
 
 For example, customer records may be ordinary on age, location, and total spending but anomalous on the combination of transaction interval and device changes. Evaluate that relevant subspace rather than allowing many unrelated attributes to dominate.
 
@@ -1033,25 +1061,6 @@ Declare how singletons and unassigned noise are treated. A meaningful density cl
 | PAM | Yes | Nearest-medoid assignment and swaps | More resistant to extremes under ordinary dissimilarities | Expensive classical swap search |
 | Hierarchical | No for the full hierarchy | Successive merges or splits | Depends strongly on linkage | Irreversible decisions and matrix cost |
 | DBSCAN | No | Core neighborhoods and density expansion | Handles irregular shapes and explicit noise | Varying densities and high dimensions |
-
-### K-medoids on six points
-
-**Question.** Apply k-medoids with $K=2$ to the points 2, 4, 6, 8, 10 and 12, starting with medoids 2 and 10. Assign each point, calculate the cost, and select new medoids.
-
-**Solution.** Use absolute distance and break assignment ties in favor of the smaller medoid.
-
-| Point | Distance to 2 | Distance to 10 | Assigned medoid |
-|---:|---:|---:|---:|
-| 2 | 0 | 8 | 2 |
-| 4 | 2 | 6 | 2 |
-| 6 | 4 | 4 | 2 |
-| 8 | 6 | 2 | 10 |
-| 10 | 8 | 0 | 10 |
-| 12 | 10 | 2 | 10 |
-
-The initial cost is $0+2+4+2+0+2=10$. Among 2, 4 and 6, using 4 as the medoid gives the smallest within-group cost, $2+0+2=4$. Among 8, 10 and 12, medoid 10 also gives cost 4. After assigning again with these medoids, the groups stay the same.
-
-**Result.** The new medoids are **4 and 10**. The final clusters are $\{2,4,6\}$ and $\{8,10,12\}$, with total cost **8**.
 
 ## 11. Sources
 

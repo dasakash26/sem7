@@ -63,6 +63,12 @@ Data mining is useful because:
 
 This situation is commonly described as being **data rich but information poor**.
 
+### Data-rich, information-poor systems
+
+A shop may store every sale and still be unable to explain recurring stockouts. Its database records what happened. To turn those records into useful information, the analyst must ask a question, prepare the right data, and summarize or discover patterns that guide a decision. For example, grouping stockouts by product and week can reveal a replenishment pattern hidden in the original transactions.
+
+The stockout example raises a practical question. What kind of result would the shop need to make a decision?
+
 ## 4. Choosing the correct mining task
 
 Choose the mining task from the required output.
@@ -102,6 +108,14 @@ Characterization can use **statistical measures and plots**, **OLAP roll-up**, o
 
 Generalizing city to region and age to age band produces a smaller descriptive summary. Discrimination applies compatible summaries to the target and contrasting classes.
 
+### Three pairs that sound similar
+
+| Pair | Shared idea | Deciding difference |
+|---|---|---|
+| Discrimination and classification | Both use named groups. | Discrimination compares existing groups, such as loyal and occasional buyers. Classification predicts the group of a new buyer. |
+| Characterization and clustering | Both can summarize a group. | Characterization starts with a specified group. Clustering first discovers groups from the data and can summarize them afterward. |
+| Classification and regression | Both learn from records with known targets. | Classification predicts a category. Regression predicts a numeric value. |
+
 ## 6. Frequent patterns and outliers
 
 A pattern may be frequent in several forms:
@@ -111,6 +125,12 @@ A pattern may be frequent in several forms:
 - A **frequent substructure** is a recurring graph, tree, or other structure.
 
 An **outlier** is an observation that does not follow the general behavior of the data. An outlier is not automatically an error. In fraud detection, rare observations may constitute the primary objects of interest.
+
+### From a query to a business decision
+
+A retailer can query last month's stockouts by branch because stockouts are recorded facts. It can then mine baskets to find products commonly bought together, forecast future demand to choose replenishment quantities, and flag unusually large returns for review.
+
+SQL can compute the counts and averages used by these methods. Mining adds a search or learning step when the desired pattern, grouping, or prediction rule is still unknown. Test a discovered rule on a later period before changing stock on its basis.
 
 ## 7. Data that can be mined
 
@@ -124,20 +144,6 @@ Data mining is not limited to ordinary tables. It can be applied to:
 - text, multimedia, and Web data.
 
 Different data forms need different representations. A transaction is naturally a set of items, while a social network is naturally a graph.
-
-### Three pairs that sound similar
-
-| Pair | Shared idea | Deciding difference |
-|---|---|---|
-| Discrimination and classification | Both use named groups. | Discrimination compares existing groups, such as loyal and occasional buyers. Classification predicts the group of a new buyer. |
-| Characterization and clustering | Both can summarize a group. | Characterization starts with a specified group. Clustering first discovers groups from the data and can summarize them afterward. |
-| Classification and regression | Both learn from records with known targets. | Classification predicts a category. Regression predicts a numeric value. |
-
-### From a query to a business decision
-
-A retailer can query last month's stockouts by branch because stockouts are recorded facts. It can then mine baskets to find products commonly bought together, forecast future demand to choose replenishment quantities, and flag unusually large returns for review.
-
-SQL can compute the counts and averages used by these methods. Mining adds a search or learning step when the desired pattern, grouping, or prediction rule is still unknown. Test a discovered rule on a later period before changing stock on its basis.
 
 ## 8. Components of a data-mining system
 
@@ -223,13 +229,28 @@ KDD emerged as a name for the broader discovery process. Frequent-itemset and as
 
 A task specification should state five things: the relevant data, the kind of knowledge sought, background knowledge, interestingness criteria, and the desired presentation. These are often called **data-mining task primitives**.
 
-For a retail recommendation task, specify recent completed baskets; association rules; the product-category hierarchy; minimum support and confidence; and a table of actionable cross-category rules. For churn classification, specify customers observed up to a reference date, a later churn label, available predictors, an error metric, and a reporting format. A label defined using the future must not leak into the input attributes.
+| Task decision | Retail recommendation | Churn classification |
+|---|---|---|
+| Data | Recent completed baskets | Customers and predictors observed by a reference date |
+| Output | Association rules | A later churn prediction |
+| Background knowledge | Product-category hierarchy | Existing definitions of customer activity and churn |
+| Evaluation | Minimum support and confidence | An error metric on held-out customers |
+| Presentation | Table of actionable cross-category rules | A report of predicted churn |
+
+Keep the later churn label out of the inputs. Otherwise the model would learn from information unavailable when making a prediction.
 
 Mining systems can be classified by their data sources, knowledge discovered, techniques used, and application domain. One system may simultaneously be warehouse-based, association-oriented, database-driven, and used in marketing. These are different classification axes rather than exclusive categories.
 
 ## 13. Evolution Analysis and Changing Data
 
-**Evolution analysis** studies regularities and changes over time. A trend is sustained long-term movement; seasonality is recurrence tied to a calendar period; a sequential pattern describes repeated event order; a deviation indicates behavior that departs from the established model.
+**Evolution analysis** studies regularities and changes over time.
+
+| Pattern | What it describes |
+|---|---|
+| Trend | Sustained long-term movement |
+| Seasonality | Behavior that recurs on a calendar cycle |
+| Sequential pattern | Events that repeatedly occur in the same order |
+| Deviation | Behavior outside an established pattern |
 
 For the retailer, rising annual revenue is a trend, increased December sales are seasonal, buying a printer after a laptop is a sequence, and a sudden collapse in one branch's sales is a deviation. These require time-aware representations. A basket association ignores the order of items within one basket; sequential mining preserves order across events. A common sequence does not generally require immediate adjacency unless an explicit gap constraint requires it.
 
@@ -247,7 +268,9 @@ If 20 of 25 bread baskets also contain milk, the empirical estimate of $P(\text{
 
 Bayesian classification uses conditional probabilities to reverse the direction of inference. Classification precision and recall also condition on different subsets of a contingency table.
 
-**Independence** means $P(A\cap B)=P(A)P(B)$. It does not mean two observed events never co-occur. **Correlation** describes a statistical relationship; **causation** asserts an effect of changing one factor on another. A rule suggesting a promotion should ideally be tested with an appropriate intervention, since seasonal demand or customer preferences may explain the observed co-occurrence.
+- **Independence.** $P(A\cap B)=P(A)P(B)$. Independent events can still occur together.
+- **Correlation.** Two variables show a statistical relationship. Customer preferences or seasonal demand can explain co-occurring purchases.
+- **Causation.** Changing one factor changes the outcome. To see whether a promotion causes customers to buy more, test the promotion with a suitable intervention.
 
 A frequent pattern is not automatically statistically significant or useful. Searching many patterns increases the opportunity to find accidental regularities.
 
@@ -268,12 +291,6 @@ Holdout evaluation, domain constraints, adequate sample sizes, and appropriate u
 The stages share data and ideas. A hierarchy used for warehouse roll-up also supports multilevel rules. Entropy first appears when discretizing an attribute and later selects tree splits.
 
 Similarity supports KNN, clustering, outlier detection, and text retrieval. Every numerical result depends on the population, representation, and evaluation protocol used to obtain it.
-
-### Data-rich, information-poor systems
-
-A shop may store every sale and still be unable to explain recurring stockouts. Its database records what happened. To turn those records into useful information, the analyst must ask a question, prepare the right data, and summarize or discover patterns that guide a decision. For example, grouping stockouts by product and week can reveal a replenishment pattern hidden in the original transactions.
-
-Data mining describes the task of discovering useful patterns in data. Machine learning supplies methods that learn from examples, such as classifiers and clustering algorithms. One mining project can combine a learned model with database queries, statistical checks and interpretation.
 
 ## 16. Sources
 

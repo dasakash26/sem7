@@ -53,7 +53,7 @@ Read one row at a time, then try the questions beside it. Give **Assignment 26 a
 | [Drawing and reading a histogram](../02_Data_Preprocessing/Data_Preprocessing.md#choosing-a-plot) | [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
 | [Sampling with and without replacement, cluster sampling and stratified sampling](../02_Data_Preprocessing/Data_Preprocessing.md#sampling) | [Q24(b)](QUESTIONS.md#discretization-and-data-reduction) |
 | [ChiMerge: chi-square tables, interval merges and stopping rule](../02_Data_Preprocessing/Data_Preprocessing.md#chimerge) | [Q25](QUESTIONS.md#discretization-and-data-reduction) |
-| [Concept hierarchies](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) · [Nominal and numeric hierarchy procedures](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation) | [Q26](QUESTIONS.md#discretization-and-data-reduction) |
+| [Concept hierarchies](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) · [Nominal and numeric hierarchy procedures](../02_Data_Preprocessing/Data_Preprocessing.md#building-nominal-and-numeric-hierarchies) | [Q26](QUESTIONS.md#discretization-and-data-reduction) |
 
 The PDF references Exercise 2.4 for Q21 and does not include the data table. The linked worked example uses the matching age and body-fat exercise from the bundled textbook, where it is numbered 2.9.
 

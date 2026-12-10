@@ -136,13 +136,20 @@ Split related or duplicate documents together when their overlap would otherwise
 
 ## 3. Biological Data Mining
 
-Biological databases contain DNA and protein sequences, gene-expression measurements, structures, interactions, and annotations. **DNA** sequences use the alphabet A, C, G, T; proteins use an alphabet of amino acids. An expression matrix commonly records specimens as rows and measured genes as columns. These representations answer different questions and should not be interchanged.
+Biological databases can record sequences, expression measurements, structures, interactions and annotations. The representation determines what the analysis can compare.
+
+| Representation | What it records | What you can compare |
+|---|---|---|
+| DNA or protein sequence | An ordered string of bases (A, C, G, T for DNA) or amino acids | Positions, conserved regions and sequence similarity |
+| Gene-expression matrix | Specimens as rows and measured genes as columns | Expression profiles across specimens |
 
 Typical tasks include finding conserved sequences, recognizing sequence families, discovering expression-based groups, identifying interaction patterns, and detecting unusual profiles. Sequence similarity can suggest a relationship, but interpreting biological function requires supporting domain evidence.
 
 ### Preparing Biological Measurements
 
-Check missing values, measurement quality, identifier consistency, and sample provenance. Expression data may need suitable transformation and normalization before distance-based analysis. A **batch effect** is systematic variation associated with measurement conditions, such as different laboratories or runs, rather than the biological factor of interest.
+- **Check the measurements.** Inspect missing values and measurement quality. Match identifiers and record where samples came from.
+- **Choose a scale.** Expression measurements may need transformation or normalization before comparing distances.
+- **Check batch effects.** A batch effect is a systematic difference associated with how measurements were made, such as which laboratory or run produced them.
 
 Feature selection is important when there are far more measured genes than samples. Fit selection, scaling, and learned corrections within the training process.
 
@@ -240,7 +247,10 @@ $$
 | First | 100, 120, 110 | 110 | 130 | 20 |
 | Second, after observing 130 | 120, 110, 130 | 120 | 125 | 5 |
 
-**Result.** The forecasts are 110 and 120, with $MAE=(20+5)/2=12.5$ and $RMSE=\sqrt{(400+25)/2}\approx14.5774$. This is **rolling one-step evaluation** because the first actual test observation becomes available before the second forecast. A two-step forecast made entirely at the original cutoff would require a different procedure; it cannot use the future actual 130.
+**Result.** The forecasts are **110** and **120**. The errors give $MAE=(20+5)/2=12.5$ and $RMSE=\sqrt{(400+25)/2}\approx14.5774$.
+
+- **Rolling one-step evaluation.** Reveal the first actual observation (130) before forecasting the second.
+- **Two-step forecast at a fixed cutoff.** Make both forecasts using only information available at the original cutoff. The actual 130 is still unknown.
 
 A running sum permits $O(1)$ update work per observation with a fixed window. A moving average is interpretable but lags changing levels and does not automatically model seasonality. Compare forecasts against an appropriate baseline, such as predicting the most recent observation or the same seasonal position.
 
@@ -255,6 +265,8 @@ A point unusual relative to the whole series is a global anomaly. A value normal
 Use chronological holdouts or rolling-origin evaluation. Fit transformations and select parameters using the available past, and keep the final future interval untouched until evaluation. Random row splits generally overstate performance when adjacent or future-dependent observations cross the split.
 
 ## 5. Sequential Patterns and Association Rules
+
+A time series asks how a measured value changes with time. Sequence mining asks which ordered events recur across many histories, such as purchases made by different customers.
 
 An association rule concerns items occurring together in a transaction. A **sequential pattern** concerns events occurring in order across a sequence. Buying bread and milk together differs from buying a phone and later buying a case. Sequence support counts sequences containing the pattern, not the number of embeddings within each sequence.
 
@@ -283,6 +295,8 @@ This is the same downward-closure reasoning used by Apriori, applied to order-pr
 General sequential mining can allow an event to contain several simultaneous items and may use projection methods instead of repeated candidate generation. The distinction between simultaneous itemsets and successive events must remain explicit.
 
 ## 6. Stream Mining
+
+A sensor can provide a time series, and a live shop can provide a sequence of purchases. When those records keep arriving, the mining method must update its state as it receives them.
 
 A **data stream** is a continuing arrival of records, such as sensor readings or transactions. A stored time series can be re-read. A live stream may arrive faster than it can be stored or scanned repeatedly, so it needs incremental processing and bounded state.
 

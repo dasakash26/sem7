@@ -202,6 +202,17 @@ Time can also have multiple paths, such as day-to-week and day-to-month. These p
 
 Moving from city to country increases summarization and decreases detail. Moving from year to quarter increases detail. The choice of grain determines which drill-down requests can be answered from the stored data.
 
+### From Business Question to Fact Table
+
+Suppose the retailer asks, “Which products sold the most units in each branch last month?” Work backward from the answer you need.
+
+1. **Choose the process.** Track completed retail sales.
+2. **Declare the grain.** Use one row per receipt line. One receipt line can record several units of the same product.
+3. **Choose the dimensions.** Date gives the month, Product tells you what sold, and Branch tells you where. Include Customer when you need customer-level analysis.
+4. **Choose the measures.** Store quantity, line revenue and line cost at that same grain. To answer the question, sum quantity by Product and Branch after filtering to last month.
+
+The daily fact table above illustrates a coarser grain. It can answer the monthly product-and-branch question too. Retain receipt-line detail when users need to inspect individual purchases.
+
 ### Star, Snowflake, and Fact Constellation Schemas
 
 A **star schema** connects one central fact table directly to dimension tables. Dimension descriptions are typically stored together.
@@ -238,191 +249,124 @@ Sales and Shipment share Time and Product, but each fact table retains its own g
 | Snowflake | Fact with normalized dimension hierarchies | Reduced hierarchy redundancy | More joins and a more complex structure |
 | Fact constellation | Multiple facts with shared dimensions | Supports related business processes consistently | More complex grain and relationship management |
 
-These examples directly support the schema part of 2025 Q2(c).
+The schema supplies the dimensions and measures. The cube uses them to answer the same question at different levels, such as sales per city or across every city.
 
 ## 6. Data Cubes and Cuboids
 
-A **cuboid** is one particular grouping or summarization of a multidimensional dataset. The collection of cuboids forms a **lattice**, ordered by their aggregation relationships.
+A retailer can ask for sales by product, by month, or by city. A **data cube** organizes the same sales facts so you can switch between those views. The labels you group by are **dimensions**, and the numeric quantity you summarize is a **measure**.
 
-For dimensions Product, Time, and Location, the cuboids are:
+A **cell** is one value, such as units of tea sold in Kolkata in January. A **cuboid** is an entire view at one grouping level, such as units sold by product and month, summed over every city.
 
-| Dimensionality | Grouping dimensions |
-|---|---|
-| 3-D base cuboid | Product, Time, Location |
-| 2-D cuboids | Product-Time; Product-Location; Time-Location |
-| 1-D cuboids | Product; Time; Location |
-| 0-D apex cuboid | None: one overall aggregate |
+### A three-dimensional sales cube
 
-The **base cuboid** retains all dimensions at the chosen base grain. The **apex cuboid** summarizes over every dimension. With $d$ dimensions and only the choice to retain or aggregate away each dimension, there are $2^d$ cuboids. This count excludes additional hierarchy levels.
+![Sales cube with product, date and country axes, with subtotals on the outer faces and a grand total at their intersection](assets/data-cube-lecture.png)
 
-For three dimensions, $2^3=8$. A Product-Time cuboid sums sales across locations. The apex stores total sales across all products, times, and locations.
+*Each axis gives a way to group sales. A face marked “sum” combines the values along one axis. “All, All, All” is the grand total.*
+
+**Question.** The retailer tracks units sold for two products in two cities over two months. The two tables below are the month layers of its base cuboid. Find January tea sales in one city, January tea sales across both cities, all tea sales, and the grand total.
+
+| January | Kolkata | Delhi |
+|---|---:|---:|
+| Tea | 30 | 20 |
+| Coffee | 12 | 8 |
+
+| February | Kolkata | Delhi |
+|---|---:|---:|
+| Tea | 24 | 16 |
+| Coffee | 18 | 14 |
+
+**Solution.** In the base cuboid, each number is identified by a product, a month and a city. Read Tea–January–Kolkata directly as 30. To remove City, add the two city values for each product and month.
+
+| Product | January across cities | February across cities | Across cities and months |
+|---|---:|---:|---:|
+| Tea | $30+20=50$ | $24+16=40$ | $50+40=90$ |
+| Coffee | $12+8=20$ | $18+14=32$ | $20+32=52$ |
+
+Read only the January layer to **slice** at January. Add the January and February totals to **roll up** over Month. A slice chooses one value. A roll-up combines values.
+
+**Result.** The requested totals are **30** units of tea in Kolkata in January, **50** across both cities in January, **90** units of tea overall, and **142** units across all products, months and cities.
+
+### From the base cuboid to the apex
+
+![Lattice showing the 3-D base cuboid at the bottom, three 2-D cuboids, three 1-D cuboids and the 0-D apex at the top](assets/cuboid-lattice-lecture.png)
+
+*Each upward edge rolls up one dimension. Follow Product–Date–Country → Product–Date → Product → All to see the route used in the example.*
+
+- **Base.** All three dimensions stay separate. **(Tea, January, Kolkata)** is one base cell.
+- **Partial roll-up.** **(Tea, All, All)** combines months and cities while keeping Tea separate.
+- **Apex.** **(All, All, All)** combines products too, giving one grand total.
+
+The crossing lines show different orders of aggregation. Follow them from one oval to the next.
+
+| Level | Dimensions retained | What one cell answers |
+|---|---|---|
+| 3-D **base** | Product, Month, City | How many units of tea sold in Kolkata in January? |
+| 2-D | Product–Month, Product–City, or Month–City | In Product–Month, how many units of tea sold in January across all cities? |
+| 1-D | Product, Month, or City | In Product, how many units of tea sold across all cities and months? |
+| 0-D **apex** | All dimensions aggregated | How many units sold in total? |
+
+There are several routes from the base to the apex because the dimensions can be removed in different orders. The diagram of all these routes is the **lattice of cuboids**. For an additive measure such as units sold, the grand total is the same along every route.
+
+With $d$ dimensions and two choices per dimension, keep its base level or aggregate to **All**, there are $2^d$ cuboids. Here $2^3=8$ groupings, including the base and apex. The base also happens to contain eight **cells** because this example has two values per dimension. Changing the number of cities changes the cell count. It leaves the eight groupings intact.
+
+If the dimension hierarchies allow intermediate levels, count those choices too. For example, Month → Year → All gives three time levels. With two levels each for Product and Location, there are $2\times3\times2=12$ cuboids, assuming the level choices are independent.
 
 ### Categories of Cube Measures
 
-The categories depend on how aggregate results can be combined across partitions.
+When branch totals arrive separately, ask **what must each branch send so the warehouse can combine them correctly?** The answer determines the category of the measure.
 
-| Category | Definition | Examples |
+| Category | What you keep from each branch | Examples |
 |---|---|---|
-| Distributive | A fixed-size partial result of the same kind can be merged to obtain the full result | SUM, COUNT, MIN, MAX |
-| Algebraic | A fixed number of distributive summaries determine the result | AVG; standard deviation from count, sum, and sum of squares; fixed top-$N$ summaries |
-| Holistic | An exact general result cannot be computed from partial summaries of fixed bounded size | MEDIAN, MODE, RANK |
+| **Distributive** | One partial result of the same kind. Add partial sums or counts, or take the minimum or maximum of the partial values. | SUM, COUNT, MIN, MAX |
+| **Algebraic** | A fixed set of summaries. An average needs sum and count. Standard deviation also needs information about squared values. | AVG, standard deviation, fixed top-$N$ summaries |
+| **Holistic** | The information required for an exact result can grow with the data. One median per branch loses the order information needed to find the overall median. | Exact median, exact mode in general |
 
-COUNTs merge by summing partial counts. For AVG, preserve both sum and count:
+**Question.** Branch A sells 2 units at an average price of 100. Branch B sells 8 units at an average price of 200. What is the average price per unit across both branches?
 
-$$
-\operatorname{AVG}=\frac{\sum_i \operatorname{SUM}_i}{\sum_i \operatorname{COUNT}_i}.
-$$
-
-Suppose branch A sells 2 units at an average price of 100, and branch B sells 8 units at an average price of 200. The combined average is
+**Solution.** Recover each branch’s total price by multiplying its count by its average. Then divide the combined total by the combined count.
 
 $$
-\frac{2(100)+8(200)}{2+8}=180,
+\operatorname{AVG}=\frac{2(100)+8(200)}{2+8}=\frac{1800}{10}=180.
 $$
 
-not the unweighted average 150. Partial medians similarly cannot generally be combined to obtain the full median.
+**Result.** The average is **180**. Averaging 100 and 200 would give both branches equal weight even though they sold different quantities.
 
 ## 7. OLAP Operations
 
-Use sales amount with dimensions Product, Time, and Location throughout this section.
+Return to the tea-and-coffee cube. OLAP operations let you change which values you see and how much detail you keep.
 
 | Operation                | What changes                                                                      | Example                                                                      |
 | ------------------------ | --------------------------------------------------------------------------------- | ---------------------------------------------------------------------------- |
 | Roll-up, or drill-up     | Aggregates to a higher hierarchy level or removes a dimension through aggregation | Sum city sales into country sales, or sum over Location entirely             |
 | Drill-down, or roll-down | Moves toward finer hierarchy levels or introduces a dimension                     | Expand yearly sales into quarters, or show each product's regional breakdown |
-| Slice                    | Fixes one dimension value to obtain a lower-dimensional view                      | Set Year = 2026 and view Product by Location                                 |
-| Dice                     | Selects a subcube using sets or ranges on several dimensions                      | Select two products, two cities, and quarters Q1-Q2                          |
+| Slice                    | Fixes one dimension value to obtain a lower-dimensional view                      | Set Month = January and view Product by City                                 |
+| Dice                     | Selects a subcube using sets or ranges on several dimensions                      | Select Tea and January–February for Kolkata                          |
 | Pivot, or rotate         | Reorients dimensions in the display                                               | Exchange product rows and location columns                                   |
 | Drill-across             | Analyzes compatible measures across related fact tables                           | Compare sales and shipments by product and month                             |
 | Drill-through            | Retrieves underlying detailed records behind an aggregate                         | Open the sales rows contributing to Kolkata's monthly total                  |
 
 A pivot changes presentation; it does not change the aggregate's value. A roll-up changes granularity. A slice selects a fixed coordinate. A dice retains a selected multidimensional region.
 
-For example, January product sales are:
-
-| Product | Kolkata | Delhi | Product total |
-|---|---:|---:|---:|
-| TV | 100 | 150 | 250 |
-| PC | 80 | 120 | 200 |
-| Location total | 180 | 270 | 450 |
-
-Slicing at January produces this two-dimensional table. Slicing further at Kolkata produces the one-dimensional values TV = 100 and PC = 80. Rolling up Location to the country level produces TV = 250 and PC = 200. Aggregating both remaining dimensions gives the apex total 450. Pivoting interchanges the Product and Location axes while retaining these values.
+- **Slice.** Fix January to see its Product × City table. Fix Kolkata as well to get Tea = 30 and Coffee = 12.
+- **Roll up.** Sum across City in the January table to get Tea = 50 and Coffee = 20. Summing those gives **70 for January**. Include February to get the whole-cube apex of **142**.
+- **Pivot.** Exchange the product rows and city columns in the January table.
 
 Drill-down is possible only if the system retains or can access the detail. An annual total alone does not reveal the original monthly distribution.
 
-## 8. OLAP Server Types and Tool Requirements
-
-| Server type | Storage and operation | Strength | Tradeoff |
-|---|---|---|---|
-| ROLAP | Uses relational tables; maps multidimensional analysis to relational operations | Uses relational infrastructure and supports large detailed stores | Complex joins and aggregations may be expensive |
-| MOLAP | Uses specialized multidimensional structures and stored cube aggregates | Efficient cube navigation and common aggregate queries | Cube construction, sparse storage, and refresh require care |
-| HOLAP | Combines relational detail with multidimensional aggregate storage | Balances detailed access with fast summarized analysis | Must coordinate two representations |
-
-The three-tier architecture describes **layers**. ROLAP, MOLAP, and HOLAP describe **ways to implement OLAP storage and processing**.
-
-Codd's twelve OLAP tool requirements can be understood as follows:
-
-| Requirement | Intended capability |
-|---|---|
-| Multidimensional conceptual view | Analyze measures by several dimensions and levels |
-| Transparency | Hide unnecessary storage and implementation details |
-| Accessibility | Access required sources through a consistent analytical interface |
-| Consistent reporting performance | Maintain useful response times across reporting forms |
-| Client/server architecture | Separate client interaction from server processing |
-| Generic dimensionality | Treat dimensions uniformly where their semantics permit |
-| Dynamic sparse matrix handling | Store and process largely empty multidimensional spaces efficiently |
-| Multi-user support | Support concurrent analytical users consistently |
-| Unrestricted cross-dimensional operations | Calculate across dimensions without arbitrary restrictions |
-| Intuitive data manipulation | Support natural navigation and manipulation of the analytical view |
-| Flexible reporting | Present different layouts and levels of detail |
-| Unlimited dimensions and aggregation levels | Avoid arbitrary conceptual restrictions on the model |
-
-The final requirement expresses a design goal; actual systems always have resource limits.
-
-## 9. Warehouse Design and Efficient Implementation
-
-### From Business Question to Fact Table
-
-A warehouse design begins with the process to be analyzed, not with a list of convenient source columns.
-
-1. **Choose the business process:** for example, retail sales.
-2. **Declare the grain:** one row per sold product per receipt line. This determines what each fact means.
-3. **Identify dimensions:** date, product, store, and customer, with usable keys and hierarchies.
-4. **Identify facts:** quantity, line revenue, and cost at that grain. State which measures can be added along which dimensions.
-5. **Map and validate sources:** reconcile identifiers, currencies, timestamps, missing values, and duplicates.
-6. **Plan history and refresh:** preserve required historical dimension values, load new facts, and test reconciliation totals.
-7. **Choose physical storage and summaries:** use observed query needs, storage limits, and refresh costs.
-
-A common dimension definition used across several fact tables is a **conformed dimension**. Shared product and calendar definitions allow sales and inventory analyses to be compared consistently. Different fact-table grains must be reconciled before combining measures; directly joining many sales lines to many inventory rows can multiply totals.
-
-A surrogate dimension key is an internal warehouse identifier. It can distinguish successive historical versions of the same business entity.
-
-For example, preserving an old customer region separately from its current region permits sales to be reported according to the region applicable when the sale occurred. The chosen history policy must match the analytical question.
-
-### Cube Materialization
-
-**Materialization** stores a query result or cuboid so it can be reused rather than recomputed from base data.
-
-| Strategy | Stored cuboids | Benefit | Cost |
-|---|---|---|---|
-| No additional materialization | Base facts only | Low summary-storage cost and simpler refresh | Repeated aggregation can be expensive |
-| Full materialization | Every cuboid in the chosen lattice | Many aggregate queries can read an existing view | Potentially enormous storage and refresh work |
-| Partial materialization | Selected useful cuboids | Balances query speed, storage, and maintenance | Requires workload-sensitive selection |
-
-Suppose sales detail includes `(day, product, store, revenue)`. A stored `(month, product, store)` SUM view can answer a `(year, product)` SUM query by rolling up months and stores. It cannot recover a day-level receipt query. A view must retain enough detail, dimensions, and aggregation state to answer the requested query correctly.
-
-For AVG, store SUM and COUNT and combine those states; averaging precomputed averages gives the wrong result when group sizes differ. This links materialization directly to distributive and algebraic measures.
-
-Even with only $2^d$ cuboids for $d$ simple dimensions, the number of cells within those cuboids may be extremely large; hierarchies add further grouping choices.
-
-### Preliminary Cube Computation
-
-A straightforward computation scans base facts and accumulates aggregates keyed by dimension combinations. Shared sorting, hashing, and reusable intermediate summaries avoid independently rescanning all facts for every query. A computation may proceed from a detailed cuboid to more aggregated ones when the measure supports correct combination.
-
-An **iceberg cube** retains only cells satisfying a condition, such as COUNT≥3. For transactions grouped by `(product, store)`, suppose counts are `(bread,A)=4`, `(bread,B)=1`, `(milk,A)=3`. The two cells with counts 4 and 3 survive. The `(bread,ALL)` aggregate has count 5 and also survives even though one detailed bread cell does not.
-
-Count-based pruning uses the fact that adding grouping restrictions cannot increase a cell's count. If a projected group has count below 3, none of its more specific groups can reach 3. It would be incorrect to prune a general group merely because one of its specific cells is small. SUM thresholds require appropriate assumptions, such as nonnegative contributions; negative values can invalidate analogous pruning.
-
-### Indexes, Partitioning, and Refresh
-
-A **bitmap index** records membership in a value using a bit vector over rows. For four facts with regions `[North, South, North, South]` and categories `[Food, Food, Books, Books]`, North is `1010` and Food is `1100`.
-
-Their bitwise AND is `1000`, selecting only the first fact. Bitmaps are especially useful for suitable low-cardinality analytical attributes; their maintenance and compression behavior matter.
-
-A **join index** records relationships between rows in fact and dimension tables to reduce repeated join work. It supports star-schema access; it is not itself an aggregate cube. A conventional B-tree can be useful for selective range or key access. Index choice follows workload rather than a universal warehouse rule.
-
-Partitioning facts by date can avoid scanning irrelevant periods and simplify period-based loading. Incremental refresh updates affected facts and summaries rather than rebuilding everything.
-
-Inserts, corrections, deletes, and late-arriving records must follow an explicit policy. Reconcile row counts and measures after refresh, and expose consistent snapshots to readers.
-
-## 10. Usage, Benefits, and Difficulties
-
-Warehouse applications fall into three groups. **Information processing** provides queries, basic statistics, tables, charts, and routine reports. **Analytical processing** supports multidimensional operations such as slicing and drilling. **Data mining** discovers patterns and builds models for association, classification, prediction, and clustering.
-
-Integrated preparation reduces duplicated work across reporting systems. Common definitions support more consistent decisions. Historical detail and flexible aggregation help reveal trends, improve market analysis, and support business process redesign.
-
-These benefits can improve productivity and competitive decisions; a high return on investment depends on useful requirements, quality, and execution.
-
-Common difficulties include:
-
-- **Complex integration:** matching identifiers and meanings across sources requires domain knowledge.
-- **Hidden source problems:** missing, incorrect, or inconsistently collected data may appear only during integration.
-- **Uncaptured information:** historical facts cannot always be reconstructed if they were never recorded.
-- **Loading effort:** cleaning, transformation, and refresh may take longer than expected.
-- **Storage growth:** historical detail, summaries, indexes, and backups consume space.
-- **Maintenance:** schemas, source systems, business definitions, and mappings evolve.
-- **Long projects:** enterprise-wide integration can delay useful results without incremental delivery.
-- **Homogenization:** forcing unlike concepts into one representation can discard meaningful differences if mappings are poorly designed.
-
 ### Reading and exploring a cube
 
-| Term | What it describes | Example |
-|---|---|---|
-| Starnet query model | A radial diagram of dimension hierarchies used to plan cube navigation. | Trace a time spoke from day to month and year. |
-| Discovery-driven cube | A cube with indications of cells that depart from expected values. | Flag a region whose weekly returns are unexpectedly high and drill down. |
-| Multifeature cube | A cube that computes related measures with different aggregations or conditions at multiple levels. | Summarize revenue and report the product associated with the highest revenue for each region. |
-| Virtual warehouse | An analytical view defined over operational data. Some summaries may be materialized for speed. | A federated sales view with selected stored totals. |
+A **starnet** makes the available OLAP navigation choices visible. Other cube features help choose where to look or which measures to report.
 
-Cleaning fixes quality problems. Transformation converts codes, units, or formats. Refresh brings the warehouse up to date using new or changed source records.
+| Term | What it does | Example |
+|---|---|---|
+| Starnet query model | Draws dimension hierarchies as spokes, with finer detail farther from the center. | Follow the time spoke inward from day to month to year. |
+| Discovery-driven cube | Highlights values that differ from an expected baseline. | Flag a branch with unusually high returns, then drill down to see which products contributed. |
+| Multifeature cube | Computes related measures using different conditions or aggregations at several levels. | Report total revenue and the best-selling product for each region. |
+| Virtual warehouse | Supplies the underlying analytical views over operational data. | Query a shared view over branch systems. Some common summaries can be stored for speed. |
+
+A [virtual warehouse](#warehouse-models-and-development) is a way to supply the underlying data. Its views can support the three analytical techniques above.
+
+The next two examples combine schema design with OLAP. Decide what each fact row represents, then identify which dimensions to keep, filter or roll up.
 
 ### Worked warehouse design: doctor fees
 
@@ -464,11 +408,107 @@ Select courses in the CS department. Keep student at the individual level and ro
 
 **Result.** The output is one weighted average per student with CS grades. There are $5\times5\times5\times5=625$ cuboids, including the finest base cuboid and the All-level apex.
 
-### A three-dimensional sales cube
+## 8. OLAP Server Types and Tool Requirements
 
-A retailer can organize **units sold** by **product**, **city**, and **month**. Each cell is one combination of those three dimensions. For example, the Tea–Kolkata–January cell is 30, while the Tea–Delhi–January cell is 20.
+The OLAP server can provide the same operations over different storage arrangements. The choice affects how it reads detailed rows and how quickly it returns summaries.
 
-Fix January to get a product-by-city slice. If those are the only two cities, sum 30 and 20 to roll up to **50 units of tea across all cities in January**. Each operation changes the view of the same sales facts.
+| Server type | Storage and operation | Strength | Tradeoff |
+|---|---|---|---|
+| ROLAP | Uses relational tables; maps multidimensional analysis to relational operations | Uses relational infrastructure and supports large detailed stores | Complex joins and aggregations may be expensive |
+| MOLAP | Uses specialized multidimensional structures and stored cube aggregates | Efficient cube navigation and common aggregate queries | Cube construction, sparse storage, and refresh require care |
+| HOLAP | Combines relational detail with multidimensional aggregate storage | Balances detailed access with fast summarized analysis | Must coordinate two representations |
+
+The three-tier architecture describes **layers**. ROLAP, MOLAP, and HOLAP describe **ways to implement OLAP storage and processing**.
+
+### What an OLAP tool should support
+
+Codd’s twelve requirements describe what users should be able to do through the OLAP tool, such as compare products across months, drill into unusual values, and share reports.
+
+| Requirement | Intended capability |
+|---|---|
+| Multidimensional conceptual view | Analyze measures by several dimensions and levels |
+| Transparency | Hide unnecessary storage and implementation details |
+| Accessibility | Access required sources through a consistent analytical interface |
+| Consistent reporting performance | Maintain useful response times across reporting forms |
+| Client/server architecture | Separate client interaction from server processing |
+| Generic dimensionality | Treat dimensions uniformly where their semantics permit |
+| Dynamic sparse matrix handling | Store and process largely empty multidimensional spaces efficiently |
+| Multi-user support | Support concurrent analytical users consistently |
+| Unrestricted cross-dimensional operations | Calculate across dimensions without arbitrary restrictions |
+| Intuitive data manipulation | Support natural navigation and manipulation of the analytical view |
+| Flexible reporting | Present different layouts and levels of detail |
+| Unlimited dimensions and aggregation levels | Avoid arbitrary conceptual restrictions on the model |
+
+The final requirement expresses a design goal; actual systems always have resource limits.
+
+## 9. Warehouse Design and Efficient Implementation
+
+Once the schema and queries are defined, the warehouse must keep the answers consistent over time and return them efficiently.
+
+### Keeping facts and dimensions consistent
+
+- **Validate sources before loading.** Reconcile identifiers, currencies, dates, missing values and duplicates. Compare loaded counts and totals against the source.
+- **Share dimensions across facts.** A **conformed dimension** uses the same definitions in different fact tables. Sales and inventory can share Product and Date dimensions. Summarize each fact table to the same grain before comparing measures. Joining receipt lines directly to inventory snapshots can multiply totals.
+- **Preserve history when it affects the answer.** A **surrogate key** is an internal identifier. If a customer moves to another region, separate dimension records and keys let older sales retain the region that applied when the sale occurred.
+
+### Cube Materialization
+
+**Materialization** stores a query result or cuboid so it can be reused rather than recomputed from base data.
+
+| Strategy | Stored cuboids | Benefit | Cost |
+|---|---|---|---|
+| No additional materialization | Base facts only | Low summary-storage cost and simpler refresh | Repeated aggregation can be expensive |
+| Full materialization | Every cuboid in the chosen lattice | Many aggregate queries can read an existing view | Potentially enormous storage and refresh work |
+| Partial materialization | Selected useful cuboids | Balances query speed, storage, and maintenance | Requires workload-sensitive selection |
+
+Suppose sales detail includes `(day, product, store, revenue)`. A stored `(month, product, store)` SUM view can answer a `(year, product)` SUM query by rolling up months and stores. It cannot recover a day-level receipt query. A view must retain enough detail, dimensions, and aggregation state to answer the requested query correctly.
+
+For AVG, store SUM and COUNT and combine those states; averaging precomputed averages gives the wrong result when group sizes differ. This links materialization directly to distributive and algebraic measures.
+
+Even with only $2^d$ cuboids for $d$ simple dimensions, the number of cells within those cuboids may be extremely large; hierarchies add further grouping choices.
+
+### Preliminary Cube Computation
+
+A straightforward computation scans base facts and accumulates aggregates keyed by dimension combinations. Shared sorting, hashing, and reusable intermediate summaries avoid independently rescanning all facts for every query. A computation may proceed from a detailed cuboid to more aggregated ones when the measure supports correct combination.
+
+An **iceberg cube** retains only cells satisfying a condition, such as COUNT≥3. For transactions grouped by `(product, store)`, suppose counts are `(bread,A)=4`, `(bread,B)=1`, `(milk,A)=3`. The two cells with counts 4 and 3 survive. The `(bread,ALL)` aggregate has count 5 and also survives even though one detailed bread cell does not.
+
+- **Prune from general to specific.** If a group has count below 3, each subgroup has count below 3 as well.
+- **Keep eligible general groups.** One low-count subgroup gives no reason to prune its parent. For example, a single branch may sell one loaf while the combined bread count still meets the threshold.
+- **Check the measure.** The same logic works for a SUM threshold with nonnegative contributions. Negative values can make a subgroup's sum larger than its parent's.
+
+### Indexes, Partitioning, and Refresh
+
+Materialization answers a query from a stored summary. When a query needs to read underlying rows, indexes and partitions can reduce how much data it scans.
+
+A **bitmap index** records membership in a value using a bit vector over rows. For four facts with regions `[North, South, North, South]` and categories `[Food, Food, Books, Books]`, North is `1010` and Food is `1100`.
+
+Their bitwise AND is `1000`, selecting only the first fact. Bitmaps are especially useful for suitable low-cardinality analytical attributes; their maintenance and compression behavior matter.
+
+A **join index** records relationships between rows in fact and dimension tables to reduce repeated join work. It supports star-schema access; it is not itself an aggregate cube. A conventional B-tree can be useful for selective range or key access. Index choice follows workload rather than a universal warehouse rule.
+
+Partitioning facts by date can avoid scanning irrelevant periods and simplify period-based loading. Incremental refresh updates affected facts and summaries rather than rebuilding everything.
+
+Inserts, corrections, deletes, and late-arriving records must follow an explicit policy. Reconcile row counts and measures after refresh, and expose consistent snapshots to readers.
+
+## 10. Usage, Benefits, and Difficulties
+
+Warehouse applications fall into three groups. **Information processing** provides queries, basic statistics, tables, charts, and routine reports. **Analytical processing** supports multidimensional operations such as slicing and drilling. **Data mining** discovers patterns and builds models for association, classification, prediction, and clustering.
+
+Integrated preparation reduces duplicated work across reporting systems. Common definitions support more consistent decisions. Historical detail and flexible aggregation help reveal trends, improve market analysis, and support business process redesign.
+
+These benefits can improve productivity and competitive decisions; a high return on investment depends on useful requirements, quality, and execution.
+
+Common difficulties include:
+
+- **Complex integration:** matching identifiers and meanings across sources requires domain knowledge.
+- **Hidden source problems:** missing, incorrect, or inconsistently collected data may appear only during integration.
+- **Uncaptured information:** historical facts cannot always be reconstructed if they were never recorded.
+- **Loading effort:** cleaning, transformation, and refresh may take longer than expected.
+- **Storage growth:** historical detail, summaries, indexes, and backups consume space.
+- **Maintenance:** schemas, source systems, business definitions, and mappings evolve.
+- **Long projects:** enterprise-wide integration can delay useful results without incremental delivery.
+- **Homogenization:** forcing unlike concepts into one representation can discard meaningful differences if mappings are poorly designed.
 
 ## 11. Sources
 

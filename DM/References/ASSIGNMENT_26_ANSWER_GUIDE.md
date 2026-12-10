@@ -40,7 +40,7 @@ This answer guide uses the labels printed in the [original assignment](../Assign
 
 - **3.12 ChiMerge.** Sort unique values, compute adjacent-pair class-count statistics, merge the least dissimilar adjacent pair, and stop at the declared limit. For Iris repeat independently for the four features with a maximum of six intervals. [Method and stopping rule](../02_Data_Preprocessing/Data_Preprocessing.md#chimerge)
 
-- **3.13 Concept hierarchies.** Propose nominal levels from distinct counts and validate parent mappings. For numeric levels, recursively split ranges into equal-width child intervals. [Algorithms](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation)
+- **3.13 Concept hierarchies.** Propose nominal levels from distinct counts and validate parent mappings. For numeric levels, recursively split ranges into equal-width child intervals. [Algorithms](../02_Data_Preprocessing/Data_Preprocessing.md#building-nominal-and-numeric-hierarchies)
 
 ## Data warehousing
 

@@ -111,11 +111,27 @@ With brute-force distance computation, one query needs $O(nd)$ arithmetic work. 
 
 Storing the data requires $O(nd)$ space. “No training time” means no substantial parameter fitting in the basic method; storing, preprocessing, and indexing data still require work.
 
+### KNN when several points tie
+
+**Question.** Classify $(4,4)$ with $K=3$ using the following training points.
+
+| Point | Coordinates | Class |
+|---|---|---|
+| A | (2, 4) | Yes |
+| B | (4, 6) | Yes |
+| C | (4, 2) | No |
+| D | (6, 4) | No |
+| E | (5, 5) | Yes |
+
+**Solution.** Use Euclidean distance. Point E has distance $\sqrt{1^2+1^2}=\sqrt2$. Each of A, B, C and D has distance $2$. E must be selected, but there is a four-way tie for the remaining two places. Break ties by the printed row order to select A and B.
+
+**Result.** With row-order ties, E, A and B vote **Yes**. The question gives no tie rule. Choosing C and D from the tied points would give two No votes and change the prediction to **No**.
+
 ## 3. Decision Trees and Recursive Partitioning
 
 ![Lecture figure: training rows and a learned classification tree](assets/decision-tree-lecture-p018.png)
 
-*Read the diagram:* Trace Refund, marital status and income from the root to a leaf. This is the source example; use the notes below for split calculations and boundary conventions.
+*Read the diagram:* Trace Refund, marital status and income from the root to a leaf. At each internal node, use the record’s value to choose a branch. The leaf gives its predicted class.
 
 A **decision tree** predicts by applying tests from a root to a leaf. Internal nodes test attributes, edges represent test outcomes, and leaves supply class labels. Each root-to-leaf path can be expressed as a rule.
 
@@ -539,7 +555,14 @@ These four rules account for every record and terminate. They fit training examp
 
 For ten customers, suppose four satisfy Bread=Yes and three of those are HighValue. Bread=Yes → HighValue has class-rule support $3/10$ and confidence $3/4$. If Milk=Yes → LowValue also matches a query, the classifier needs an explicit precedence or voting scheme. Merely generating both rules does not define a classifier.
 
-A typical CBA-style workflow mines class rules, orders them by decreasing confidence then support with a stable tie policy, builds a decision list while accounting for covered training cases, and chooses a useful prefix/default by observed training or validation error. Related methods can combine several matching rules; their voting details are not interchangeable with a decision list.
+A typical classification-by-association workflow builds a decision list in four steps.
+
+1. **Mine rules.** Generate class association rules that meet support and confidence thresholds.
+2. **Rank rules.** Sort by confidence, then support, with a stable tie rule.
+3. **Build the list.** Add ranked rules while accounting for which training records each rule covers.
+4. **Choose a stopping point.** Select a prefix of the list and a default class based on observed training or validation error.
+
+A decision list uses the first matching rule. Other methods can combine votes from several matching rules.
 
 **Classification using frequent patterns** can also construct features rather than direct class rules. Encode $z_P(x)=1$ when pattern $P$ occurs in record $x$, and train a classifier on the resulting pattern indicators.
 
@@ -631,7 +654,10 @@ Improve accuracy by fixing data quality, selecting meaningful features, tuning m
 
 ### Pruning and Ensemble Methods
 
-**Pre-pruning** stops tree growth early; **post-pruning** grows a tree and replaces subtrees with leaves when the replacement improves an estimate of generalization or an error/complexity criterion. A subtree with lower training error can still be pruned if its extra detail fits noise. Validation records used to choose pruning must not later be represented as an untouched final test set.
+- **Pre-pruning.** Stop the tree early, for example by limiting depth or requiring enough records at a node.
+- **Post-pruning.** Grow the tree, then replace selected subtrees with leaves according to an estimate of generalization error or an error–complexity criterion. A subtree can fit the training data better while learning noise.
+
+Set aside a separate test set. Records used to choose a pruning rule are part of model selection.
 
 **Bagging** draws bootstrap training samples, fits one model per sample, and combines predictions by majority vote or numerical averaging. Bootstrap samples contain replacement duplicates.
 
@@ -691,15 +717,22 @@ A multiclass confusion matrix has one row per actual class and one column per pr
 
 Semi-supervised learning uses a small labeled set $L$ and an additional unlabeled set $U$. It requires assumptions relating unlabeled structure to labels; unlabeled data do not supply ground-truth labels automatically.
 
-A **self-training** procedure fits a classifier on $L$, predicts $U$, accepts only pseudo-labels meeting a confidence policy, adds them to the training set, and repeats until no eligible records remain or a round limit is reached. If two unlabeled records receive estimated probabilities 0.96 and 0.60 for a class with threshold 0.9, only the first is added.
+**Self-training** repeats a fit–predict–select cycle.
 
-The second remains unlabeled. Refit and reconsider it in later rounds. Confident mistakes can reinforce themselves, so independent labeled validation is essential.
+1. **Fit** the classifier to the current labeled set $L$.
+2. **Predict** labels for the unlabeled set $U$.
+3. **Select** high-confidence predictions and add them to $L$ as pseudo-labels. With a threshold of 0.9, accept a prediction of 0.96 and leave a prediction of 0.60 unlabeled.
+4. **Repeat** until no eligible records remain or the round limit is reached.
+
+Reconsider the remaining records after refitting. Confident mistakes can reinforce themselves, so check performance on independently labeled records.
 
 **Label propagation** constructs a similarity graph, fixes known labels, and repeatedly distributes class information along edges until stable. It assumes that sufficiently connected nearby observations tend to share labels. If a nearest-neighbor chain has A-labeled points at one end and B-labeled points at the other, unlabeled middle points receive competing information; graph weights determine the boundary. A graph connecting unlike populations can spread wrong labels.
 
 These methods connect prediction to the similarity and cluster assumptions in Chapter 6. External unlabeled test records should not be included during fitting unless the evaluation is explicitly transductive and reports that protocol.
 
 ## 13. Confusion Matrices and Evaluation Measures
+
+The earlier methods produce predictions. Now compare those predictions with known labels on held-out data. The confusion matrix starts with counts and lets you choose which types of errors to emphasize.
 
 Declare the **positive class** before calculating metrics. For a fraud classifier, suppose Positive means Fraud.
 
@@ -748,6 +781,21 @@ FPR=5/60=8.33\%,\qquad F_1=60/75=80\%.
 $$
 
 **Result.** Overall accuracy is 85%, and the fraud miss rate is 25%. A false negative and a false positive may have very different business costs.
+
+### Accuracy, precision, recall and F1
+
+**Question.** For $TP=40$, $TN=30$, $FP=10$, and $FN=20$, calculate accuracy, precision, recall and F1.
+
+**Solution.** Accuracy divides correct predictions by all 100 cases. Precision considers the 50 predicted positives. Recall considers the 60 actual positives. For F1, use $2TP/(2TP+FP+FN)$.
+
+**Result.**
+
+| Measure | Calculation | Value |
+|---|---:|---:|
+| Accuracy | $(40+30)/100$ | 70% |
+| Precision | $40/(40+10)$ | 80% |
+| Recall | $40/(40+20)$ | 66.67% |
+| F1 | $80/(80+10+20)$ | 72.73% |
 
 ### Imbalance and Weighted Accuracy
 
@@ -824,37 +872,6 @@ There are five positives and five negatives. Start above the largest score, then
 At threshold 0.85, the selected records are the first six: two positives and four negatives. Thus the point is $(0.8,0.4)$. The three tied negative scores cannot generate three different confusion matrices at the same threshold under a fixed score rule.
 
 Using trapezoids between these points gives AUC $0.2(0.2)+0.6(0.4)+0.2(0.6)=0.40$. The table and the resulting AUC follow from the supplied scores and labels, independently of the plotted curve in the PDF.
-
-### Accuracy, precision, recall and F1
-
-**Question.** For $TP=40$, $TN=30$, $FP=10$, and $FN=20$, calculate accuracy, precision, recall and F1.
-
-**Solution.** Accuracy divides correct predictions by all 100 cases. Precision considers the 50 predicted positives. Recall considers the 60 actual positives. For F1, use $2TP/(2TP+FP+FN)$.
-
-**Result.**
-
-| Measure | Calculation | Value |
-|---|---:|---:|
-| Accuracy | $(40+30)/100$ | 70% |
-| Precision | $40/(40+10)$ | 80% |
-| Recall | $40/(40+20)$ | 66.67% |
-| F1 | $80/(80+10+20)$ | 72.73% |
-
-### KNN when several points tie
-
-**Question.** Classify $(4,4)$ with $K=3$ using the following training points.
-
-| Point | Coordinates | Class |
-|---|---|---|
-| A | (2, 4) | Yes |
-| B | (4, 6) | Yes |
-| C | (4, 2) | No |
-| D | (6, 4) | No |
-| E | (5, 5) | Yes |
-
-**Solution.** Use Euclidean distance. Point E has distance $\sqrt{1^2+1^2}=\sqrt2$. Each of A, B, C and D has distance $2$. E must be selected, but there is a four-way tie for the remaining two places. Break ties by the printed row order to select A and B.
-
-**Result.** With row-order ties, E, A and B vote **Yes**. The question gives no tie rule. Choosing C and D from the tied points would give two No votes and change the prediction to **No**.
 
 ## 16. Sources and Lecture Corrections
 
