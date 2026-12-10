@@ -2,7 +2,7 @@
 
 [Semester README](../README.md)
 
-**Assignment 26** · [Study plan](Assignment_26/Assignment%2026%20Study%20Plan.md) · [Questions by topic](Assignment_26/QUESTIONS.md) · [Original PDF](Assignment_26/Assignment_26.pdf)
+**Assignment 26 and class tests** · [Combined study plan](Assignment_26/Assignment%2026%20Study%20Plan.md) · [Question sheet](Assignment_26/QUESTIONS.md) · [Original PDF](Assignment_26/Assignment_26.pdf)
 
 | Chapter | Notes |
 |---|---|

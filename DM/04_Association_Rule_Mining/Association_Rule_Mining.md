@@ -727,6 +727,43 @@ This denotes **200 strong rules**: $14(2)+12(6)+5(14)+1(30)=200$. It is an exhau
 
 For illustration, K→C has support 40% and confidence 40%; EO→K has support 60% and confidence 100%; M→EK has support 40% and confidence $2/3$. The generating itemsets and the formula determine every remaining rule without a repetitive 200-row listing.
 
+### Support and confidence for milk and bread
+
+**Question.** Among 50 transactions, 40 contain milk, 30 contain bread, and 20 contain both. Find support and confidence for Milk $\rightarrow$ Bread.
+
+**Solution.** Support uses all 50 baskets as the denominator, giving $20/50$. Confidence uses the 40 baskets containing the antecedent, giving $20/40$.
+
+**Result.** Support is **40%** and confidence is **50%**.
+
+### FP-growth on five symptom transactions
+
+**Question.** Find all frequent itemsets with minimum support count 3 for the five transactions below.
+
+| Transaction | Symptoms |
+|---|---|
+| T1 | Cold, sore throat |
+| T2 | Cold, fever |
+| T3 | Cold, fever, running nose |
+| T4 | Difficulty breathing, fever |
+| T5 | Fever, cold, difficulty breathing |
+
+**Solution.** Cold and fever occur four times each. Difficulty breathing occurs twice, while sore throat and running nose occur once each. Remove the last three symptoms and use cold before fever as the tie order.
+
+T1 inserts Cold. T2, T3 and T5 insert Cold → Fever. T4 inserts a separate Fever branch.
+
+~~~text
+Root
+├─ Cold: 4
+│  └─ Fever: 3
+└─ Fever: 1
+~~~
+
+Fever’s conditional pattern base contains Cold with count 3. The root-level Fever node has an empty prefix and contributes only to the singleton count. Cold has no nonempty prefix to mine.
+
+**Result.** $\{\text{Cold}\}$ and $\{\text{Fever}\}$ each have support count **4**. $\{\text{Cold},\text{Fever}\}$ has support count **3**. These are all the frequent itemsets.
+
 ## 19. Sources
 
 Primary source: `sources/04_Association_Rules.pdf`. Vertical, multilevel, multidimensional, and constrained mining also use the shared textbook, Chapter 5. Worked questions use the 2025 and 2026 papers. The lecture's maximal-pattern list omits singleton b; the corrected FP-growth example includes it.
+
+Worked class-test material uses [Class Test 1](../Past_Questions/sources/Class_Tests/01_Class_Test_1.png).

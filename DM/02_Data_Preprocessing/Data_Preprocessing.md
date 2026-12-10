@@ -851,8 +851,34 @@ A small statistic means the two class distributions are similar. Merge the adjac
 
 For a six-interval limit, stop once at most six remain. Apply the procedure independently to each numeric attribute, and place split points between adjacent final intervals. Declare a tie rule if several pairs obtain the same score.
 
+### Boxplot of ten class-test marks
+
+**Question.** Use a boxplot to identify outliers among the marks 12, 12, 15, 18, 20, 22, 25, 27, 28 and 35.
+
+**Solution.** The marks are sorted. The median is $(20+22)/2=21$. Split the data into two halves of five and take the middle value of each half. This gives $Q_1=15$ and $Q_3=27$. The interquartile range is $12$, so the lower fence is $15-1.5(12)=-3$ and the upper fence is $27+1.5(12)=45$.
+
+**Result.** All marks lie within the fences. There are **no boxplot outliers**. The five-number summary is $(12,15,21,27,35)$, so the whiskers end at 12 and 35.
+
+### Smoothing cricket scores by bin means
+
+**Question.** Smooth the 20 scores 130, 150, 160, 165, 195, 200, 205, 210, 220, 225, 235, 245, 250, 125, 30, 133, 313, 235, 136 and 240 using bin means and depth 4.
+
+**Solution.** Sort the values and make consecutive bins of four. Both occurrences of 235 stay in the data.
+
+| Bin | Sorted scores | Mean |
+|---|---|---:|
+| 1 | 30, 125, 130, 133 | $418/4=104.5$ |
+| 2 | 136, 150, 160, 165 | $611/4=152.75$ |
+| 3 | 195, 200, 205, 210 | $810/4=202.5$ |
+| 4 | 220, 225, 235, 235 | $915/4=228.75$ |
+| 5 | 240, 245, 250, 313 | $1048/4=262$ |
+
+**Result.** In sorted order, the smoothed sequence contains four copies each of **104.5, 152.75, 202.5, 228.75 and 262**. The low score of 30 pulls the first mean down. The high score of 313 pulls the last mean up.
+
 ## 12. Sources
 
 Primary sources: `sources/02_Data_Preprocessing.pdf` and the introduction lecture's quality/statistics material. Additional reduction, correlation, and hierarchy explanations use the shared textbook, Chapter 2. PCA and Haar examples extend the lecture overview. Bin means are kept exact before any stated rounding.
 
 [Assignment 26](../Assignment_26/Assignment_26.pdf) includes the age and normalization examples and ChiMerge. The age and body-fat pairs match Exercise 2.9 in the bundled textbook. The assignment’s exercise number differs.
+
+Worked class-test material uses [Class Test 1](../Past_Questions/sources/Class_Tests/01_Class_Test_1.png).

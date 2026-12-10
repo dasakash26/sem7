@@ -171,3 +171,62 @@ For each method, cover the algorithm, advantages, limitations, and practice prob
 - **Q37.** Attribute generation in text mining. [CO6.2]
 - **Q38.** Stream mining. [CO6.3]
 - **Q39.** Sequence data mining. [CO6.4]
+
+## Class Test 1
+
+[Original scan](../Past_Questions/sources/Class_Tests/01_Class_Test_1.png)
+
+### CT1 Q1 · Foundations and boxplots
+
+- **(a)** When is a system described as data-rich but information-poor?
+- **(b)** State the difference between data mining and machine learning.
+- **(c)** The marks of ten students are 12, 12, 15, 18, 20, 22, 25, 27, 28 and 35. Identify any outliers using the boxplot method.
+
+### CT1 Q2 · Preprocessing
+
+- **(a)** What is dimensionality reduction?
+- **(b)** Why is discretization used in data mining?
+- **(c)** Explain data integration with suitable examples.
+- **(d)** A cricket team scored 130, 150, 160, 165, 195, 200, 205, 210, 220, 225, 235, 245, 250, 125, 30, 133, 313, 235, 136 and 240 runs in 20 matches. Smooth the scores using bin means with a bin depth of 4.
+
+### CT1 Q3 · Association mining
+
+- **(a)** Of 50 transactions, 40 contain milk, 30 contain bread, and 20 contain both. Find the support and confidence of Milk → Bread.
+- **(b)** Use FP-growth with minimum support count 3 to find all frequent itemsets.
+
+  | Transaction | Items |
+  |---|---|
+  | T1 | Cold, sore throat |
+  | T2 | Cold, fever |
+  | T3 | Cold, fever, running nose |
+  | T4 | Difficulty breathing, fever |
+  | T5 | Fever, cold, difficulty breathing |
+
+## Class Test 2
+
+[Original scan](../Past_Questions/sources/Class_Tests/02_Class_Test_2.png)
+
+### CT2 Q1 · Warehousing
+
+- **(a)** What are star and snowflake schemas? Explain a three-dimensional data cube with an example.
+- **(b)** Why are concurrency control and recovery mechanisms not required for OLAP?
+
+### CT2 Q2 · Classification metrics
+
+A classifier gives TP = 40, TN = 30, FP = 10 and FN = 20. Calculate accuracy, precision, recall and F1.
+
+### CT2 Q3 · K-nearest neighbors
+
+Classify the point (4, 4) using K = 3 and the following training data.
+
+| Point | X | Y | Class |
+|---|---:|---:|---|
+| A | 2 | 4 | Yes |
+| B | 4 | 6 | Yes |
+| C | 4 | 2 | No |
+| D | 6 | 4 | No |
+| E | 5 | 5 | Yes |
+
+### CT2 Q4 · K-medoids
+
+Given the points 2, 4, 6, 8, 10 and 12, apply k-medoids with K = 2 and initial medoids 2 and 10. Assign each point to its nearest medoid, calculate the total cost, and select new medoids.

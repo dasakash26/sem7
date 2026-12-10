@@ -63,6 +63,12 @@ A DBMS is software for managing a database; a warehouse is a particular kind of 
 
 OLAP queries do not normally require the same fine-grained transaction updates as OLTP. However, the underlying warehouse still needs reliable loading, consistent reads, backup, and recovery. The traditional read-mostly model should not be interpreted as an absence of all concurrency or recovery mechanisms.
 
+### Concurrency and recovery in OLAP
+
+OLAP users mainly read a common warehouse snapshot to run long scans and summaries. Two read-only queries can examine the same data without conflicting updates. This is why the OLAP query workload has less need for the fine-grained locking and transaction rollback used by OLTP applications.
+
+A real warehouse still needs consistency and recovery. For example, a refresh can build a new partition and publish it only after the load succeeds. Queries can continue reading the old snapshot meanwhile. If a load fails, the warehouse can discard or retry it. Backups and recovery also protect stored data from failures.
+
 ### Query-Driven and Update-Driven Integration
 
 In **query-driven integration**, a mediator uses metadata to translate a global query into queries for individual sources. Wrappers communicate with the heterogeneous systems; returned results are combined into a global answer. Integration occurs when a query is issued.
@@ -458,6 +464,12 @@ Select courses in the CS department. Keep student at the individual level and ro
 
 **Result.** The output is one weighted average per student with CS grades. There are $5\times5\times5\times5=625$ cuboids, including the finest base cuboid and the All-level apex.
 
+### A three-dimensional sales cube
+
+A retailer can organize **units sold** by **product**, **city**, and **month**. Each cell is one combination of those three dimensions. For example, the Tea–Kolkata–January cell is 30, while the Tea–Delhi–January cell is 20.
+
+Fix January to get a product-by-city slice. If those are the only two cities, sum 30 and 20 to roll up to **50 units of tea across all cities in January**. Each operation changes the view of the same sales facts.
+
 ## 11. Sources
 
 Primary source: `sources/03_Data_Warehousing.pdf`. Design, materialization, cube computation, and indexing also use the shared textbook, Chapters 3–4. The architecture figure is from lecture PDF page 23.
@@ -465,3 +477,5 @@ Primary source: `sources/03_Data_Warehousing.pdf`. Design, materialization, cube
 Extraction strategies are supported by [Oracle's extraction guide](https://docs.oracle.com/en/database/oracle/oracle-database/26/dwhsg/extraction-data-warehouses.html); maintenance and recovery by its [warehouse concepts guide](https://docs.oracle.com/en/database/oracle/oracle-database/26/dwhsg/introduction-data-warehouse-concepts.html).
 
 [Assignment 26](../Assignment_26/Assignment_26.pdf) includes the doctor-fee case and additional schema, OLAP and indexing practice.
+
+Worked class-test material uses [Class Test 2](../Past_Questions/sources/Class_Tests/02_Class_Test_2.png).

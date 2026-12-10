@@ -1,8 +1,17 @@
 # Past-Question Index
 
-Question-by-question links for the supplied 2025 and 2026 papers. Full answers and calculations are in the chapters.
+Question-by-question links for the two class tests and the supplied 2025 and 2026 semester papers. Full calculations are in the chapters.
 
-[Assignment 26 answer guide](../References/ASSIGNMENT_26_ANSWER_GUIDE.md) maps the assignment prompts and shows their overlap with these papers.
+Use the [combined study plan](../Assignment_26/Assignment%2026%20Study%20Plan.md) to work through Assignment 26 and the class tests topic by topic.
+
+## Class tests
+
+Both scans show a one-hour, 30-mark test. Neither shows a year.
+
+| Paper | Questions | Topics |
+|---|---|---|
+| [Class Test 1 scan](sources/Class_Tests/01_Class_Test_1.png) | [Class Test 1 transcription](../Assignment_26/QUESTIONS.md#class-test-1) | Data-rich systems, mining versus ML, boxplots, preprocessing, support and confidence, FP-growth |
+| [Class Test 2 scan](sources/Class_Tests/02_Class_Test_2.png) | [Class Test 2 transcription](../Assignment_26/QUESTIONS.md#class-test-2) | Schemas, cubes, OLAP concurrency and recovery, classification metrics, KNN and k-medoids |
 
 ## 2025 Paper
 

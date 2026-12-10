@@ -269,8 +269,16 @@ The stages share data and ideas. A hierarchy used for warehouse roll-up also sup
 
 Similarity supports KNN, clustering, outlier detection, and text retrieval. Every numerical result depends on the population, representation, and evaluation protocol used to obtain it.
 
+### Data-rich, information-poor systems
+
+A shop may store every sale and still be unable to explain recurring stockouts. Its database records what happened. To turn those records into useful information, the analyst must ask a question, prepare the right data, and summarize or discover patterns that guide a decision. For example, grouping stockouts by product and week can reveal a replenishment pattern hidden in the original transactions.
+
+Data mining describes the task of discovering useful patterns in data. Machine learning supplies methods that learn from examples, such as classifiers and clustering algorithms. One mining project can combine a learned model with database queries, statistical checks and interpretation.
+
 ## 16. Sources
 
 Primary source: `sources/01_Data_Mining_Introduction.pdf`. Quality and descriptive statistics are developed in Chapter 2. Historical context, task specification, and evolution analysis also use *Data Mining: Concepts and Techniques*, second edition, Chapter 1.
 
 [Assignment 26](../Assignment_26/Assignment_26.pdf) includes foundations prompts on KDD, mining tasks, business applications and scalability.
+
+Worked class-test material uses [Class Test 1](../Past_Questions/sources/Class_Tests/01_Class_Test_1.png).

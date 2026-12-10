@@ -825,6 +825,37 @@ At threshold 0.85, the selected records are the first six: two positives and fou
 
 Using trapezoids between these points gives AUC $0.2(0.2)+0.6(0.4)+0.2(0.6)=0.40$. The table and the resulting AUC follow from the supplied scores and labels, independently of the plotted curve in the PDF.
 
+### Accuracy, precision, recall and F1
+
+**Question.** For $TP=40$, $TN=30$, $FP=10$, and $FN=20$, calculate accuracy, precision, recall and F1.
+
+**Solution.** Accuracy divides correct predictions by all 100 cases. Precision considers the 50 predicted positives. Recall considers the 60 actual positives. For F1, use $2TP/(2TP+FP+FN)$.
+
+**Result.**
+
+| Measure | Calculation | Value |
+|---|---:|---:|
+| Accuracy | $(40+30)/100$ | 70% |
+| Precision | $40/(40+10)$ | 80% |
+| Recall | $40/(40+20)$ | 66.67% |
+| F1 | $80/(80+10+20)$ | 72.73% |
+
+### KNN when several points tie
+
+**Question.** Classify $(4,4)$ with $K=3$ using the following training points.
+
+| Point | Coordinates | Class |
+|---|---|---|
+| A | (2, 4) | Yes |
+| B | (4, 6) | Yes |
+| C | (4, 2) | No |
+| D | (6, 4) | No |
+| E | (5, 5) | Yes |
+
+**Solution.** Use Euclidean distance. Point E has distance $\sqrt{1^2+1^2}=\sqrt2$. Each of A, B, C and D has distance $2$. E must be selected, but there is a four-way tie for the remaining two places. Break ties by the printed row order to select A and B.
+
+**Result.** With row-order ties, E, A and B vote **Yes**. The question gives no tie rule. Choosing C and D from the tied points would give two No votes and change the prediction to **No**.
+
 ## 16. Sources and Lecture Corrections
 
 Primary source: `sources/05_Classification.pdf`; additional classifier families and regression use the shared textbook, Chapter 6. Worked trees use the actual 2025 and 2026 paper tables.
@@ -834,3 +865,5 @@ Primary source: `sources/05_Classification.pdf`; additional classifier families 
 - PDF pages 71–73: use ROC coordinates (FPR,TPR), apply score≥threshold, and move tied scores together. The corrected score table gives AUC 0.40.
 
 Further definitions: official references for [tree criteria](https://scikit-learn.org/stable/modules/tree.html#classification-criteria), [ROC](https://scikit-learn.org/stable/modules/generated/sklearn.metrics.roc_curve.html), [multiclass strategies](https://scikit-learn.org/stable/modules/multiclass.html), [self-training](https://scikit-learn.org/stable/modules/generated/sklearn.semi_supervised.SelfTrainingClassifier.html), and [label propagation](https://scikit-learn.org/stable/modules/semi_supervised.html).
+
+Worked class-test material uses [Class Test 2](../Past_Questions/sources/Class_Tests/02_Class_Test_2.png).
