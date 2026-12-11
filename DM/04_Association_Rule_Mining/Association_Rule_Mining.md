@@ -224,13 +224,15 @@ A node's count is the number of baskets sharing its **whole prefix**. An item's 
 
 ### Mining the FP-tree
 
-**Mining asks which items occur together often enough.** Pick one item to include, such as Fever, and use the tree to count what appears with it. The fixed item order lets you handle each itemset once, when its last item in that order is the **suffix**.
+**Pick an item and find what often comes with it.** The item you pick is the **suffix**.
 
-1. **Find the suffix nodes.** Work backward through the global order and use the header links to find every node with the chosen item.
-2. **Trace up and copy the count.** For each node, copy the items **above** it and use the **suffix node's count**. That count tells you how many baskets contain that prefix together with the suffix. The resulting weighted paths are its **conditional pattern base**. A node directly under the root has an empty prefix.
-3. **Filter, rebuild and extend.** Add the weights of the paths containing each prefix item. Remove items below the same minimum support count and rebuild the remaining paths into a **conditional FP-tree**. Use it to find patterns to combine with the suffix.
+1. **Pick.** Work backward through the item order so you find each combination once. Use the header links to find every node for your item.
+2. **Trace up.** Write down the items above each node, using **that node's count**. These paths and counts are the **conditional pattern base**. A node just below the root gives an empty path.
+3. **Count and rebuild.** Add the path counts for each item. Drop items below the same minimum count. The remaining paths form a smaller **conditional FP-tree**.
 
-With an empty conditional tree, the suffix has no further extension. With a single path, combine the suffix with every nonempty subset of that path, using the smallest count among the selected nodes. With a branching tree, repeat the same mining steps inside it and carry the suffix along.
+- **Empty tree.** There are no more items to add.
+- **One path.** Add each group of one or more items from the path to the suffix. Use the lowest count among the nodes you picked.
+- **Multiple branches.** Repeat the same steps in the smaller tree. Keep the original suffix in each result.
 
 ### FP-growth on five symptom transactions
 
@@ -339,7 +341,7 @@ flowchart TD
 | C | F (4), empty prefix (1) | Root → F (4) | FC (4) |
 | F | Empty | Empty | None |
 
-**Why does B give two pairs and no triple?** In B's prefixes, F and C each total $2+1=3$, so FB and CB qualify. N appears with B only twice, so remove it and rebuild the tree from FC (2), F (1) and C (1).
+**The smaller tree only counts baskets with B.** Drop N because it appears with B only twice. Rebuild from FC (2), F (1) and C (1).
 
 ```mermaid
 flowchart TD
@@ -386,15 +388,23 @@ In the [worked triple](#worked-apriori-example-with-a-frequent-triple), all six 
 
 ## 11. Frequent, closed, and maximal itemsets
 
-| Term | Test | What it preserves |
+- **Frequent.** Does the set reach the minimum count?
+- **Closed frequent.** It is frequent, and every way of adding items **lowers its count**.
+- **Maximal frequent.** It is frequent, and every way of adding items **takes it below the minimum count**.
+
+**Question.** In the [Apriori example](#worked-apriori-example-with-a-frequent-triple), $BC$ occurs 3 times, $AB$ occurs 4 times, and $ABC$ occurs 3 times. The minimum count is 3. Which sets are frequent, closed or maximal?
+
+**Solution.** All three are frequent. Check what happens when you add items.
+
+| Set | What happens when you add an item? | Result |
 |---|---|---|
-| **Frequent** | Meets minimum support | The itemset and its count |
-| **Closed frequent** | No proper superset has the **same count** | Enough information to recover every frequent itemset and its support |
-| **Maximal frequent** | No proper superset is **frequent** | Enough information to recover the frequent itemsets as subsets |
+| $BC$ (3) | Add $A$ to get $ABC$ (3). The count stays the same. | Frequent only |
+| $AB$ (4) | Add $C$ to get $ABC$ (3), or $D$ to get $ABD$ (0). Both counts drop, and $ABC$ still meets the minimum. | Frequent and closed |
+| $ABC$ (3) | Add $D$ to get $ABCD$ (0). It falls below 3. | Frequent, closed and maximal |
 
-**Remember the two tests.** For closed, look for **equal support**. For maximal, look for **any frequent superset**. Every maximal frequent itemset is closed.
+**Result.** For **closed**, check whether the count drops. For **maximal**, check whether it drops below the minimum. Every maximal frequent set is also closed.
 
-For example, if $AB$ and $ABC$ both have count 4 and minimum count is 3, $AB$ fails both tests. If $ABC$ has count 3 instead, $AB$ can be closed while $ABC$ still prevents it from being maximal. Here the closed conclusion assumes no other superset of $AB$ has count 4.
+Closed sets let you recover exact support counts. Maximal sets give a shorter summary from which you can recover the frequent sets as subsets.
 
 ## 12. Multilevel and Multidimensional Rules
 

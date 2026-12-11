@@ -33,8 +33,8 @@ Both scans show a one-hour, 30-mark test. Neither shows a year.
 | Q5(a) | Clustering goal, outliers, ten-book k-means numerical | [Clustering](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#1-clusters-and-types-of-clustering); [Books numerical](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#4-worked-2025-question-books-and-manhattan-assignment); [Outliers](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#9-outlier-detection) |
 | Q5(b) | Hierarchical methods and detailed example | [Hierarchical methods](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#6-hierarchical-clustering) |
 | Q5(c) | K-means limitations and DBSCAN | [K-means limitations](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#3-k-means-clustering); [DBSCAN](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#7-density-based-clustering-and-dbscan) |
-| Q6(a) | Text mining short note | [Text mining](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#2-text-mining) |
-| Q6(b) | Sequential pattern mining short note | [Sequential patterns](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#5-sequential-patterns-and-association-rules) |
+| Q6(a) | Text mining short note | [Text mining](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#worked-2025-text-mining-question) |
+| Q6(b) | Sequential pattern mining short note | [Sequential patterns](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#worked-2025-sequential-pattern-question) |
 
 **2025 books numerical:** the paper specifies Manhattan distance while naming k-means. The worked solution states the Manhattan-assignment/mean-update convention.
 
@@ -60,7 +60,7 @@ Both scans show a one-hour, 30-mark test. Neither shows a year.
 | Q5(a) | PAM versus k-means; two-medoid ice-cream numerical | [PAM and ice-cream numerical](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#5-k-medoids-and-partitioning-around-medoids) |
 | Q5(b) | Hierarchical methods; ice-cream agglomeration | [Agglomeration and ice-cream numerical](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#6-hierarchical-clustering) |
 | Q5(c) | K-means limitations; density method | [K-means limitations](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#3-k-means-clustering); [Density methods](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#7-density-based-clustering-and-dbscan) |
-| Q6(a) | Bag of words | [Bag of words](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#2-text-mining) |
-| Q6(b) | Time-series mining | [Time-series mining](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#4-time-series-mining) |
+| Q6(a) | Bag of words | [Bag of words](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#bag-of-words-representation) |
+| Q6(b) | Time-series mining | [Time-series mining](../07_Application_Oriented_Mining/Application_Oriented_Mining.md#worked-2026-time-series-question) |
 
 **2026 ice-cream numericals:** distance, scaling, linkage, and final hierarchy cut are not fully specified. The solutions declare raw Euclidean distance, reproducible medoid seeds, single linkage, and an illustrated two-cluster cut.

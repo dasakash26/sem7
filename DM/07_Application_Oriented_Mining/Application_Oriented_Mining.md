@@ -1,38 +1,26 @@
 # Chapter 7. Application-Oriented Mining
 
-The earlier chapters developed a common process: define the question, represent observations, prepare data, apply a method, and evaluate the result.
-
-Text, biological data, and time series follow this process, but their representations must preserve different kinds of structure. A document has language and context; a DNA sequence has ordered symbols; a time series has temporal dependence. Flattening all three into arbitrary columns can destroy the information being mined.
+The data tells you what to preserve. A document can become a term vector. A series of readings needs its timestamps. A customer's sequence needs the order of events.
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Topic | What to remember | Worked example |
 |---|---|---|
-| [**Text**](#2-text-mining) | Represent language before measuring similarity. | Bag of words discards token order. |
-| [**Biology**](#3-biological-data-mining) | Preserve sequence or measurement structure. | Alignment, motifs and class prediction answer different questions. |
-| [**Time series**](#4-time-series-mining) | Temporal order is part of the information. | Evaluate forward in time; avoid future-data leakage. |
-| [**Sequences**](#5-sequential-patterns-and-association-rules) | Find ordered frequent behavior across sequences. | An ordered pattern is not an unordered basket rule. |
+| [Text mining](#2-text-mining) | Clean the documents, build features, mine patterns and evaluate. | [Text mining short answer](#worked-2025-text-mining-question) |
+| [Text features](#attribute-generation-and-selection) | Generate columns from terms or phrases, then decide which columns to keep. | [Bag of words](#bag-of-words-representation) · [TF-IDF](#tf-idf-and-cosine-similarity) |
+| [Time series](#4-time-series-mining) | Preserve time order and test on future observations. | [Moving-average forecast](#a-complete-moving-average-forecast) |
+| [Sequence mining](#5-sequential-patterns-and-association-rules) | Count histories with the events in the right order. | [Sequence support](#worked-2025-sequential-pattern-question) |
+| [Stream mining](#6-stream-mining) | Update a small amount of state as records arrive. | [Sliding window update](#sliding-window-example) |
 
 ## 1. A Common Framework for Specialized Data
 
-```text
-Domain data --> Preserve useful structure --> Choose method
-                  |
-                  +-- Text: terms / weights / token order
-                  +-- Biology: sequences / measurements
-                  +-- Time series: values + temporal order
-```
+| Task | What you look for |
+|---|---|
+| Classification or clustering | Known labels to predict, or unknown groups to discover |
+| Association or sequence mining | Items in the same basket, or events recurring in the same order |
+| Forecasting or outlier detection | Future values, or departures from expected behavior |
 
-*Read the diagram:* The representation determines which similarities and patterns remain visible.
-
-
-| Domain | Typical observation | Useful representation | Typical tasks | Main evaluation concern |
-|---|---|---|---|---|
-| Text | Document, message, or passage | Sparse term vector or contextual representation | Retrieval, classification, clustering, topic discovery | Vocabulary leakage, duplicates, source dependence |
-| Biological data | Sequence, specimen, or gene-expression profile | Ordered symbols, molecular features, or expression vector | Alignment, motif discovery, classification, clustering | Biological interpretation, batch effects, related samples |
-| Time series | Values observed in time order | Ordered observations, lag features, windows | Forecasting, anomaly detection, similarity search | Future leakage and chronological evaluation |
-
-The choice of method follows the task. Known categories suggest classification. Unknown groups suggest clustering. Repeated co-occurrences suggest association mining. Ordered recurring events suggest sequential pattern mining. Unusual observations suggest outlier detection. A useful result must also make sense in its domain.
+Choose a representation that keeps the information your task needs. DNA alignment uses ordered symbols. A document classifier can often start with term counts.
 
 ## 2. Text Mining
 
@@ -46,45 +34,35 @@ Information extraction identifies entities, attributes, or relationships, such a
 
 ### Preparing Documents
 
-A basic document-processing pipeline has the following steps:
+1. **Clean.** Choose the document unit and remove irrelevant markup or duplicate records.
+2. **Tokenize.** Split text into terms. Decide whether numbers, punctuation or multiword phrases matter.
+3. **Normalize.** Lowercase when case adds little. A stemmer cuts words toward a root. A lemmatizer uses a dictionary form, such as *running* → *run*.
+4. **Keep meaningful words.** Common words can be dropped, but keep *not* if it changes sentiment. Learn the vocabulary on training documents and reuse it at prediction time.
 
-1. Define the document unit and remove unwanted markup, duplicate records, or unrelated boilerplate.
-2. Tokenize the text into terms. Decide how to treat punctuation, numbers, compound words, and language.
-3. Normalize forms when appropriate, for example by lowercasing. Preserve case if it carries useful information.
-4. Optionally remove common stop words. Preserve words such as “not” when they affect sentiment or meaning.
-5. Optionally stem words to approximate roots, or lemmatize them to dictionary forms. Stemming may produce a form that is not a word; lemmatization uses linguistic information.
-6. Learn the vocabulary and weighting statistics from the training documents.
-7. Transform training and future documents with that same representation; apply the chosen mining algorithm.
-
-This pipeline is task-dependent. Removing punctuation can damage code or medical abbreviations. Aggressive stemming can merge distinct concepts. Preprocessing decisions should improve the intended signal rather than merely shorten the input.
-
-For language-sensitive tasks, **part-of-speech tagging** labels tokens as nouns, verbs, and other grammatical categories. **Word-sense disambiguation** uses context to choose a meaning, as with *bank* beside *loan* or *river*. **Parsing** identifies relationships between words. These steps help when counts leave important ambiguities unresolved.
+When counts miss context, **part-of-speech tagging** labels grammatical roles, **parsing** identifies relationships, and **word-sense disambiguation** distinguishes meanings such as *river bank* and *bank loan*.
 
 ### Attribute generation and selection
 
-| Stage | What changes | Example |
+| Stage | What you do | Example in review mining |
 |---|---|---|
-| Generation | Build measurable features from tokens or phrases. | Create a column for each vocabulary term, then populate it with presence, counts or TF-IDF. |
-| Selection | Choose which generated columns to keep. | Filter terms that occur in too few documents, or use a class-based score such as information gain. |
-| Mining | Learn from the resulting matrix. | Fit a classifier to labeled documents or group unlabeled documents by similarity. |
+| **Generate** | Turn tokens, phrases or other measurements into columns. | Create a feature for *late delivery* and fill it with presence, counts or TF-IDF weights. |
+| **Select** | Choose which columns to keep. | Keep features with useful class information and remove ones that add noise. |
 
-A **filter** scores features before fitting the final model. A **wrapper** compares subsets using validation performance from a chosen model. Wrappers can account for how features work together, at the cost of repeated model fits.
-
-Text matrices are usually sparse. A document contains only a small fraction of the full vocabulary. Feature selection can reduce computation and remove distracting terms, but a rare word may be valuable for a particular task. Judge the choice on held-out data.
+A **filter** ranks features before training. A **wrapper** fits a model on candidate subsets and compares validation scores. A rare term can still be useful, so check its value on held-out data.
 
 ### Bag-of-Words Representation
 
-A **bag of words** represents a document by term counts and ignores term order. Let the vocabulary be `[bread, butter, milk]`.
+**Question.** The 2026 paper asks for a short note on bag of words. Explain the idea with three short documents and show one limitation.
 
-| Document | Text | Count vector |
-|---|---|---|
-| D1 | milk bread bread | (2, 0, 1) |
-| D2 | milk butter | (0, 1, 1) |
-| D3 | bread butter | (1, 1, 0) |
+**Solution.** Pick a fixed vocabulary. Make one row per document and one column per term. Count how many times each term appears.
 
-The document-term matrix has documents as rows and terms as columns. Most entries in a large vocabulary are zero, so sparse storage is important. Binary presence vectors are useful when repeated occurrence should not increase weight.
+| Document | Text | Bread | Butter | Milk |
+|---|---|---:|---:|---:|
+| D1 | milk bread bread | 2 | 0 | 1 |
+| D2 | milk butter | 0 | 1 | 1 |
+| D3 | bread butter | 1 | 1 | 0 |
 
-Bag of words is simple and often effective, but “dog bites man” and “man bites dog” have identical unigram counts. Bigrams preserve some local order; contextual language representations preserve richer relationships but require additional modeling beyond this course's overview.
+**Result.** D1 becomes $(2,0,1)$ in the column order Bread, Butter, Milk. The matrix is simple and usually sparse. It keeps counts and loses word order, so *dog bites man* and *man bites dog* give identical unigram vectors. Bigrams preserve some local order.
 
 ### TF-IDF and Cosine Similarity
 
@@ -98,7 +76,11 @@ $$
 
 where $N$ is the number of training documents and $df(t)$ counts training documents containing term $t$. Other implementations smooth IDF or normalize TF; numerical answers must state their convention.
 
-In the three-document example, every term occurs in two documents. Each has $IDF=\ln(3/2)=0.405465$. The TF-IDF vectors are therefore $(0.810930,0,0.405465)$, $(0,0.405465,0.405465)$, and $(0.405465,0.405465,0)$.
+**Question.** Using the three documents above, find their TF-IDF vectors with raw term counts and $IDF=\ln(N/df)$.
+
+**Solution.** Bread occurs twice in D1, so its TF there is 2. It appears in two documents, D1 and D3, so its IDF is $\ln(3/2)\approx0.4055$. Its weight in D1 is $2\ln(3/2)\approx0.811$. Butter and milk also appear in two documents, so they get the same IDF.
+
+**Result.** In Bread, Butter, Milk order, the vectors are $(0.811,0,0.4055)$, $(0,0.4055,0.4055)$ and $(0.4055,0.4055,0)$. A term that appears in every document would have IDF $\ln(3/3)=0$ under this convention.
 
 For nonzero vectors $x,y$, cosine similarity is
 
@@ -112,19 +94,14 @@ Zero vectors require a declared policy because their cosine is undefined. They m
 
 ### Applying the Earlier Algorithms
 
-A labeled collection of spam and ordinary messages can train a Naive Bayes or other classifier. In multinomial Naive Bayes, the score for class $c$ is proportional to
+| Goal | Method | How to check it |
+|---|---|---|
+| Label new messages | Train a classifier on labeled documents. Multinomial Naive Bayes counts repeated terms as repeated evidence. | Test on held-out labels. |
+| Group similar documents | Cluster term vectors, for example by cosine similarity. | Check whether groups have a coherent topic. |
+| Retrieve relevant documents | Rank by similarity to the query. | Use relevance judgments to measure precision or recall at a cutoff. |
+| Find co-occurring terms | Mine frequent term sets. | Check whether a pattern reflects a meaningful relation or common boilerplate. |
 
-$$
-P(c)\prod_t P(t\mid c)^{\operatorname{count}(t,d)}.
-$$
-
-Logarithms turn this product into a sum and reduce numerical underflow. Smoothing prevents an unseen training term from forcing a class score to zero. The multinomial event model differs from the categorical-feature example in Chapter 5: repeated tokens contribute repeatedly.
-
-Unlabeled documents can be clustered using normalized vectors and a similarity-compatible method. Repeated term sets can be mined as itemsets, but a high-confidence co-occurrence rule does not establish a linguistic or causal relationship. Retrieval can rank documents by similarity to a query vector.
-
-Evaluate classification with held-out labels and the metrics in Chapter 5. Evaluate retrieval with relevance judgments, for example precision and recall at a chosen cutoff.
-
-Split related or duplicate documents together when their overlap would otherwise make evaluation unrealistically easy. Learn vocabulary and IDF without using the test collection during model selection.
+Fit vocabulary and term weights on training data. Keep near-duplicate documents in the same split to avoid an overly easy test.
 
 ### Grouping documents by cosine similarity
 
@@ -133,6 +110,14 @@ Split related or duplicate documents together when their overlap would otherwise
 **Solution.** Normalize nonzero document vectors to unit length. D1 and D2 each match their own starting center with cosine 1. D3 has cosine $2/\sqrt{10}\approx0.632$ with D1 and $1/2=0.5$ with D2, so D3 joins D1. Add the two unit vectors in the first group and normalize their sum. The second center stays in the direction of D2.
 
 **Result.** After one pass the groups are $\{D1,D3\}$ and $\{D2\}$. Their center directions are approximately $(0.886,0.391,0.248)$ and $(0,0.707,0.707)$. This normalized cosine variant is called **spherical k-means**. It groups by term proportions, so two documents with the same proportions can be close even if their lengths differ.
+
+### Worked 2025 text-mining question
+
+**Question.** Write a short note on text mining.
+
+**Solution.** Text mining turns documents into features so a method can extract patterns or make predictions. For customer reviews, clean and tokenize the text, generate term or phrase features, keep informative columns, and train a classifier. As a final check, test it on reviews it has never seen.
+
+**Result.** The same pipeline can label reviews by sentiment, group them by topic, or extract recurring complaints. The task determines what features to keep and how to check the result.
 
 ## 3. Biological Data Mining
 
@@ -264,55 +249,65 @@ A point unusual relative to the whole series is a global anomaly. A value normal
 
 Use chronological holdouts or rolling-origin evaluation. Fit transformations and select parameters using the available past, and keep the final future interval untouched until evaluation. Random row splits generally overstate performance when adjacent or future-dependent observations cross the split.
 
+### Worked 2026 time-series question
+
+**Question.** Write a short note on mining time-series data.
+
+**Solution.** Time-series mining analyzes values in time order, such as daily sales. Check timestamps and missing intervals, then look for trend, seasonal patterns, or unusual changes. Use a method that suits the question, such as a moving average for a forecast or a seasonal baseline to spot anomalies.
+
+**Result.** A useful forecast uses observations available at prediction time and is tested on a later period. The same sales value can be ordinary during a festival and unusual on another day.
+
 ## 5. Sequential Patterns and Association Rules
 
-A time series asks how a measured value changes with time. Sequence mining asks which ordered events recur across many histories, such as purchases made by different customers.
+**Sequence mining finds repeated events in order.** An association rule can describe bread and milk in the same basket. A sequence pattern can describe a phone purchase followed later by a case purchase.
 
-An association rule concerns items occurring together in a transaction. A **sequential pattern** concerns events occurring in order across a sequence. Buying bread and milk together differs from buying a phone and later buying a case. Sequence support counts sequences containing the pattern, not the number of embeddings within each sequence.
+### Worked 2025 sequential-pattern question
 
-Consider singleton-event sequences:
+**Question.** Write a short note on sequential pattern mining. Illustrate with the four histories below using minimum support count 2.
 
-| Sequence | Ordered events |
+| History | Events in order |
 |---|---|
-| S1 | a, b, c |
-| S2 | a, c |
-| S3 | b, c |
-| S4 | a, b |
+| S1 | Phone → Case → Charger |
+| S2 | Phone → Charger |
+| S3 | Case → Charger |
+| S4 | Phone → Case |
 
-With minimum sequence support count 2, a simple levelwise algorithm works as follows.
+**Solution.**
 
-1. Scan sequences and count distinct one-event patterns. Here a, b, and c each have support 3.
-2. Generate longer ordered candidates from frequent shorter patterns. Prune a candidate when a required subsequence is infrequent.
-3. Count each candidate at most once per input sequence.
-4. Retain candidates meeting support 2; repeat until no longer frequent patterns exist.
+1. **Count single events.** Phone, Case and Charger each occur in three histories.
+2. **Count longer patterns.** Preserve order and count each history once. Phone → Charger appears in S1 and S2. The Case in S1 can be skipped because this example permits gaps.
+3. **Prune and repeat.** A longer pattern can survive only if its shorter subsequences are frequent. Phone → Case → Charger passes that test, but occurs only in S1.
 
-At length two, `ab`, `ac`, and `bc` each occur in two sequences. The reverse orders `ba`, `ca`, and `cb`, and repeated-symbol pairs, have support zero. The length-three candidate `abc` passes subsequence pruning but occurs only in S1, so its support is 1 and it is rejected. Mining terminates with the three frequent singletons and three frequent pairs.
+**Result.** The frequent pairs are **Phone → Case**, **Phone → Charger** and **Case → Charger**, each with count 2. No triple meets the threshold. Reversing a pair changes the pattern.
 
-Under ordinary subsequence support, every subsequence of a frequent sequence must be frequent: any sequence containing the longer pattern also contains its subsequences.
-
-This is the same downward-closure reasoning used by Apriori, applied to order-preserving patterns. Additional constraints such as maximum gaps require careful treatment because deleting an intermediate event can change whether a constrained occurrence is valid.
-
-General sequential mining can allow an event to contain several simultaneous items and may use projection methods instead of repeated candidate generation. The distinction between simultaneous itemsets and successive events must remain explicit.
+Ordinary subsequence support permits gaps. A maximum-gap rule may change the answer and the pruning rule. Some algorithms allow an event to contain several simultaneous items or mine projected suffixes to avoid generating every candidate.
 
 ## 6. Stream Mining
 
-A sensor can provide a time series, and a live shop can provide a sequence of purchases. When those records keep arriving, the mining method must update its state as it receives them.
+**A stream keeps arriving.** Process each new record as it comes and retain a summary or a window. A sensor dashboard might need a fresh average after every reading.
 
-A **data stream** is a continuing arrival of records, such as sensor readings or transactions. A stored time series can be re-read. A live stream may arrive faster than it can be stored or scanned repeatedly, so it needs incremental processing and bounded state.
-
-| What you want to measure | What to retain |
+| Need | What you keep |
 |---|---|
-| Everything seen so far | A growing-history summary, such as count and sum. |
-| The most recent behavior | A sliding window. Expire old observations as new ones arrive. |
-| Recent behavior with some historical context | A damped summary. Gradually reduce the weight of old observations. |
+| Summary since a fixed start | **Landmark window.** Update a count and sum from that start onward. |
+| Most recent behavior | **Sliding window.** Drop the oldest records as new ones arrive. |
+| Recent records with some history | **Damped window.** Gradually reduce the weight of older records. |
 
-**Question.** The last three sensor readings are 10, 12, 14. The next reading is 20. Update the sliding mean with a window of three readings.
+### Sliding window example
 
-**Solution.** The running sum starts at $36$. Remove the oldest reading and add the new one, giving $36-10+20=46$.
+**Question.** A sensor window holds 10, 12 and 14. The next reading is 20. Find the new mean for a window of three readings.
 
-**Result.** The active window is $12,14,20$ and its mean is $46/3\approx15.33$. Updating the sum takes constant work per arrival and uses only the active window.
+**Solution.**
 
-A short window reacts quickly but fluctuates more. A long window is smoother but responds slowly to changing conditions. A persistent change in how the data are generated is **concept drift**. Check summaries or model performance over time to decide when to adapt.
+~~~text
+[10, 12, 14]  →  drop 10, add 20  →  [12, 14, 20]
+  sum = 36                            sum = 46
+~~~
+
+Keep a running sum. The update is $36-10+20=46$.
+
+**Result.** The new mean is $46/3\approx15.33$. The update uses one subtraction and one addition, regardless of the fixed window size.
+
+Short windows react quickly but fluctuate more. Long windows smooth fluctuations but respond slowly. **Concept drift** means the usual pattern changes over time, such as a sensor baseline shifting after equipment replacement.
 
 ## 7. Sources
 

@@ -1,37 +1,29 @@
 # Chapter 6. Clustering and Outlier Analysis
 
-- **Classification** learns to predict known labels, such as topics assigned to training documents.
-- **Clustering** discovers groups in unlabeled data, such as documents with similar subjects or stocks with similar price movements.
-- **Outlier analysis** identifies observations that depart from the expected behavior, such as an unusual precipitation pattern.
+Clustering finds groups in unlabeled data. Outlier analysis looks for cases that stand apart, such as an unusual payment or a sensor reading that deserves a check.
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Method | What to remember | Worked example |
 |---|---|---|
-| [**K-means**](#3-k-means-clustering) | Alternate nearest-center assignment and mean updates. | SSE uses squared distances; local solutions depend on initialization. |
-| [**PAM**](#5-k-medoids-and-partitioning-around-medoids) | Represent each group by an actual data object. | A medoid is not the arithmetic mean. |
-| [**Hierarchy**](#6-hierarchical-clustering) | Repeated merges or splits produce nested groups. | Linkage defines cluster distance and changes the hierarchy. |
-| [**DBSCAN**](#7-density-based-clustering-and-dbscan) | Core neighborhoods connect dense regions. | Declare Eps, MinPts and whether the count includes the point itself. |
+| [K-means](#3-k-means-clustering) | Assign to the nearest center, then update the means. | [2025 books question](#4-worked-2025-question-books-and-manhattan-assignment) |
+| [K-medoids](#5-k-medoids-and-partitioning-around-medoids) | Pick actual data points as representatives and compare total distances. | [Six points](#k-medoids-on-six-points) · [2026 ice-cream question](#worked-2026-question-ice-cream-data) |
+| [Hierarchy](#6-hierarchical-clustering) | Merge the closest groups. The linkage rule defines what closest means. | [Four-point merge and cut](#complete-agglomerative-example) · [2026 ice-cream hierarchy](#worked-2026-agglomerative-question) |
+| [DBSCAN](#7-density-based-clustering-and-dbscan) | Core points grow clusters. Border points join and stop. | [Trace core, border and noise](#complete-dbscan-dry-run) |
+| [Outliers](#9-outlier-detection) | Decide what counts as ordinary before judging an exception. | [Global, contextual and collective cases](#types-learning-settings-and-challenges) |
 
 ## 1. Clusters and Types of Clustering
 
-A **cluster** is a group whose members are relatively similar to one another and relatively dissimilar to members of other groups. **Intra-cluster distance** measures separation within a group; **inter-cluster distance** measures separation between groups. Good clustering seeks within-group cohesion and between-group separation according to a chosen definition of similarity.
+A **cluster** groups similar objects. A useful grouping has small distances **within** groups and large distances **between** them, under a measure that suits the data. A dendrogram shows how small groups fit into larger ones. Cutting it at one level gives a flat partition.
 
-There need not be one universally correct clustering. Six small groups may also form two larger groups. The useful granularity depends on the purpose, data representation, distance, and algorithm.
-
-| Distinction | Meaning |
+| Distinction | What changes |
 |---|---|
-| Partitional versus hierarchical | A partition gives one flat grouping; a hierarchy gives nested groupings |
-| Exclusive versus overlapping | A point belongs to one cluster versus potentially several clusters |
-| Non-fuzzy versus fuzzy | Membership is a definite decision versus a weight for each cluster; fuzzy weights for an object sum to 1 |
-| Complete versus partial | Every object is assigned versus some objects remaining unassigned, as with noise |
-| Homogeneous versus heterogeneous cluster structure | Groups have similar characteristics versus different sizes, shapes, or densities |
+| Partitional vs. hierarchical | One grouping vs. nested groupings |
+| Exclusive vs. overlapping | One group per assigned point vs. possibly several |
+| Hard vs. fuzzy | Definite membership vs. a membership weight per group |
+| Complete vs. partial | Every observation assigned vs. some left out as noise |
 
-Probabilistic clustering can assign each object a probability of membership in each cluster. These probabilities reflect a model; fuzzy membership weights express degrees of membership and are not automatically calibrated probabilities.
-
-Traditional partitional clustering divides all objects into nonoverlapping groups. A hierarchy can be represented by a **dendrogram**, a tree showing the order and level of merges or splits. A cut across a dendrogram selects a flat clustering.
-
-Clustering is used for both **understanding** and **summarization**. Its groups are inferred from the data. Classification instead learns to reproduce supplied labels. An **outlier** is an observation unusually different from the bulk of the data under a chosen model; it may be an error or a valid rare event.
+Probabilistic membership gives a model-based probability. A fuzzy membership weight describes a degree of membership.
 
 ### How the methods decide what belongs together
 
@@ -185,54 +177,28 @@ For fixed centroids, assigning every point to the nearest centroid minimizes its
 
 ### Algorithm
 
-**Inputs:** $n$ numerical points in $d$ dimensions, $K$, initial centroids, distance convention, tie rule, and stopping rule. **Outputs:** assignments, final centroids, and SSE for standard Euclidean k-means. Maintain one label per point and $K$ centroid vectors.
+1. **Seed.** Choose $K$ starting centers and a rule for equal distances.
+2. **Assign.** Put each point with its nearest current center.
+3. **Update.** Average the coordinates of the points in each cluster. If a cluster is empty, use a declared repair such as reseeding a poorly represented point.
+4. **Repeat.** Stop when labels or centers stabilize, or at a declared limit. Report memberships, centers and SSE.
 
-1. Select $K$ initial centroids, often from the data.
-2. Assign every point to its nearest current centroid. Break ties consistently.
-3. Recompute each centroid as the coordinatewise mean of its assigned points.
-4. Repeat assignment and update until labels or centroids no longer change, or a declared tolerance/iteration limit is reached.
-5. Report the final memberships, centroids, and objective.
-
-If a cluster becomes empty, its mean is undefined. Use an explicit repair such as reinitializing it to a poorly represented point; do not divide by zero.
-
-For $I$ iterations, assignment requires $O(nKdI)$ time; updating means requires $O(ndI)$. This is usually summarized as $O(nKdI)$. Centroids and labels need $O(Kd+n)$ additional storage beyond the input.
+For $n$ points, $d$ features and $I$ iterations, checking all distances takes $O(nKdI)$ work. If you stop immediately after an update, check assignments against the final centers before reporting.
 
 ### Complete K-Means Dry Run
 
-Take A$(1,1)$, B$(2,1)$, C$(3,2)$, D$(8,8)$, E$(9,8)$, F$(10,9)$ with $K=2$. Start at $\mu_1=(1,1)$ and $\mu_2=(3,2)$. Squared Euclidean distances give the same nearest-center decisions as Euclidean distances.
+**Question.** Cluster A$(1,1)$, B$(2,1)$, C$(3,2)$, D$(8,8)$, E$(9,8)$ and F$(10,9)$ using Euclidean k-means with $K=2$. Start at $(1,1)$ and $(3,2)$. Find the stable groups and SSE.
 
-| Point | Initial squared distance to $\mu_1$ | Initial squared distance to $\mu_2$ | Assignment |
-|---|---:|---:|---|
-| A | 0 | 5 | $C_1$ |
-| B | 1 | 2 | $C_1$ |
-| C | 5 | 0 | $C_2$ |
-| D | 98 | 61 | $C_2$ |
-| E | 113 | 72 | $C_2$ |
-| F | 145 | 98 | $C_2$ |
+**Solution.** Compare squared distances to decide the nearest center. For the first assignment, C is at the second center. D is also closer to that center because its squared distances are $98$ and $61$.
 
-Update:
+| Pass | Groups after assignment | Centers after taking the means |
+|---|---|---|
+| First | AB and CDEF | $(1.5,1)$ and $(7.5,6.75)$ |
+| Second | ABC and DEF | $(2,4/3)$ and $(9,25/3)$ |
+| Third | ABC and DEF | The same centers |
 
-$$
-\mu_1=(1.5,1),\qquad
-\mu_2=((3+8+9+10)/4,(2+8+8+9)/4)=(7.5,6.75).
-$$
+For example, the first center of CDEF is $((3+8+9+10)/4,(2+8+8+9)/4)=(7.5,6.75)$. After that center moves, C's squared distances become $3.25$ and $42.8125$, so C switches to the first group. At the final centers, each group contributes squared distances $10/9,1/9,13/9$.
 
-| Point | Second squared distance to $\mu_1$ | Second squared distance to $\mu_2$ | Assignment |
-|---|---:|---:|---|
-| A | 0.25 | 75.3125 | $C_1$ |
-| B | 0.25 | 63.3125 | $C_1$ |
-| C | 3.25 | 42.8125 | $C_1$ |
-| D | 91.25 | 1.8125 | $C_2$ |
-| E | 105.25 | 3.8125 | $C_2$ |
-| F | 136.25 | 11.3125 | $C_2$ |
-
-C changes cluster because the second center moved toward the distant D-E-F group. The updated centroids become
-
-$$
-\mu_1=(2,4/3),\qquad \mu_2=(9,25/3).
-$$
-
-A further assignment gives the same clusters: A-B-C versus D-E-F. The own-center squared distances are $10/9,1/9,13/9$ in each cluster, giving final $SSE=48/9=16/3$.
+**Result.** The stable groups are **ABC** and **DEF**, with SSE $2(10+1+13)/9=16/3$.
 
 ### Initialization, K, and Limitations
 
@@ -401,6 +367,27 @@ Outputs are $K$ medoids, nearest-medoid clusters, and total cost. Maintain curre
 
 Strictly improving swaps decrease cost over a finite set of representative sets. The terminal result is locally optimal with respect to these swaps; it is not necessarily globally optimal.
 
+### K-medoids on six points
+
+**Question.** Apply k-medoids with $K=2$ to the points 2, 4, 6, 8, 10 and 12, starting with medoids 2 and 10. Assign each point, calculate the cost, and select new medoids.
+
+**Solution.** Use absolute distance and break assignment ties in favor of the smaller medoid. For example, 6 is four units from both medoids, so it goes to 2.
+
+| Point | Distance to 2 | Distance to 10 | Assigned medoid |
+|---:|---:|---:|---:|
+| 2 | 0 | 8 | 2 |
+| 4 | 2 | 6 | 2 |
+| 6 | 4 | 4 | 2 |
+| 8 | 6 | 2 | 10 |
+| 10 | 8 | 0 | 10 |
+| 12 | 10 | 2 | 10 |
+
+**Initial cost.** Add the distance from each point to its assigned medoid, $0+2+4+2+0+2=10$.
+
+**Update the representatives.** In the group $\{2,4,6\}$, using 2, 4 or 6 costs 6, 4 or 6 respectively. Choose 4. By the same check, choose 10 for $\{8,10,12\}$ at cost 4. This uses a within-cluster medoid update. A PAM swap from 2 to 4 followed by reassignment gives the same update here.
+
+**Result.** The new medoids are **4 and 10**. The final clusters are $\{2,4,6\}$ and $\{8,10,12\}$, with total cost **8**.
+
 ### Small Complete PAM Example
 
 Use $D=[1,2,3,8,9,10]$, $K=2$, absolute distance, and initial medoids 1 and 8. Assignments are $[1,2,3]$ and $[8,9,10]$, with cost $0+1+2+0+1+2=6$.
@@ -496,25 +483,6 @@ $$
 
 For this small problem, all $\binom{12}{2}=66$ representative pairs were independently enumerated. Pair $(9,10)$ has the smallest cost under the stated distance and scale. This confirms global optimality **for this instance**, beyond what PAM's stopping rule guarantees in general.
 
-### K-medoids on six points
-
-**Question.** Apply k-medoids with $K=2$ to the points 2, 4, 6, 8, 10 and 12, starting with medoids 2 and 10. Assign each point, calculate the cost, and select new medoids.
-
-**Solution.** Use absolute distance and break assignment ties in favor of the smaller medoid.
-
-| Point | Distance to 2 | Distance to 10 | Assigned medoid |
-|---:|---:|---:|---:|
-| 2 | 0 | 8 | 2 |
-| 4 | 2 | 6 | 2 |
-| 6 | 4 | 4 | 2 |
-| 8 | 6 | 2 | 10 |
-| 10 | 8 | 0 | 10 |
-| 12 | 10 | 2 | 10 |
-
-The initial cost is $0+2+4+2+0+2=10$. Among 2, 4 and 6, using 4 as the medoid gives the smallest within-group cost, $2+0+2=4$. Among 8, 10 and 12, medoid 10 also gives cost 4. After assigning again with these medoids, the groups stay the same.
-
-**Result.** The new medoids are **4 and 10**. The final clusters are $\{2,4,6\}$ and $\{8,10,12\}$, with total cost **8**.
-
 ### CLARA and CLARANS for Large Datasets
 
 PAM compares many possible medoid swaps. **CLARA** reduces this work by drawing a sample, running PAM on the sample, assigning the full dataset to those medoids, and evaluating full-data cost.
@@ -543,6 +511,10 @@ K-means and PAM start with a chosen number of groups. A hierarchy records how gr
 Hierarchical clustering organizes groups within larger groups. **Agglomerative** methods begin with singleton clusters and merge them. **Divisive** methods begin with one all-inclusive cluster and split it. Both can produce a dendrogram.
 
 A hierarchy is useful when the required number of groups is not known beforehand or when the nested structure has meaning, such as a biological taxonomy. Choosing a final flat partition still requires selecting a cut level or a target number of clusters.
+
+![Nested clusters beside a single-link dendrogram](assets/single-link-dendrogram.png)
+
+*Read the dendrogram from bottom to top. The height of a join gives its merge distance. A horizontal cut at 0.18 crosses two branches, leaving point 1 separate from the other five.*
 
 ### Agglomerative Algorithm
 
@@ -595,7 +567,9 @@ If a matrix contains **similarities**, single linkage uses the largest cross-pai
 
 ### Complete Agglomerative Example
 
-Use one-dimensional points A = 1, B = 2, C = 6, D = 10 with absolute distance and single linkage. Break equal merge-distance ties by cluster labels.
+**Question.** Use absolute distance and single linkage to cluster A = 1, B = 2, C = 6 and D = 10. Break equal merge-distance ties by cluster labels. Find the merge order and the groups at height 3.
+
+**Solution.** Start with the distances between the individual points.
 
 | | A | B | C | D |
 |---|---:|---:|---:|---:|
@@ -618,30 +592,9 @@ The intermediate matrix after the first merge is:
 | C | 4 | 0 | 4 |
 | D | 8 | 4 | 0 |
 
-A cut below height 4 but above 1 gives $\{A,B\},\{C\},\{D\}$. Because later merges tie at height 4, a requested two-cluster cut within that tied level depends on the tie convention.
+**Result.** The merge heights are **1, 4, 4**. At height 3, the groups are $\{A,B\},\{C\},\{D\}$. The two later merges happen at the same height. If exactly two groups are required, state which tied merge you apply first.
 
 The same first merge gives complete-link distances $d(AB,C)=5$ and $d(AB,D)=9$, so complete linkage next merges C-D at 4. Average-link distances are 4.5 and 8.5, also making C-D the next merge. Linkage can therefore change the hierarchy even with identical starting distances.
-
-### Time, Space, and Limitations
-
-A dense proximity matrix uses $O(n^2)$ space. A naive implementation can take $O(n^3)$ time: approximately $n$ merge steps, each searching or updating a matrix of quadratic size. Some implementations reduce this to $O(n^2\log n)$ or better for particular linkages.
-
-Traditional agglomerative merging is irreversible. An early mistaken merge is not later split. Different linkages can chain groups, break large groups, or favor globular shapes. The method does not generally find a global optimum over all hierarchies. Its usefulness depends on the distance, linkage, and interpretation of the resulting tree.
-
-### Divisive Clustering with a Minimum Spanning Tree
-
-A **minimum spanning tree (MST)** connects every object, has no cycles, and minimizes the total edge weight in a weighted connected graph.
-
-To build an MST using the procedure introduced in the course:
-
-1. Start with any one vertex in the tree.
-2. Find the smallest-weight edge joining a vertex already in the tree to one outside it.
-3. Add the outside vertex and this edge.
-4. Repeat until all vertices have been included.
-
-To obtain a divisive hierarchy, start with the whole MST and repeatedly remove a largest remaining edge. Each removal splits one connected component. Stop after $K-1$ removals for $K$ clusters, or continue to singleton components. Equal-weight choices require a tie policy.
-
-For A=1, B=2, C=6, D=10, an MST is A-B with weight 1, B-C with weight 4, and C-D with weight 4. Removing C-D first yields AB-C versus D. Removing B-C next yields AB, C, and D. Removing A-B finishes with four singletons. The hierarchy is related to single-link clustering, with tie choices explaining different binary representations at equal heights.
 
 ### Worked 2026 Agglomerative Question
 
@@ -692,6 +645,27 @@ One valid ordering of equal-distance merges is:
 | 11 | The two remaining clusters | 40.049969 | All twelve records |
 
 **Result.** The final merge connects records 11 and 8. A cut between heights 30.066593 and 40.049969 gives the two clusters listed in Section 5. Their agreement with the PAM result is specific to this dataset and convention; hierarchical clustering and PAM do not generally agree.
+
+### Time, Space, and Limitations
+
+A dense proximity matrix uses $O(n^2)$ space. A naive implementation can take $O(n^3)$ time: approximately $n$ merge steps, each searching or updating a matrix of quadratic size. Some implementations reduce this to $O(n^2\log n)$ or better for particular linkages.
+
+Traditional agglomerative merging is irreversible. An early mistaken merge is not later split. Different linkages can chain groups, break large groups, or favor globular shapes. The method does not generally find a global optimum over all hierarchies. Its usefulness depends on the distance, linkage, and interpretation of the resulting tree.
+
+### Divisive Clustering with a Minimum Spanning Tree
+
+A **minimum spanning tree (MST)** connects every object, has no cycles, and minimizes the total edge weight in a weighted connected graph.
+
+To build an MST using the procedure introduced in the course:
+
+1. Start with any one vertex in the tree.
+2. Find the smallest-weight edge joining a vertex already in the tree to one outside it.
+3. Add the outside vertex and this edge.
+4. Repeat until all vertices have been included.
+
+To obtain a divisive hierarchy, start with the whole MST and repeatedly remove a largest remaining edge. Each removal splits one connected component. Stop after $K-1$ removals for $K$ clusters, or continue to singleton components. Equal-weight choices require a tie policy.
+
+For A=1, B=2, C=6, D=10, an MST is A-B with weight 1, B-C with weight 4, and C-D with weight 4. Removing C-D first yields AB-C versus D. Removing B-C next yields AB, C, and D. Removing A-B finishes with four singletons. The hierarchy is related to single-link clustering, with tie choices explaining different binary representations at equal heights.
 
 ### BIRCH and Clustering Features
 
@@ -762,54 +736,39 @@ A density-based cluster is a dense region separated from other dense regions by 
 
 ### Neighborhoods, Core Points, Border Points, and Noise
 
-Define
+A point's **neighborhood** is everything within distance $\varepsilon$, including the point itself and points exactly on the boundary. MinPts is the minimum number of points needed to be core.
 
-$$
-N_{\varepsilon}(p)=\{q\in D:d(p,q)\le\varepsilon\}.
-$$
-
-In this chapter, the neighborhood **includes the point itself**, the radius boundary is included, and a point is core when the neighborhood contains **at least** MinPts objects.
-
-| Point type | Condition | Role |
+| Point type | How to tell | What happens |
 |---|---|---|
-| Core | $\lvert N_{\varepsilon}(p)\rvert\ge\text{MinPts}$ | Can expand a cluster |
-| Border | Not core, but lies within $\varepsilon$ of at least one core point | Joins a cluster without expanding it |
-| Noise | Neither core nor border | Remains outside the discovered clusters |
+| **Core** | At least MinPts points in its neighborhood | Adds its neighbors to the cluster |
+| **Border** | Too few neighbors to be core, but within reach of a core point | Joins the cluster without growing it |
+| **Noise** | Too few neighbors to be core and no core point nearby | Stays outside the clusters |
 
-A point can be provisionally marked noise before a nearby core point is processed. If later reached from a core point, it becomes a border member. Noise labels during scanning are therefore provisional.
+A point marked noise early can become border when a core point reaches it later.
 
 ### Density Reachability and Connectivity
 
-Point $q$ is **directly density-reachable from $p$** if $q\in N_{\varepsilon}(p)$ and $p$ is core. The core requirement applies to the **starting point**. This relation need not be symmetric: a border point can be reached from a core point without being able to expand back toward it.
+| Term | How to read it |
+|---|---|
+| **Directly reachable** | One step from a core point to any point in its neighborhood |
+| **Reachable** | A chain of those steps. Each step starts at a core point, and the final point can be border. |
+| **Connected** | One starting point can reach both points. Two border points can belong to the same region even if they are far apart. |
 
-Point $q$ is **density-reachable from $p$** if there is a chain starting at $p$ and ending at $q$, with every next object directly reachable from its predecessor. Intermediate expansion points must be core; the final object may be border. Reachability is generally asymmetric.
+![Neighborhood and direct density reachability from a core point to a border point](assets/dbscan-direct-reachability.png)
 
-Points $p$ and $q$ are **density-connected** if some object $o$ can density-reach both. This relation is symmetric. A border point may belong to the same cluster as another distant border point because both are reachable from the core region; they need not lie within $\varepsilon$ of each other.
-
-![Neighborhood and direct density reachability: the starting core point can reach a border point, while the reverse expansion need not hold.](assets/dbscan-direct-reachability.png)
-
-*For MinPts = 4 including self, p is core and q is border; expansion is possible from p to q.*
-
-A density-based cluster is a nonempty connected group maximal under the relevant density-reachability rule: once a core point is included, all points reachable from it must be included. Core points linked through chains of core points form the stable dense backbone. Border points are attached to that backbone.
+*With MinPts = 4 including self, core point p can reach border point q in one step. Expansion from q stops.*
 
 ### DBSCAN Algorithm
 
-**Inputs:** data, distance function, $\varepsilon$, MinPts, and the self-count/boundary conventions. **Outputs:** cluster labels and noise labels. Maintain visited flags, labels, and a queue or set of points awaiting neighborhood expansion.
+1. **Visit a point and count its neighbors.** If it is core and unassigned, start a cluster.
+2. **Grow the cluster.** Add its neighbors. Each newly reached core adds its own neighbors. A border point joins, and expansion ends at that point.
+3. **Repeat.** Start from the next unvisited point. An early noise mark can change if a core reaches the point later.
 
-1. Select an unvisited point $p$ and mark it visited.
-2. Retrieve $N_{\varepsilon}(p)$.
-3. If $p$ is not core, mark it provisionally noise if unassigned, and continue to another unvisited point.
-4. If $p$ is core, create a cluster and place its neighbors in an expansion queue.
-5. Remove a queued point $q$. If unvisited, visit it and retrieve its neighborhood. If it is core, add its not-yet-expanded neighbors to the queue.
-6. If $q$ has no cluster label, or has only a provisional noise label, assign it to the current cluster.
-7. Continue until the expansion queue is exhausted.
-8. Resume the outer scan. Terminate when every point has been visited and all expansions have completed.
-
-Border points join the cluster but do not expand it. A chain consisting only of border points cannot merge two dense regions. A border object within reach of two otherwise separate core components can be assigned to whichever component processes it first; it does not make their core components merge.
+If a border point touches two separate core regions, it can join whichever one reaches it first. A border point cannot link the two regions because it never expands a cluster.
 
 ### Complete DBSCAN Dry Run
 
-Use one-dimensional Euclidean distance, $\varepsilon=1$, MinPts = 4, and include each point itself:
+**Question.** Classify each point as core, border or noise and find the clusters. Use one-dimensional Euclidean distance, $\varepsilon=1$ and MinPts = 4, including each point itself.
 
 ```text
 A=0, B=0.4, C=0.8, D=1.2, E=2.1,
@@ -867,52 +826,23 @@ A simple implementation that checks each point against every other point require
 
 ### OPTICS: Density Structure Across Scales
 
-**OPTICS**, Ordering Points To Identify the Clustering Structure, uses MinPts and a maximum neighborhood radius to produce an ordering and reachability information. It does not directly return one compulsory flat clustering.
+**OPTICS** orders points by how easily they can be reached in dense regions. A plot of those values can show several density scales.
 
-For a point p with enough neighbors, its **core distance** is the distance to its MinPts-th nearest point including self. Otherwise it is undefined at the maximum radius. A candidate reachability distance for q from a processed core p is
+For core point $p$, its **core distance** is the distance to its MinPts-th neighbor, including itself. A neighbor $q$ receives candidate reachability $\max(\operatorname{coreDist}(p),d(p,q))$. Keep the best value seen for each point and visit the smallest value next. Restart when there are no queued points.
 
-$$
-\operatorname{reach}(q\mid p)=\max(\operatorname{coreDist}(p),d(p,q)).
-$$
-
-This differs from a raw geometric distance: a very close q still inherits the density scale needed to make p core.
-
-1. Select an unprocessed point, record it in the output order, and retrieve its neighbors.
-2. If it is core, calculate candidate reachability values for unprocessed neighbors.
-3. Keep the smallest candidate value found for each neighbor in a priority queue.
-4. Process the queued point with the smallest reachability, append it to the ordering, and update its neighbors if it is core.
-5. When the queue empties, restart with an unprocessed point.
-6. Stop when every point has an output position. Analyze the reachability plot or apply a declared extraction rule to obtain clusters.
-
-For points $[0,0.2,0.4,3,3.2,3.4]$, MinPts=3, and maximum radius 1, start at 0. Its neighborhood contains 0,0.2,0.4 and core distance is 0.4. Both remaining neighbors receive reachability 0.4. Process 0.2 first by a coordinate tie rule; its core distance is 0.2 and it lowers 0.4's reachability to 0.2.
-
-The first ordering segment is 0(undefined),0.2(0.4),0.4(0.2). Restart at 3 and obtain 3(undefined),3.2(0.4),3.4(0.2). A plot shows two dense segments separated by undefined starts. A distance cut between 0.4 and 1 separates the two components for these parameters.
-
-OPTICS helps inspect varying density scales but still needs parameters and a rule for extracting clusters. Runtime depends on neighborhood search and queue operations; a spatial index is not a universal guarantee of $O(n\log n)$ behavior.
+For $[0,0.2,0.4,3,3.2,3.4]$, use MinPts = 3 and maximum radius 1. At 0, the core distance is 0.4. Visiting 0.2 lowers 0.4's reachability to 0.2 because the core distance at 0.2 is 0.2. The order and reachability values are $0$ (undefined), $0.2$ (0.4), $0.4$ (0.2), then $3$ (undefined), $3.2$ (0.4), $3.4$ (0.2). A cut between 0.4 and 1 separates the two groups.
 
 ### DENCLUE: Density Functions and Attractors
 
-**DENCLUE**, DENsity-based CLUstEring, models every point's influence and sums those influences into a density function. With bandwidth $\sigma>0$, an unnormalized Gaussian influence is
+**DENCLUE** places an influence curve around each point and sums the curves to estimate density. With Gaussian influence and bandwidth $\sigma$,
 
 $$
-f_i(x)=\exp[-\|x-x_i\|^2/(2\sigma^2)],\qquad
-f(x)=\sum_if_i(x).
+f(x)=\sum_i\exp[-\|x-x_i\|^2/(2\sigma^2)].
 $$
 
-A **density attractor** is a local maximum of f. The method follows the density gradient toward attractors, retains those whose density exceeds a threshold $\xi$, and groups their attracted observations. Attractor groups can be merged when they are connected by a path whose density stays above the threshold, supporting non-globular clusters.
+Follow rising density to a local peak, called an **attractor**. Group points that reach the same valid peak. Discard peaks below the density threshold and merge groups connected by a path above that threshold.
 
-1. Choose the influence function, bandwidth, density threshold, and convergence tolerance.
-2. Organize populated spatial cells or another search structure for efficient influence evaluation.
-3. Starting from observations, ascend the density function to a local attractor.
-4. Reject attractors below the threshold; group observations reaching valid attractors.
-5. Merge attractor groups connected through sufficiently dense regions if arbitrary-shape clustering is requested.
-6. Terminate ascent by gradient/step tolerance and terminate merging when no eligible connection remains.
-
-For observations $[-1,0,1]$ and $\sigma=1$, $f(0)=1+2e^{-1/2}=2.213061$. At $x=3$, $f(3)=e^{-8}+e^{-4.5}+e^{-2}=0.146780$. The derivative at 3 is negative, so gradient ascent moves left toward the central high-density region. A threshold $\xi=1$ retains the central attractor.
-
-This is a density calculation, not a guarantee that any isolated observation is noise: a separate isolated point contributes its own kernel and must be assessed under the chosen threshold.
-
-Bandwidth controls smoothing; a large bandwidth can merge peaks and a small one can split groups. Noise threshold controls which peaks count. High-dimensional density estimation remains difficult even with a mathematical model and indexing.
+For $[-1,0,1]$ and $\sigma=1$, the density is $1+2e^{-1/2}\approx2.213$ at 0 and $e^{-8}+e^{-4.5}+e^{-2}\approx0.147$ at 3. The center peak meets a threshold of 1. A larger bandwidth smooths the density and can join peaks that were separate.
 
 ## 8. Grid Methods and High-Dimensional Clustering
 
@@ -920,43 +850,19 @@ A grid method divides attribute space into cells and analyzes cell summaries. In
 
 ### STING
 
-**STING**, STatistical INformation Grid, stores a hierarchy of rectangular spatial cells. Each cell summarizes count and numerical statistics such as mean, standard deviation, minimum, maximum, and an optional distribution type.
+**STING** stores counts and statistics for nested rectangular cells. Start at the coarse level, skip irrelevant cells, and descend into promising ones. Use finer cells or original records when a summary cannot resolve a condition.
 
-1. Define nested grid resolutions and accumulate bottom-level statistics from the data.
-2. Combine child statistics into parent summaries, preserving counts and sufficient statistics.
-3. Start a spatial/density query at a coarse level.
-4. Use the cell summaries to identify irrelevant cells and prune them.
-5. Descend only through relevant cells until reaching the desired or bottom resolution.
-6. Return connected qualifying regions; inspect original records if the summaries cannot resolve the requested condition.
-
-For a four-cell fine grid with counts $[[8,1],[7,0]]$, total count is 16. A declared dense-cell rule count≥5 retains the two cells in the first column, which share an edge and form one region.
-
-The other two cells are rejected. A coarser parent stores count 16 but cannot by itself reveal which subcells are dense, so the algorithm descends. This illustrates density querying with cell summaries; statistical-confidence queries require the corresponding stored distribution information and decision rule.
-
-Counts add and parent means use count-weighted averages. Grid boundaries limit shape accuracy, and results depend on resolution. Building statistics is typically linear in the number of input records for fixed dimensionality; subsequent traversal depends on visited cells. A fine grid in many dimensions can itself be huge.
+For fine-cell counts $[[8,1],[7,0]]$ and minimum density count 5, the two cells in the first column meet the threshold and share an edge. The parent count of 16 alone cannot tell you which cells qualify. Counts add across children. A parent mean weights child means by count. Grid resolution controls the detail you can recover.
 
 ### CLIQUE and the Connection to Apriori
 
-**CLIQUE**, CLustering In QUEst, finds dense connected grid units in selected attribute subspaces. Different groups can exist in different subsets of attributes.
+**CLIQUE** searches for dense cells in subsets of the attributes. Bin each dimension, join dense cells into candidates with more dimensions, and prune any candidate with a sparse projection. At a shared threshold, a cell cannot contain more points than its projection. Join dense cells sharing a face to form a cluster.
 
-1. Discretize each dimension into a declared grid.
-2. Count one-dimensional units and retain those meeting the fixed density threshold.
-3. Join compatible dense units into higher-dimensional candidates.
-4. Prune a candidate if any of its lower-dimensional projections is not dense.
-5. Count the surviving candidates, retain dense units, and repeat until no extension remains.
-6. Within each retained subspace, connect dense units sharing a face and return maximal connected regions with compact descriptions.
-
-The pruning principle matches association support: a multidimensional cell's records are a subset of the records in each projection, so projection counts cannot be smaller. This requires compatible grids and the same count/fraction threshold in the compared projections.
-
-For six points $(0.1,0.1),(0.2,0.2),(0.3,0.3),(0.7,0.7),(0.8,0.8),(0.9,0.9)$, use intervals Low=$[0,0.5)$ and High=$[0.5,1]$, and minimum count 2. In both x and y, Low and High have count 3. Four two-dimensional candidates survive projection pruning.
-
-Their counts are Low/Low=3, Low/High=0, High/Low=0, High/High=3. Retain the two diagonal cells. They do not share a face, so they form two clusters. There is no higher dimension to extend, so terminate. An unrelated third attribute can be omitted from this useful x-y subspace.
-
-CLIQUE joins the course's grid, density, discretization, and Apriori ideas. It avoids assuming every dimension is relevant, but the number of possible subspaces can still grow exponentially, grid choice affects boundaries, and one density threshold can struggle with unequal densities. Reporting every overlapping subspace cluster may create redundant results.
+Take six points $(x,x)$ with $x$ in $\{0.1,0.2,0.3,0.7,0.8,0.9\}$. Use Low $=[0,0.5)$, High $=[0.5,1]$ and minimum count 2. Each 1-D bin has count 3, so all four 2-D candidates survive pruning. Low/Low and High/High have count 3. The other cells have count 0. The two dense cells meet only at a corner, so they form separate clusters. Searching many subspaces can still be expensive.
 
 ## 9. Outlier Detection
 
-Outlier detection scores or identifies observations inconsistent with a specified model of ordinary behavior. It is closely related to clustering, but its objective is to understand exceptions rather than only summarize groups.
+**Outlier detection flags observations that are unusual for a stated baseline.** In fraud screening, several small payments in a minute may be unusual together, even when each amount looks ordinary. Keeping that burst for review can reveal a pattern that would be lost by treating it as noise.
 
 ### Types, Learning Settings, and Challenges
 

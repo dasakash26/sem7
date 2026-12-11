@@ -1,42 +1,26 @@
 # Chapter 5. Classification and Prediction
 
-The preceding chapter discovered relationships without designating one target attribute. Classification instead learns from examples whose correct categories are already known.
-
-The learned relationship is then used to label previously unseen objects. A bank can learn from transactions labeled legitimate or fraudulent; a news service can learn to assign stories to sports, finance, or weather.
+A classifier learns from examples with known labels and predicts a label for a new case. For example, it can learn from past purchases to predict whether a new customer will buy a computer.
 
 ## At a glance
 
-| Focus | Core idea | Check before solving |
+| Method | What to remember | Worked example |
 |---|---|---|
-| [**Trees and KNN**](#3-decision-trees-and-recursive-partitioning) | Choose tests recursively or vote among nearby labeled cases. | Weight child impurities by their sample counts. |
-| [**Bayes**](#8-bayesian-classification) | Combine priors and class-conditional likelihoods. | Check smoothing and the conditional-independence assumption. |
-| [**Evaluation**](#13-confusion-matrices-and-evaluation-measures) | Count TP, FP, TN and FN before calculating metrics. | Accuracy can hide minority-class failure. |
-| [**ROC**](#15-roc-curves-and-auc) | Sweep a score threshold to trade TPR against FPR. | Move tied scores together; ROC axes are FPR then TPR. |
+| [KNN](#2-distance-based-classification-and-knn) | Measure distance, pick the nearest $K$, and vote. | [What happens at a distance tie?](#knn-when-several-points-tie) |
+| [Decision trees](#3-decision-trees-and-recursive-partitioning) | Split into purer groups and repeat inside each mixed branch. | [Object Table](#5-complete-decision-tree-example-object-table) · [Buys Computer](#6-complete-decision-tree-example-buys-computer) |
+| [Naive Bayes](#naive-bayes-algorithm-and-assumption) | For each class, multiply its prior by the feature likelihoods. | [Classify a basket](#complete-categorical-example) |
+| [Belief networks](#bayesian-belief-networks) | Use the graph to decide which probability tables to read. | [Infer rain from a wet road](#bayesian-belief-networks) |
+| [Evaluation](#13-confusion-matrices-and-evaluation-measures) | Precision starts from predicted positives. Recall starts from actual positives. | [Calculate accuracy, precision, recall and F1](#accuracy-precision-recall-and-f1) |
 
 ## 1. The Classification Problem
 
-A **training record** contains predictor attributes and a known **class label**. A classifier learns a model $f$ that maps an attribute vector $x$ to a class:
+**Classification** predicts a category, such as whether a customer buys a computer. **Regression** predicts a number, such as how much the customer spends. Both can learn from labeled records, so both are examples of **supervised learning**. In clustering, the input has no supplied group labels.
 
-$$
-\hat y=f(x).
-$$
+1. **Train** on labeled records. Fit both preprocessing and the model on this data.
+2. **Validate** to choose settings such as $K$ or tree depth.
+3. **Test** the selected model on untouched records to estimate performance on new cases.
 
-The hat indicates a predicted value. Learning from known labels is **supervised learning**. **Classification** predicts a discrete category. **Numeric prediction**, commonly formulated as regression, predicts a numerical value.
-
-Predicting “buys a computer: yes/no” is classification; predicting the amount spent is numeric prediction. Clustering differs because the groups are discovered without supplied class labels.
-
-Model construction and model evaluation serve different purposes:
-
-1. Select the predictor attributes and target class; clean and encode the data.
-2. Separate data for training and evaluation.
-3. Fit preprocessing parameters and the classifier using training data.
-4. Choose model settings using validation data or cross-validation within the training data.
-5. Evaluate the selected model on an untouched test set.
-6. Apply the model to genuinely new records.
-
-The test set estimates generalization. Training accuracy only measures how well the model fits observations it has already seen. Repeatedly selecting settings using the final test set makes that estimate optimistic.
-
-Missing values, noise, irrelevant attributes, incompatible scales, imbalance, and the cost of different errors influence model quality. The class label must not be used as an input feature when predicting an unknown class.
+Keep the target label out of the input features. Otherwise the model gets information that would be unavailable at prediction time.
 
 ### Families of Classification Methods
 
@@ -63,18 +47,43 @@ If income is measured in rupees and age in years, income can dominate this calcu
 
 ### K-Nearest Neighbors Algorithm
 
-**KNN** is a nonparametric, instance-based method: it stores labeled training examples and postpones most prediction work until a query arrives. It does not fit a fixed-form boundary during ordinary training.
+KNN stores the training examples and does most of its work when a new record arrives.
 
-**Inputs:** training vectors and labels, query $x$, integer $K$ with $1\le K\le n$, distance function, and a tie rule. **Output:** predicted class and optionally the neighborhood vote fractions.
+1. **Measure** the distance from the new record to each labeled record.
+2. **Pick** the $K$ closest. State how you break distance ties at the cutoff.
+3. **Vote** using their labels. Predict the class with the most votes and break any vote tie by your declared rule.
 
-1. Store the prepared training records.
-2. Calculate the distance from $x$ to every training record.
-3. Select the $K$ records with the smallest distances.
-4. Count $C_i$, the selected neighbors from class $i$.
-5. Compute the vote fraction $C_i/K$ for each class.
-6. Return the class with the largest vote fraction. Apply the declared tie rule if necessary.
+A vote fraction tells you how many selected neighbors chose a class. Its accuracy as a probability estimate requires separate checking.
 
-The maintained information during prediction is the set of nearest records and the counts for their classes. The process terminates after the nearest $K$ have been selected and voted. A vote fraction is local class support, not automatically a calibrated probability.
+### Choosing K and Understanding the Tradeoffs
+
+| Choice | Effect |
+|---|---|
+| Small $K$ | Follows local detail and is sensitive to noisy labels. |
+| Large $K$ | Smooths predictions and can include distant neighbors or favor the majority class. |
+| Odd $K$ | Prevents a two-class equal-vote tie with equal weights. Ties at the distance cutoff still need a rule. |
+
+Choose $K$ on validation data. KNN fits flexible boundaries with little fitting work, but stores the training data and can be slow at prediction. For $n$ records and $d$ features, checking every distance takes $O(nd)$ work per query. Scaling is important when one feature's units would otherwise dominate the distance.
+
+### KNN when several points tie
+
+**Question.** Classify $(4,4)$ with $K=3$ using the following training points.
+
+| Point | Coordinates | Class |
+|---|---|---|
+| A | (2, 4) | Yes |
+| B | (4, 6) | Yes |
+| C | (4, 2) | No |
+| D | (6, 4) | No |
+| E | (5, 5) | Yes |
+
+**Solution.**
+
+1. **Measure.** E is $\sqrt{1^2+1^2}=\sqrt2$ away. A, B, C and D are each $2$ away.
+2. **Pick three neighbors.** E takes the first place. Four points tie for the last two places. Using the printed order gives A and B.
+3. **Vote.** E, A and B all vote Yes.
+
+**Result.** With row-order ties, E, A and B vote **Yes**. The question gives no tie rule. Choosing C and D from the tied points would give two No votes and change the prediction to **No**.
 
 ### Worked KNN Example
 
@@ -98,34 +107,6 @@ $$
 $$
 
 **Result.** The predicted class is **Red**. The A/E tie does not affect this result because both are Red. These are stored training observations and one new query; the vote alone is not a test accuracy estimate.
-
-### Choosing K and Understanding the Tradeoffs
-
-For $K=1$, one nearby example determines the label, which makes the classifier sensitive to noise. Increasing $K$ smooths decisions but can include distant observations and favor a large class. Select $K$ by validation rather than choosing it after inspecting test results.
-
-Use $K=1$ as a baseline. The heuristic $K<\sqrt n$ suggests starting candidates, not an optimal value. An odd $K$ avoids a two-class vote tie when all selected votes have equal weight, but does not resolve all multiclass or distance ties.
-
-Advantages include a simple mechanism, flexible decision boundaries, and little conventional fitting. Limitations include memory use, slow prediction, sensitivity to irrelevant dimensions and scale, and performance loss in high-dimensional spaces. Data compression can reduce storage but may remove useful neighborhood information.
-
-With brute-force distance computation, one query needs $O(nd)$ arithmetic work. Fully sorting the distances adds $O(n\log n)$; maintaining only the closest $K$ can avoid a full sort.
-
-Storing the data requires $O(nd)$ space. “No training time” means no substantial parameter fitting in the basic method; storing, preprocessing, and indexing data still require work.
-
-### KNN when several points tie
-
-**Question.** Classify $(4,4)$ with $K=3$ using the following training points.
-
-| Point | Coordinates | Class |
-|---|---|---|
-| A | (2, 4) | Yes |
-| B | (4, 6) | Yes |
-| C | (4, 2) | No |
-| D | (6, 4) | No |
-| E | (5, 5) | Yes |
-
-**Solution.** Use Euclidean distance. Point E has distance $\sqrt{1^2+1^2}=\sqrt2$. Each of A, B, C and D has distance $2$. E must be selected, but there is a four-way tie for the remaining two places. Break ties by the printed row order to select A and B.
-
-**Result.** With row-order ties, E, A and B vote **Yes**. The question gives no tie rule. Choosing C and D from the tied points would give two No votes and change the prediction to **No**.
 
 ## 3. Decision Trees and Recursive Partitioning
 
@@ -166,21 +147,20 @@ For (No, Married, 80K), follow Refund=No and then Married, reaching **No**; the 
 
 ### Hunt's Algorithm
 
-Let $D_t$ denote the training records that reach node $t$. The algorithm maintains the tree, the current subset at each node, and the remaining candidate tests.
+**Build the tree one node at a time.** Start with all the records at the root.
 
-**Inputs:** labeled training set, legal attribute tests, split-selection measure, stopping rules, and default/tie policy. **Output:** a class-labeled decision tree.
+1. **Stop at a pure node.** If every record has the same class, use that class as the leaf label.
+2. **Stop when there is no useful split.** Predict the node's majority class. An empty child uses a default such as the parent's majority class.
+3. **Otherwise split and repeat.** Choose the best legal test, send each record to the appropriate child, and run the same steps at each child.
 
-1. Create a root containing the training data.
-2. If $D_t$ contains only one class, make $t$ a leaf with that class.
-3. If $D_t$ is empty, use a default class, normally the parent's majority class.
-4. If records cannot be usefully distinguished by the available attributes, stop and use the majority class of $D_t$.
-5. Otherwise evaluate candidate tests and select the best permitted split.
-6. Partition $D_t$ according to the test, create children, and recursively apply the same procedure to each child.
-7. Stop when every active branch has reached a terminal condition.
+Identical feature values with different labels cannot be separated by another test on those features.
 
-When identical predictor values have different labels, no attribute test can separate those examples. Majority labeling is needed rather than infinite recursion.
-
-Hunt's framework underlies several tree methods. ID3 uses information gain; C4.5 uses gain ratio in its selection procedure; CART commonly uses Gini for classification and binary splits. SLIQ and SPRINT are also named as scalable tree approaches using Gini.
+| Tree method | Split criterion |
+|---|---|
+| ID3 | Information gain |
+| C4.5 | Gain ratio with selection safeguards |
+| CART | Commonly Gini for classification, with binary splits |
+| SLIQ and SPRINT | Scalable tree construction using Gini |
 
 ### Attribute Test Conditions
 
@@ -198,17 +178,15 @@ Static discretization creates intervals before induction. Node-specific threshol
 
 ### Explain the tree's geometry before calculating gain
 
-An ordinary numerical split $x_j\le t$ cuts perpendicular to one feature axis. Several splits form rectangular regions: the path $x_1\le3$ followed by $x_2>5$ describes their intersection. A leaf gives the same class prediction throughout its region, so a deeper tree can approximate a curved boundary with many small regions.
+A test on one numerical feature cuts across that feature's axis. Several tests make smaller regions, each with one prediction. For example, a path requiring $x_1\le3$ and $x_2>5$ covers only records that satisfy both tests.
 
-A strictly increasing transformation preserves each feature's order and therefore the set of attainable partitions for an ordinary threshold tree; the numerical thresholds change.
-
-Trees generally need no scaling for this reason, whereas KNN distances can change substantially. This argument assumes ordinary threshold splits and ignores finite-precision or implementation-specific binning effects.
-
-Deeper trees can fit training labels more closely but create tiny leaves with unstable estimates. Discuss depth, minimum leaf size and pruning alongside split impurity; choosing the largest training gain alone does not control generalization.
+Ordinary threshold trees usually need no scaling. A strictly increasing transformation preserves the feature order and therefore the possible partitions. Deep trees can create tiny regions that fit noise, so check depth and leaf size alongside impurity.
 
 ## 4. Impurity and Split Selection
 
-Let $p(j\mid t)$ be the proportion of records at node $t$ belonging to class $j$. A pure node contains one class. An impure node mixes classes.
+A split is useful when it makes the classes easier to tell apart. A **pure** group has just one class. **Impurity** measures how mixed the labels are. To compare splits, calculate each child's impurity, weight it by the number of records it holds, and subtract the result from the parent's impurity.
+
+Let $p(j\mid t)$ be the fraction of records at node $t$ in class $j$.
 
 ### Gini Index
 
@@ -417,7 +395,7 @@ The parent-entropy calculation also answers 2025 Q4(c). The reason Color is best
 | 7 | Middle | Low | No | Excellent | No |
 | 8 | Youth | High | Yes | Fair | No |
 
-**Solution.** There are four Yes and four No labels, so $H(D)=1$.
+**Solution.** There are four Yes and four No labels. Parent entropy is $-2(1/2)\log_2(1/2)=1$. For Age, only Youth has mixed labels. Its three records give it weight $3/8$, so Age leaves $3/8$ of the Youth entropy.
 
 | Attribute | Class counts in children (Yes, No) | Weighted child entropy | Gain |
 |---|---|---:|---:|
@@ -428,14 +406,14 @@ The parent-entropy calculation also answers 2025 Q4(c). The reason Color is best
 
 Age has maximum gain. Senior becomes Yes and Middle becomes No. Youth contains IDs 2, 5, and 8. On that subset, Student = No contains the single Yes record; Student = Yes contains both No records. Its gain is 0.918296, making both children pure. Income and Credit rating also perfectly split this subset; choose Student as the stated tie rule.
 
-```text
-Age
-  Senior -> Yes
-  Middle -> No
-  Youth  -> Student
-              No  -> Yes
-              Yes -> No
-```
+~~~mermaid
+flowchart TD
+    Age[Age] -->|Senior| Y1[Buys computer]
+    Age -->|Middle| N1[Does not buy]
+    Age -->|Youth| Student[Student?]
+    Student -->|No| Y2[Buys computer]
+    Student -->|Yes| N2[Does not buy]
+~~~
 
 **Result.** The root is Age, and the tree shown above fits all eight training records. Estimate generalization on separate records. Attribute usefulness is conditional: Student has zero gain at the root but is useful after restricting the data to Youth.
 
@@ -459,23 +437,15 @@ $P(C_j)$ is the prior, $P(x\mid C_j)$ the likelihood, and $P(C_j\mid x)$ the pos
 
 ### Naive Bayes: Algorithm and Assumption
 
-**Naive Bayes** assumes features are conditionally independent **given the class**:
+**Naive Bayes scores each class by asking how common the class is and how likely the observed features are in it.** It treats those features as independent once the class is fixed, so their likelihoods can be multiplied.
 
 $$
 P(x\mid C_j)=\prod_{f=1}^{d}P(x_f\mid C_j).
 $$
 
-It does not assume that all features are independent without conditioning. The approximation is useful because estimating one joint distribution over many features requires far more observations than estimating separate class-conditional feature distributions.
+The product combines the likelihood for each of the $d$ features in record $x$. Estimate the prior and feature likelihoods from labeled data, multiply them for each class, and pick the highest score. Divide each score by the sum of the scores when you need posterior probabilities.
 
-1. From labeled training data, estimate the class priors.
-2. For each class and feature, estimate the conditional distribution.
-3. For categorical values, use frequencies, with smoothing when appropriate.
-4. For a new record, calculate each class's prior multiplied by its feature likelihoods.
-5. Select the maximum score; normalize scores if posterior estimates are required.
-
-Maintain class counts and class-feature counts, or numerical distribution parameters. Training ends after parameter estimation; prediction ends after all class scores have been compared.
-
-For categorical inputs, basic counting takes $O(nd)$ work and one prediction takes $O(cd)$ for $c$ classes. Correlated features can double-count evidence, and smoothing does not fix a wrong independence assumption.
+This works with fewer counts than a full joint table. Closely related features can count the same evidence twice. Smoothing helps with zero counts.
 
 ### Complete Categorical Example
 
@@ -514,19 +484,30 @@ This is a density, not a discrete probability at exactly one real value. A zero 
 
 ### Bayesian Belief Networks
 
-A **Bayesian belief network** represents conditional dependencies by a directed acyclic graph. Each node stores a distribution conditioned on its parents:
+A **Bayesian belief network** uses arrows to show which variables a probability table depends on. The arrows have a direction and cannot form a cycle. Read each table by fixing the values of the nodes pointing into it, called its **parents**.
 
-$$
-P(X_1,\ldots,X_d)=\prod_fP(X_f\mid\operatorname{Parents}(X_f)).
-$$
+~~~mermaid
+flowchart LR
+    R[Rain] --> W[Wet road]
+    R --> U[Umbrella]
+~~~
 
-Read a node's probability table by fixing the values of its parents first. For example, a WetRoad table has one row for Rain=yes and one for Rain=no. To explain a prediction, state which values were observed, which stay unknown, and which table entries the evidence selects.
+For this graph, multiply $P(R)P(W\mid R)P(U\mid R)$ to get a joint probability. Once Rain is known, Wet road and Umbrella are independent in this model. Naive Bayes uses the same idea with the class as the parent of every feature.
 
-For Rain→WetRoad and Rain→Umbrella, the factorization is $P(R)P(W\mid R)P(U\mid R)$. The graph states that WetRoad and Umbrella are independent conditional on Rain, not necessarily independent marginally. Naive Bayes is a special structure with Class as the parent of each feature.
+**Question.** On 20% of days it rains. The road is wet on 90% of rainy days and 10% of dry days. If the road is wet, what is the probability that it rained? The umbrella was not observed.
 
-To classify, enter observed feature values, combine the factors, sum over hidden variables, and compare target posteriors. With a known graph and fully observed data, conditional tables can be estimated by counts.
+**Solution.** Work through both ways the road can be wet. Multiply down each case, then add the two results.
 
-Hidden values can require iterative estimation, and learning the graph is a separate search problem. More expressive dependency structures need more parameters and can make inference expensive.
+| Case | Chance of the case | Chance of wet road in that case | Joint chance |
+|---|---:|---:|---:|
+| Rain | 0.20 | 0.90 | 0.18 |
+| No rain | 0.80 | 0.10 | 0.08 |
+
+The road is wet with probability $0.18+0.08=0.26$. Of those wet-road cases, the rain cases contribute $0.18$. The unobserved umbrella can be summed out because its conditional probabilities add to 1.
+
+**Result.** $P(\text{Rain}\mid\text{Wet road})=0.18/0.26=9/13\approx69.2\%$.
+
+In larger networks, combine the relevant tables, sum over unobserved variables, then normalize. The graph can model useful feature dependencies, at the cost of more parameters and potentially slower inference.
 
 ## 9. Rule-Based and Frequent-Pattern Classification
 
@@ -536,37 +517,19 @@ For the earlier Object Table tree, one rule is Color=Red ∧ Weight=Light → Sh
 
 ### Sequential Covering
 
-A basic separate-and-conquer rule learner operates as follows:
+**Grow a rule, remove the cases it explains, then repeat.** Choose a target class and add conditions while they improve the rule. Prune weak conditions, save the rule and remove the target-class records it correctly covers. Stop when few positives remain or no useful rule can be added. Use a default class for unmatched records.
 
-1. Select a target class and initialize the uncovered training examples.
-2. Grow a rule by adding conditions that improve a declared quality measure.
-3. Stop growing when the rule is sufficiently accurate or no useful refinement remains.
-4. Prune conditions using validation evidence to reduce overfitting.
-5. Add the rule and remove the target-class examples it correctly covers, under the learner's declared covering policy.
-6. Repeat while enough uncovered positives remain; then add a default prediction.
-
-Different algorithms use different quality measures and removal policies, so these details must be specified for a numerical trace. On the Object Table, Color=Blue → Shelf 2 covers IDs 2,5,8; Color=Green → Shelf 3 covers 3,6,9; Red/Light → Shelf 1 covers 1,10; Red/Heavy → Shelf 4 covers 4,7.
-
-These four rules account for every record and terminate. They fit training examples; their validation quality must be assessed separately.
+In the Object Table, Color = Blue → Shelf 2 covers records 2, 5 and 8. Color = Green → Shelf 3 covers 3, 6 and 9. Red/Light and Red/Heavy cover the remaining records. Check rule quality on held-out data.
 
 ### Classification by Association
 
-**Class association rules** restrict the consequent of an association rule to a designated class. Mine frequent condition-class combinations, test support and confidence, rank or combine the surviving rules, and supply a default class.
+A **class association rule** puts the class on the right. If four of ten customers buy bread and three of those are HighValue, Bread → HighValue has support $3/10$ and confidence $3/4$.
 
-For ten customers, suppose four satisfy Bread=Yes and three of those are HighValue. Bread=Yes → HighValue has class-rule support $3/10$ and confidence $3/4$. If Milk=Yes → LowValue also matches a query, the classifier needs an explicit precedence or voting scheme. Merely generating both rules does not define a classifier.
+1. **Mine** rules that meet support and confidence thresholds.
+2. **Rank** by confidence, then support. Choose which rules to retain using their coverage and error.
+3. **Predict** with the first matching rule in an ordered list, or combine votes under a stated policy. Use a default class if no rule matches.
 
-A typical classification-by-association workflow builds a decision list in four steps.
-
-1. **Mine rules.** Generate class association rules that meet support and confidence thresholds.
-2. **Rank rules.** Sort by confidence, then support, with a stable tie rule.
-3. **Build the list.** Add ranked rules while accounting for which training records each rule covers.
-4. **Choose a stopping point.** Select a prefix of the list and a default class based on observed training or validation error.
-
-A decision list uses the first matching rule. Other methods can combine votes from several matching rules.
-
-**Classification using frequent patterns** can also construct features rather than direct class rules. Encode $z_P(x)=1$ when pattern $P$ occurs in record $x$, and train a classifier on the resulting pattern indicators.
-
-For pattern {Bread,Milk}, a basket containing both has $z_P=1$, even if it contains additional items. Mine and select these patterns inside the training partition to avoid leaking test-label information. Too many correlated pattern features can increase cost and overfitting.
+Frequent patterns can also become features. A Bread-and-Milk indicator is 1 when a basket contains both. Learn and select these patterns on training data.
 
 ## 10. Neural Classification by Backpropagation
 
@@ -591,15 +554,12 @@ Update a weight into a unit with $w\leftarrow w+\eta\delta\times\text{input}$ an
 
 ### Training Procedure
 
-1. Choose input features, hidden topology, activation, output encoding, loss, and learning rate.
-2. Initialize weights to small nonidentical values and biases according to a declared policy.
-3. Forward-propagate a training example to compute every activation.
-4. Compare the output with its target and calculate output error signals.
-5. Propagate signals backward using the **pre-update downstream weights**.
-6. Update weights and biases, either per example or using accumulated batch gradients.
-7. Repeat epochs until a validation stopping criterion, convergence tolerance, or iteration limit is reached.
+1. **Initialize** weights to small nonidentical values. Choose a loss and learning rate.
+2. **Run forward** to compute the activations and compare the prediction with the target.
+3. **Run backward** to compute error signals using the pre-update weights.
+4. **Update** the weights and biases, then repeat. Use validation or a declared iteration limit to stop.
 
-Maintain weights, biases, activations, and gradients. Each epoch costs roughly $O(nW)$ for $W$ network connections in a basic dense implementation. Gradient descent can be sensitive to scaling, learning rate, initialization, local structure, and overfitting. Training accuracy alone does not justify a network's use.
+With $n$ examples and $W$ connections, one dense epoch costs roughly $O(nW)$. Step size and scaling affect learning, and validation helps detect overfitting.
 
 ### One Complete Forward/Backward Update
 
@@ -753,7 +713,22 @@ A true positive is a positive case correctly predicted positive. A false negativ
 | False positive rate, FPR | $FP/(FP+TN)$ | Fraction of actual negatives incorrectly flagged |
 | F1 score | $2TP/(2TP+FP+FN)$ | Harmonic combination of precision and recall |
 
-$FPR=1-\text{specificity}$. Precision conditions on **predictions**; recall conditions on the **actual positive class**. When a denominator is zero, the metric needs an explicitly declared convention rather than an unexplained division.
+$FPR=1-\text{specificity}$. **Precision** is useful when false alarms are costly. **Recall** is useful when missed positives are costly. **F1** falls when either precision or recall is low. If a denominator is zero, state how the metric is defined for that case.
+
+### Accuracy, precision, recall and F1
+
+**Question.** For $TP=40$, $TN=30$, $FP=10$, and $FN=20$, calculate accuracy, precision, recall and F1.
+
+**Solution.** Accuracy divides correct predictions by all 100 cases. Precision considers the 50 predicted positives. Recall considers the 60 actual positives. For F1, use $2TP/(2TP+FP+FN)$.
+
+**Result.**
+
+| Measure | Calculation | Value |
+|---|---:|---:|
+| Accuracy | $(40+30)/100$ | 70% |
+| Precision | $40/(40+10)$ | 80% |
+| Recall | $40/(40+20)$ | 66.67% |
+| F1 | $80/(80+10+20)$ | 72.73% |
 
 ### Worked Evaluation Example
 
@@ -781,21 +756,6 @@ FPR=5/60=8.33\%,\qquad F_1=60/75=80\%.
 $$
 
 **Result.** Overall accuracy is 85%, and the fraud miss rate is 25%. A false negative and a false positive may have very different business costs.
-
-### Accuracy, precision, recall and F1
-
-**Question.** For $TP=40$, $TN=30$, $FP=10$, and $FN=20$, calculate accuracy, precision, recall and F1.
-
-**Solution.** Accuracy divides correct predictions by all 100 cases. Precision considers the 50 predicted positives. Recall considers the 60 actual positives. For F1, use $2TP/(2TP+FP+FN)$.
-
-**Result.**
-
-| Measure | Calculation | Value |
-|---|---:|---:|
-| Accuracy | $(40+30)/100$ | 70% |
-| Precision | $40/(40+10)$ | 80% |
-| Recall | $40/(40+20)$ | 66.67% |
-| F1 | $80/(80+10+20)$ | 72.73% |
 
 ### Imbalance and Weighted Accuracy
 
