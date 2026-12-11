@@ -194,13 +194,13 @@ For each method, cover the algorithm, advantages, limitations, and practice prob
 - **(a)** Of 50 transactions, 40 contain milk, 30 contain bread, and 20 contain both. Find the support and confidence of Milk → Bread.
 - **(b)** Use FP-growth with minimum support count 3 to find all frequent itemsets.
 
-  | Transaction | Items |
-  |---|---|
-  | T1 | Cold, sore throat |
-  | T2 | Cold, fever |
-  | T3 | Cold, fever, running nose |
-  | T4 | Difficulty breathing, fever |
-  | T5 | Fever, cold, difficulty breathing |
+| Transaction | Items |
+|---|---|
+| T1 | Cold, sore throat |
+| T2 | Cold, fever |
+| T3 | Cold, fever, running nose |
+| T4 | Difficulty breathing, fever |
+| T5 | Fever, cold, difficulty breathing |
 
 ## Class Test 2
 

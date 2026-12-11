@@ -1,295 +1,49 @@
 # Chapter 2. Data Preprocessing
 
-Chapter 1 defined the intended knowledge. Data preprocessing now converts unreliable, incompatible, or unnecessarily large raw observations into a representation suitable for discovering it.
+Preprocessing turns incomplete, inconsistent or poorly scaled records into data you can compare and analyze. The operation depends on the problem. Missing values require a cleaning decision, while attributes measured on different scales may need normalization.
 
-The same cleaned retail records can later support warehouse summaries, basket rules, customer models, or customer clusters; the preparation choices depend on which task is intended.
+## 1. Data Quality and Cleaning
 
-## At a glance
+### Is the data fit for the task?
 
-| Focus | Core idea | Check before solving |
+| Dimension | What to check | Example |
 |---|---|---|
-| [**Cleaning**](#5-data-cleaning) | Repair or account for missing, noisy and inconsistent values. | Deletion and imputation change the observed distribution. |
-| [**Transformation**](#7-data-transformation) | Change scale or representation to suit the task. | Fit data-dependent rules on training data. |
-| [**Reduction**](#8-data-reduction) | Use fewer dimensions or records while preserving useful information. | High variance need not mean predictive relevance. |
-| [**Discretization**](#9-discretization) | Replace a numeric range with declared intervals. | State bin boundaries, endpoint rules and treatment of a remainder. |
-
-## 1. Begin with the data model
-
-A **data object** is an entity such as a customer, product, patient, or student. In a table, one row normally represents one object and each column represents an **attribute**.
-
-Understanding the attribute type matters because it determines which comparisons and calculations are meaningful.
-
-| Type     | Meaning                                   | Example             | What is meaningful?           |
-| -------- | ----------------------------------------- | ------------------- | ----------------------------- |
-| Nominal  | Unordered categories                      | Blood group, color  | Equality, counts, mode        |
-| Binary   | Two nominal states                        | Smoker/non-smoker   | Equality and presence/absence |
-| Ordinal  | Ordered categories with unknown gap sizes | Low, medium, high   | Ordering, median, percentiles |
-| Interval | Equal intervals but no true zero          | Celsius temperature | Differences                   |
-| Ratio    | Equal intervals and meaningful zero       | Weight, price       | Differences and ratios        |
-
-Nominal, binary, and ordinal attributes are **qualitative/categorical**; interval and ratio measurements are **quantitative/numerical**. A numerical code does not make a category quantitative: postal codes identify locations, and satisfaction scores encode ordered categories rather than measured equal gaps. A Boolean attribute is binary with true/false states.
-
-A binary attribute is **symmetric** when both states are equally important. It is **asymmetric** when the presence of one state matters more, as in whether a patient has a rare disease.
-
-A **discrete** attribute has a finite or countably infinite set of values. A **continuous** attribute can take any measured value within a range.
-
-The distinction between interval and ratio attributes is determined by the zero point. A zero Celsius reading does not indicate the absence of temperature; consequently, ratios such as $20^\circ\mathrm{C}/10^\circ\mathrm{C}$ are not meaningful. A zero weight indicates the absence of weight, so ratio comparisons are meaningful for ratio-scaled attributes.
-
-## 2. What goes wrong with raw data?
-
-Raw data usually has one or more of these problems:
-
-- **Incomplete:** required values are missing.
-- **Noisy:** values contain random error, impossible readings, or unusual observations.
-- **Inconsistent:** related fields disagree or sources use different conventions.
-- **Redundant:** the same information appears more than once.
-- **Too large:** the dataset contains more rows or attributes than the mining task needs.
-
-The five preprocessing tasks respond to these problems:
-
-```text
-Cleaning       → repair values and records
-Integration    → combine sources consistently
-Transformation → change representation or scale
-Reduction      → reduce size while preserving useful information
-Discretization → replace continuous values with intervals
-```
-
-Cleaning primarily improves quality, whereas reduction primarily improves storage and computational efficiency. Transformation may improve either compatibility or suitability for a specific algorithm.
-
-## 3. Data Quality
-
-Mining quality depends on input quality.
-
-| Dimension | Question to ask |
-|---|---|
-| Accuracy | Does the value correctly represent reality? |
-| Completeness | Are the required records and values present? |
-| Consistency | Do related values agree? |
-| Timeliness | Is the data recent enough? |
-| Believability | Is the source trustworthy? |
-| Value added | Does the data improve the decision? |
-| Interpretability | Are meaning, scale, and units clear? |
-| Accessibility | Can authorized users obtain and use it? |
-
-## 4. Descriptive Statistics
-
-### Central tendency
-
-For observations $x_1,x_2,\ldots,x_n$, the arithmetic mean is
-
-$$
-\bar{x}=\frac{1}{n}\sum_{i=1}^{n}x_i.
-$$
-
-With weights $w_i$, the weighted mean is
-
-$$
-\bar{x}_w=\frac{\sum_{i=1}^{n}w_i x_i}{\sum_{i=1}^{n}w_i}.
-$$
-
-- The **median** is the middle sorted value, or the mean of the two middle values.
-- The **mode** is the most frequent value.
-- The **midrange** is $\frac{x_{\min}+x_{\max}}{2}$.
-
-For some moderately skewed unimodal distributions, the following rough empirical approximation is used; it is not an identity:
-
-$$
-\text{mean}-\text{mode}\approx3(\text{mean}-\text{median}).
-$$
-
-### Interpreting skewness
-
-- A symmetric unimodal distribution often has coincident mean, median, and mode; symmetry alone does not guarantee a unique central mode.
-- A typical unimodal right-skewed distribution has mode $<$ median $<$ mean.
-- A typical unimodal left-skewed distribution has mean $<$ median $<$ mode.
-
-The mean is pulled toward the long tail because it is sensitive to extreme values.
-
-### Variance and standard deviation
-
-For a population of size $N$,
-
-$$
-\sigma^2=\frac{1}{N}\sum_{i=1}^{N}(x_i-\mu)^2,
-\qquad
-\sigma=\sqrt{\sigma^2}.
-$$
-
-For a sample of size $n$,
-
-$$
-s^2=\frac{1}{n-1}\sum_{i=1}^{n}(x_i-\bar{x})^2,
-\qquad
-s=\sqrt{s^2}.
-$$
-
-Variance measures squared spread; standard deviation expresses the spread in the original unit. The algebraically equivalent computational forms are
-
-$$
-s^2=\frac{\sum_i x_i^2-(\sum_i x_i)^2/n}{n-1},
-\qquad
-\sigma^2=\frac{\sum_i x_i^2}{N}-\mu^2.
-$$
-
-Keeping count, sum, and sum of squares lets partitions combine their summaries without storing every observation. For $[2,4,4,6,9]$, these are 5, 25, and 153, giving sample variance $(153-625/5)/4=7$.
-
-This is why variance and standard deviation are algebraic cube measures. Subtraction of nearly equal large numbers can lose numerical precision; stable incremental implementations are preferable for computation.
-
-### Quartiles and boxplot outliers
-
-The five-number summary is
-
-$$
-x_{\min},\ Q_1,\ \text{median},\ Q_3,\ x_{\max}.
-$$
-
-The interquartile range is
-
-$$
-\operatorname{IQR}=Q_3-Q_1.
-$$
-
-Potential outliers lie outside
-
-$$
-\left[Q_1-1.5\operatorname{IQR},\;Q_3+1.5\operatorname{IQR}\right].
-$$
-
-Always sort the data and state the quartile convention. Different software may interpolate quartiles differently.
-
-### Boxplot of ten class-test marks
-
-**Question.** Use a boxplot to identify outliers among the marks 12, 12, 15, 18, 20, 22, 25, 27, 28 and 35.
-
-**Solution.** The marks are sorted. The median is $(20+22)/2=21$. Split the data into two halves of five and take the middle value of each half. This gives $Q_1=15$ and $Q_3=27$. The interquartile range is $12$, so the lower fence is $15-1.5(12)=-3$ and the upper fence is $27+1.5(12)=45$.
-
-**Result.** All marks lie within the fences. There are **no boxplot outliers**. The five-number summary is $(12,15,21,27,35)$, so the whiskers end at 12 and 35.
-
-### Choosing a plot
-
-- Use a **histogram** to examine the shape of one numerical distribution.
-- Use a **boxplot** to compare spread and identify possible outliers.
-- Use a **scatter plot** to inspect the relationship between two variables.
-- Add a **Loess curve** when the relationship may be smooth but nonlinear.
-
-### Trimmed Means and Grouped Medians
-
-A trimmed mean sorts the observations, removes a declared fraction from each tail, and averages the remainder. For $[1,2,3,4,100]$, removing one value from each end gives mean $(2+3+4)/3=3$, compared with the untrimmed mean 22. Trimming reduces sensitivity to extremes but discards observations and needs a stated trimming rule.
-
-For grouped data, estimate the median within the median class by interpolation:
-
-$$
-\widetilde{x}=L+\frac{N/2-F}{f_m}h.
-$$
-
-$L$ is the lower boundary of the median class, $F$ is cumulative frequency before it, $f_m$ its frequency, and $h$ its width. The approximation assumes a roughly uniform distribution inside that class. For classes $[0,10),[10,20),[20,30)$ with frequencies 2,6,2, the median class is $[10,20)$ and the estimate is $10+(5-2)10/6=15$.
-
-A distribution can be unimodal, bimodal, or multimodal according to the number of peaks. A unique mode need not exist. For unequal-width histogram bins, use frequency density as height when the rectangle area is intended to represent frequency; raw heights alone would distort comparisons.
-
-### Complete Summary Example
-
-For sorted data $[2,4,4,6,9]$, $n=5$, mean $=25/5=5$, median $=4$, mode $=4$, midrange $=(2+9)/2=5.5$, and range $=7$. Squared deviations from the mean sum to $9+1+1+1+16=28$. Population variance is $28/5=5.6$; sample variance is $28/4=7$. Their square roots have the original measurement unit.
-
-A Tukey boxplot marks the median within a box from $Q_1$ to $Q_3$, extends whiskers to the most extreme observations inside the 1.5-IQR fences, and plots outside values individually. Whiskers need not reach the overall minimum and maximum when outliers exist.
-
-LOESS fits low-degree local polynomials to neighboring observations with distance-dependent weights. Its span controls how much data enter each local fit; its degree controls local flexibility. A small span can follow noise; a large span smooths more strongly. A curved scatter pattern can have weak linear correlation while still showing a strong relationship.
-
-## 5. Data cleaning
-
-![Lecture figure: cleaning, integration, reduction and transformation](assets/preprocessing-lecture-p012.png)
-
-*Read the diagram:* Each row illustrates a different operation. Choose the operation from the data problem; fitting and evaluation still require separate partitions.
-
-Cleaning handles missing values, noise, outliers, inconsistencies, and duplicates. The appropriate treatment depends on the underlying cause; no universally optimal replacement method exists.
+| Accuracy | Does the recorded value agree with reality at the precision the task needs? | Age rounded to years may suit a survey. A study of newborns may need age in days. |
+| Completeness | Are the required records and fields present? | A missing postcode matters for delivery. It may have no effect on basket counts. |
+| Consistency | Do equivalent records use compatible values and definitions? | Convert sales to a common currency before summing revenue across branches. |
+| Timeliness | Is the value current enough for its use? | Stock counts can be valid at closing time and stale for a live order. |
+| Believability | Is the source and collection procedure trustworthy? | Check whether prices came from audited receipts or a manually copied list. |
 
 ### Missing values
 
-Values may be missing because of equipment failure, misunderstanding, omission during entry, changed requirements, or deletion after a consistency check.
+First check why the value is absent. A sensor that mainly fails at high temperatures can bias the results if you discard all its missing readings.
 
-| Treatment | Suitable when | Main limitation |
+| Method | When it can help | Limitation |
 |---|---|---|
-| Ignore the tuple | Very few records are affected | Wastes data and may introduce bias |
-| Fill manually | Dataset is tiny and the value is important | Slow and not scalable |
-| Use a global constant | Missingness is itself informative | Creates an artificial category |
-| Use mean or median | Numeric attribute needs a simple estimate | Reduces natural variation |
-| Use class-specific mean | Classes have different distributions in a labeled analysis | The true class is unavailable for an unlabeled prediction; never use held-out target labels to fill inputs |
-| Predict the value | Other attributes contain strong information | The prediction may add model bias |
+| Delete incomplete rows | Few rows are affected and their omission is unlikely to bias the analysis. | Uses fewer observations and may discard a whole subgroup. |
+| Recover the value or mark it as unknown | A reliable source can supply the value, or the analysis can preserve the fact that it was missing. | Manual recovery costs time. An unknown marker needs explicit handling. |
+| Impute with a typical value | Use a mean or median for numeric data and a mode for categorical data. A relevant group can supply its own estimate. | Repeated replacements reduce variation. Use only group labels available when the method runs. |
+| Predict from other attributes | Neighboring records or a fitted model provide evidence about the missing value. | The estimate inherits the model's assumptions and errors. |
 
-For strongly skewed data or data containing extreme values, the median is generally preferable to the mean.
-
-### Deletion and imputation change the evidence
-
-- **When deletion can work.** Missing completely at random means the chance of a missing value is independent of both observed and unobserved values. Dropping incomplete rows may then be defensible, but it reduces the sample size.
-- **When deletion can bias the data.** The percentage missing tells you little about the cause. If a sensor mainly fails at high temperatures, dropping its missing records can remove the cases you most need to study.
-
-Mean imputation also changes variation. Observed values $[1,3]$ have mean 2 and population variance 1. Filling one missing value with 2 produces $[1,3,2]$, still with mean 2 but population variance $2/3$.
-
-Repeated replacements create a concentration at the mean and can distort correlations. A missingness indicator can preserve the fact that the measurement was absent.
-
-Fit replacement statistics on the training partition. Decide how to handle a future incomplete record; deleting incomplete training rows does not make missing values impossible at prediction time.
-
-### KNN and chained-equation imputation
-
-KNN imputation finds similar training rows using the features observed in both rows. One missing-aware Euclidean convention, with $p$ total features and $m$ shared observed features, is
-
-$$
-d(x,z)=\sqrt{\frac{p}{m}\sum_{j\text{ observed in both}}(x_j-z_j)^2}.
-$$
-
-For $Q=(1,?,3)$, $A=(2,10,5)$ and $B=(3,20,3)$, there are two shared features out of three. Hence $d(Q,A)=\sqrt{7.5}$ and $d(Q,B)=\sqrt6$. With $K=1$, use B's second value, 20; with $K=2$ and uniform weighting, use 15. Declare feature scaling, weighting and a fallback when no shared feature is observed.
-
-Chained equations first initialize missing entries, then cycle through incomplete columns: predict one from the other columns using rows where its value is observed, update its missing entries, and repeat. A deterministic iterative fill gives one completed dataset. Multiple imputation additionally generates multiple plausible completions so uncertainty can be assessed; the two ideas should not be conflated.
+Fit imputation statistics from the training data when building a predictive model.
 
 ### Noise and smoothing
 
-**Noise** is random error or unwanted variation in a measured value. Binning smooths noise in three steps:
+**Noise** is unwanted variation or measurement error. To smooth by binning, **sort the values → form bins → replace the values within each bin**. **Bin depth** sets how many observations go into each full bin. A depth of 4 means groups of four after sorting. If the problem gives the **number of bins**, that is how many groups to form. When bins are already listed, smooth each given bin directly. For raw data, state how you formed the bins before smoothing.
 
-1. Sort the values.
-2. Divide them into bins.
-3. Replace values using the bin mean, median, or nearest boundary.
+- **Bin means.** Replace each value with the average of its bin. Extreme values can pull the average toward them.
+- **Bin medians.** Use each bin's median to reduce the effect of extreme values.
+- **Bin boundaries.** Replace each value with its nearer bin endpoint. Declare a tie rule.
+- **Regression smoothing.** Fit a trend and use its fitted values when the data follow a useful relationship.
 
-For the sorted values
+#### CT1 Q2(d): Smoothing cricket scores by bin means
 
-$$
-4,8,9,15,21,21,24,25,26,28,29,34,
-$$
+**Question.** A cricket team scored 130, 150, 160, 165, 195, 200, 205, 210, 220, 225, 235, 245, 250, 125, 30, 133, 313, 235, 136 and 240 runs in 20 matches. Smooth the scores by bin means with a bin depth of 4.
 
-use equal-frequency bins of depth four:
+**Solution.**
 
-$$
-B_1=(4,8,9,15),\quad B_2=(21,21,24,25),\quad B_3=(26,28,29,34).
-$$
-
-The means are
-
-$$
-\bar{x}_{B_1}=9,\qquad
-\bar{x}_{B_2}=22.75,\qquad
-\bar{x}_{B_3}=29.25.
-$$
-
-Smoothing by bin means replaces each value in a bin by its mean. When whole-number output is required, the rounding rule should be stated explicitly.
-
-For boundary smoothing, replace a value with the nearer endpoint of its bin. Therefore,
-
-$$
-B_1\rightarrow(4,4,4,15),\quad
-B_2\rightarrow(21,21,25,25),\quad
-B_3\rightarrow(26,26,26,34).
-$$
-
-For median smoothing, the three bin medians are 8.5, 22.5, and 28.5. Replace each of a bin's four values by that median. For boundary ties, state whether the lower or upper endpoint is chosen.
-
-Other ways to handle noise include regression, clustering, and computer-assisted human inspection.
-
-Regression smoothing replaces a value with that predicted by a fitted relationship. Clustering identifies values that are far from their nearest cluster as possible noise or outliers. These methods are more suitable than simple binning when the data contains a clear trend or natural groups.
-
-### Smoothing cricket scores by bin means
-
-**Question.** Smooth the 20 scores 130, 150, 160, 165, 195, 200, 205, 210, 220, 225, 235, 245, 250, 125, 30, 133, 313, 235, 136 and 240 using bin means and depth 4.
-
-**Solution.** Sort the values and make consecutive bins of four. Both occurrences of 235 stay in the data.
+1. **Sort and group.** Read the sorted bins from top to bottom. Each full bin has four scores. Keep both occurrences of 235.
+2. **Compute each mean.** Add the scores in a bin and divide by 4. Replace every score in that bin with the result.
 
 | Bin | Sorted scores | Mean |
 |---|---|---:|
@@ -301,16 +55,40 @@ Regression smoothing replaces a value with that predicted by a fitted relationsh
 
 **Result.** In sorted order, the smoothed sequence contains four copies each of **104.5, 152.75, 202.5, 228.75 and 262**. The low score of 30 pulls the first mean down. The high score of 313 pulls the last mean up.
 
-### Outliers
+#### A partial bin in 2026 Q2(b)
 
-An **outlier** is far from the behavior of most observations. It may be:
+The semester paper gives 20 observations at depth 3. That makes six full bins and a final bin of two. The final bin is $(13,19)$, so its mean is $(13+19)/2=16$ and it becomes **16, 16**. Divide by the two actual observations in that bin. [Full 2026 worked question](../Past_Questions/Preprocessing_Worked_Questions.md#2026-q2b-bin-mean-smoothing)
 
-- a **valid unusual case**, such as a CEO salary; or
-- an **error**, such as a recorded age of 200.
+#### Extra practice: medians and boundaries on two bins from 2026 Q2(b)
 
-Possible detection methods include boxplots, histograms, clustering, curve fitting, and hypothesis tests.
+**Question.** Use the first and last bins from the semester problem, $(3,4,5)$ and $(13,19)$. Smooth them by the median and nearest observed boundary. Choose the lower boundary for ties.
 
-Outliers should not be removed automatically. In anomaly and fraud detection, an outlier may represent the required pattern.
+**Solution.** For $(3,4,5)$ the median is 4. The middle value 4 is one unit from both endpoints, so boundary smoothing moves it to 3. For $(13,19)$ the median is $(13+19)/2=16$, and both observations are already boundaries.
+
+**Result.**
+
+| Bin | By median | By nearest boundary |
+|---|---|---|
+| 3, 4, 5 | 4, 4, 4 | 3, 3, 5 |
+| 13, 19 | 16, 16 | 13, 19 |
+
+A one-observation bin stays the same under all three methods.
+
+For regression smoothing, imagine a loading-bay sensor reads 27.7°C while direct sunlight briefly warms it. A trend fitted to shaded readings estimates 24.0°C at that time. Use the fitted value for the shaded trend and keep the original reading with its sunlight flag.
+
+### Quartiles and boxplot outliers
+
+The **25th percentile ($Q_1$)** marks the lower quarter of the sorted data. The **75th percentile ($Q_3$)** marks the upper three-quarters cutoff. For these boxplot problems, use the **median-of-halves** method.
+
+1. **Sort** the original observations and count their positions from 1. Keep repeated values.
+2. **Split in half.** If the number of observations is odd, set aside the middle observation. If it is even, split between the two middle observations.
+3. **Find the middle of each half.** The lower half gives $Q_1$. The upper half gives $Q_3$. If a half has an even number of observations, average its two middle values.
+
+Different percentile conventions can give different results. Use the convention specified in the question. Once you have the quartiles, test for outliers as follows.
+
+1. **Find the spread.** The interquartile range is $IQR=Q_3-Q_1$.
+2. **Find the fences.** Use $Q_1-1.5IQR$ and $Q_3+1.5IQR$.
+3. **Check observations.** Values beyond either fence are potential outliers. The whiskers end at the most extreme observed values still inside the fences. Investigate flagged observations before removing them.
 
 ### Bin means and boxplot fences for ages
 
@@ -324,137 +102,54 @@ Outliers should not be removed automatically. In anomaly and fraud detection, an
 
 **Solution.** Read the triples left to right, then down. Replace each value in a triple by its mean. For example, the first triple gives $(13+15+16)/3=14.67$, and the last gives $(46+52+70)/3=56$.
 
-The median is the 14th value, $25$. The medians of the lower and upper 13 observations are $Q_1=20$ and $Q_3=35$. The IQR is $15$, so the fences are $-2.5$ and $57.5$.
+**Find the quartile positions using the original ages.** There are 27 ages, so the overall median is the $(27+1)/2=14$th value, which is 25. Leave that occurrence of 25 out of the two halves. Both halves have 13 values, so the middle of either half is its 7th value, with six values on each side.
+
+| Quartile | Positions in the sorted list | Where to look | Value |
+|---|---|---|---:|
+| $Q_1$, 25th percentile | Lower half, 1–13 | 7th in the lower half = 7th overall | 20 |
+| $Q_3$, 75th percentile | Upper half, 15–27 | 7th in the upper half = $15+6=21$st overall | 35 |
+
+**Find the fences.** $IQR=35-20=15$. The lower fence is $20-1.5(15)=-2.5$, and the upper fence is $35+1.5(15)=57.5$.
 
 **Result.** The smoothed bins each contain three copies of their mean, in order: $14.67,18.33,21,24,26.67,33.67,35,40.33,56$. On the original data, $70$ is the only potential outlier. The last smoothed bin shows how an extreme value can pull up its neighbors. Bin medians are an alternative if that sensitivity matters.
 
-## 6. Data integration
+![Boxplot of the assignment ages. The box spans 20 to 35, the median is 25, the whiskers end at 13 and 52, and age 70 lies beyond the upper fence of 57.5.](assets/assignment-ages-boxplot.png)
 
-Integration combines several sources into one consistent dataset.
+*The dashed fences flag outliers. The solid whiskers end at the most extreme observations inside the fences.*
 
-### Are these fields describing the same concept?
+## 2. Data Integration
 
-This is the **schema and entity-identification problem**. For example, `customer_id` in one table may be the same as `cust_no` in another.
+**Data integration** combines records from different sources into one usable view.
 
-### Correlation and Covariance
+| Issue | Decision | Example |
+|---|---|---|
+| Schema matching | Identify fields that have the same meaning. | Match one system's customer ID with another system's customer number. |
+| Entity matching and duplicates | Decide whether two records describe the same real-world entity. | Standardize names and check addresses before merging customer records. |
+| Redundancy | Identify fields that repeat information. | Keep date of birth and derive age at the required date. |
+| Value conflicts | Reconcile units, codes and differing values. | Convert pounds to kilograms and use the same date format before comparing measurements. |
 
-For paired numerical observations, sample covariance and Pearson correlation are
+Compare totals and counts after merging. A join that matches one record to several duplicates can inflate an aggregate.
 
-$$
-\operatorname{cov}(X,Y)=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}{n-1},
-\qquad
-r=\frac{\sum_i(x_i-\bar x)(y_i-\bar y)}
-{\sqrt{\sum_i(x_i-\bar x)^2\sum_i(y_i-\bar y)^2}}.
-$$
+For example, shipment S01 appears as 2 kg in one log and 2,000 g in another. Convert the units, match the IDs, and count this shipment once. Summing both rows would give 4 kg for the same shipment.
 
-Covariance has units equal to the product of the variables' units. Correlation is dimensionless and lies in $[-1,1]$ when both variables have nonzero variance. For $X=[1,2,3]$ and $Y=[2,4,6]$, the sample covariance is 2 and $r=1$.
+## 3. Normalization and Paired Measurements
 
-| Check | Interpretation |
-|---|---|
-| Sign | Positive means larger values tend to occur together. Negative means larger values of one variable tend to accompany smaller values of the other. |
-| Magnitude | Values closer to $1$ in absolute value indicate a stronger linear relationship. A zero coefficient can occur even when variables have a nonlinear relationship. |
-| Constant variable | Pearson correlation is undefined because one standard deviation is zero. |
+### Variance and standard deviation
 
-For categorical counts, the chi-square statistic compares observed and independence-expected frequencies:
+To measure spread, square each observation's distance from the mean. **Population variance** averages those squares over all $n$ values. **Sample variance** uses $n-1$ when estimating population variance from a sample. The **standard deviation** is the square root of variance, so it has the same units as the original data.
 
-$$
-\chi^2=\sum_{i,j}\frac{(O_{ij}-E_{ij})^2}{E_{ij}},
-\qquad E_{ij}=\frac{O_{i+}O_{+j}}N.
-$$
+### Normalization methods
 
-In a two-by-two table $[[30,10],[10,50]]$, row totals are 40,60, column totals 40,60, and $N=100$. Expected counts are $[[16,24],[24,36]]$.
+Let $x$ be a value, $\mu$ the mean of the reference data, and $\sigma$ its standard deviation. The calculation uses the same fitted statistics for every value.
 
-Thus $\chi^2=196(1/16+1/24+1/24+1/36)=34.027778$. A large statistic is evidence against independence under the test assumptions; it is not an effect-size measure or a causal explanation. Degrees of freedom are $(r-1)(c-1)$ for an $r$-by-$c$ table, and sparse expected cells require care.
+| Method | How to apply it | Range |
+|---|---|---|
+| Min–max to $[0,1]$ | $(x-\min)/(\max-\min)$ | Fitted values lie in $[0,1]$. Future values outside the fitted endpoints can fall outside that interval. |
+| Z-score | $(x-\mu)/\sigma$ | No fixed range. A score of $2$ means two standard deviations above the mean. |
+| Mean-absolute-deviation scaling | Divide $x-\mu$ by the average of $\lvert x-\mu\rvert$ across the reference data. | No fixed range. |
+| Decimal scaling | Divide by $10^j$. Choose the smallest nonnegative integer $j$ that makes the largest fitted absolute value strictly below $1$. | Fitted values lie in $(-1,1)$. |
 
-### Is information repeated?
-
-Redundant attributes repeat information and can distort analysis or increase computation. Age and date of birth may be redundant when the reference date is known. Correlation and covariance help identify related numerical attributes; chi-square assesses association between categorical attributes.
-
-### Are these the same real-world record?
-
-Duplicate tuples may differ slightly because of spelling, abbreviations, or formatting. Check integrity rules as well: a **functional dependency** such as CustomerID → DateOfBirth requires records with the same ID to agree on date of birth. Conflicting values need reconciliation rather than arbitrary averaging.
-
-### Do the values use the same representation?
-
-Conflicts may involve kilograms versus pounds, rupees versus dollars, or `DD/MM/YYYY` versus `MM/DD/YYYY`.
-
-## 7. Data transformation
-
-Transformation changes the representation without necessarily discarding the underlying information.
-
-- **Smoothing** reduces noise.
-- **Aggregation** summarizes detailed records.
-- **Generalization** moves from detailed to higher concepts.
-- **Attribute construction** derives a new useful feature.
-- **Normalization** places numerical attributes on a comparable scale.
-
-For example, daily sales may be aggregated into monthly sales, individual cities may be generalized to states, and a new attribute such as body-mass index may be constructed from height and weight.
-
-### Min-max normalization
-
-To map $v$ from $[\min_A,\max_A]$ to $[a,b]$,
-
-$$
-v'=\frac{v-\min_A}{\max_A-\min_A}(b-a)+a.
-$$
-
-Example: map $70$ from $[50,100]$ to $[0,1]$:
-
-$$
-v'=\frac{70-50}{100-50}=0.4.
-$$
-
-**Use when:** a fixed output range is required.
-
-**Weakness:** extreme training values compress the rest of the range. A new value outside the fitted training range maps outside the target interval unless an explicit clipping policy is used; do not silently refit the transform using test data.
-
-### Z-score normalization
-
-$$
-v'=\frac{v-\mu_A}{\sigma_A}.
-$$
-
-If $v=70$, $\mu_A=50$, and $\sigma_A=10$, then
-
-$$
-v'=\frac{70-50}{10}=2.
-$$
-
-The result means that $70$ lies two standard deviations above the mean.
-
-**Use when:** the range is unknown or attributes need to be compared relative to their distributions.
-
-### Worked scaling with an unseen value
-
-Fit on training values $[10,20,30]$ and transform a held-out value $50$. The training mean is $20$ and the population standard deviation is
-
-$$
-\sigma=\sqrt{\frac{(10-20)^2+(20-20)^2+(30-20)^2}{3}}
-=\sqrt{200/3}\approx8.165.
-$$
-
-| Rule fitted on training data | Transformed training values | Transformed held-out value |
-|---|---|---:|
-| Min-max to $[0,1]$ | $[0,0.5,1]$ | $(50-10)/(30-10)=2$ |
-| Standardization | $[-1.225,0,1.225]$ | $(50-20)/\sqrt{200/3}\approx3.674$ |
-
-The held-out value need not lie in $[0,1]$ after min-max scaling. Standardization sets training mean and variance; it does not force a Gaussian shape or bound future values. State whether a numerical uses population or sample standard deviation. A constant feature needs a declared zero-denominator policy.
-
-For Euclidean distance, a feature measured in thousands can dominate another measured in units. Scaling changes that geometry and can change KNN neighbors or K-means assignments. Robust scaling uses the training median and IQR to reduce the influence of extremes on the fitted scale; it does not delete outliers.
-
-### Decimal scaling
-
-$$
-v'=\frac{v}{10^j},
-$$
-
-where $j$ is the smallest integer for which
-
-$$
-\max |v'|<1.
-$$
-
-If the largest absolute value is $987$, then $j=3$ and $987$ becomes $0.987$.
+A constant column has zero range and spread. Handle it explicitly before applying a formula that divides by either.
 
 ### Four ways to normalize the same values
 
@@ -473,7 +168,33 @@ The resulting population standard deviation is $\sqrt{80000}\approx282.843$, and
 | Mean absolute deviation | $(200-500)/240$ | −1.250, −.833, −.417, .417, 2.083 |
 | Decimal | $200/10000$ | .02, .03, .04, .06, .10 |
 
-Min–max scaling guarantees the requested interval for the data used to fit its endpoints. Future values can fall outside it. Neither centered method has a universal fixed range. Decimal scaling as defined here puts fitted values strictly between −1 and 1.
+### Scaling the age 35
+
+**Question.** Use the ages in the binning example above to scale $35$ by min–max to $[0,1]$, by z-score using the given standard deviation $12.94$, and by decimal scaling. Which method would you choose?
+
+**Solution.** The endpoints are 13 and 70. The 27 ages sum to 809, giving a mean of $809/27\approx29.963$. The largest absolute value is 70, so decimal scaling divides by 100.
+
+**Result.**
+
+| Method | Calculation | Result |
+|---|---|---:|
+| Min–max | $(35-13)/(70-13)$ | 0.386 |
+| Z-score | $(35-809/27)/12.94$ | 0.389 |
+| Decimal | $35/100$ | 0.35 |
+
+Choose **z-score** if the task is to express how far 35 lies above the mean. Choose **min–max** if the next step requires a fixed fitted range. The large age of 70 affects both the min–max range and the z-score statistics.
+
+### Correlation and covariance
+
+Keep each age paired with the body-fat measurement from the same adult. Subtract each attribute's mean, then multiply the two deviations for each adult. Pairs that move together tend to give positive products.
+
+$$
+\operatorname{cov}(x,y)=\frac{\sum_i(x_i-\bar{x})(y_i-\bar{y})}{n-1},
+\qquad
+r=\frac{\operatorname{cov}(x,y)}{s_xs_y}.
+$$
+
+Here $n$ counts pairs, and $s_x,s_y$ are the sample standard deviations. For population covariance, divide by $n$ and use population standard deviations for both columns. Either consistent convention gives the same Pearson $r$. Its sign gives the direction of the linear relationship, and its magnitude gives the strength. A constant column makes $r$ undefined.
 
 ### Worked example: standardizing paired measurements
 
@@ -529,126 +250,15 @@ For the first adult, the age score is $(23-46.4444)/12.8462=-1.825$. The body-fa
 
 The sample covariance is $1700.3333/17\approx100.0196$. Using population conventions gives $1700.3333/18\approx94.4630$. Divide that population covariance by the product of the population standard deviations to get $r\approx0.8176$. In this sample the two measurements are positively correlated.
 
-## 8. Data reduction
+## 4. Discretization and Concept Hierarchies
 
-Reduction produces a smaller representation that gives the same or nearly the same analytical result.
+**Discretization** replaces continuous values with interval labels. For example, age 23 can become “20 to under 30.” This can make patterns easier to describe and lets methods that require categories work with numeric measurements.
 
-### Reduce the number of attributes
-
-**Feature selection** keeps only the attributes needed for the mining task. Exhaustively checking every subset is expensive, so common heuristics are:
-
-- forward selection: begin empty and add useful attributes;
-- backward elimination: begin with all attributes and remove weak ones;
-- a combination of forward and backward steps.
-
-Feature selection retains original attributes. Dimensionality-reduction methods such as PCA may instead construct new reduced attributes from combinations of the original attributes.
-
-### Feature selection and hierarchy generation
-
-- **Forward selection:** Start empty → try adding each missing feature → retain the best addition if the validation score improves → repeat.
-- **Backward elimination:** Start with all features → try removing each feature → keep the best removal under the chosen stopping rule → repeat.
-- **Combined search:** After a forward addition, check whether a previously selected feature can now be dropped. Stop when the subset stops improving.
-
-For concept hierarchies, see [how to build nominal and numeric levels](#building-nominal-and-numeric-hierarchies).
-
-### Reduce the number of stored values or records
-
-- Regression and log-linear models store model parameters.
-- Histograms divide a numerical range into buckets and store counts, sums, or averages rather than individual values.
-- Clustering stores representatives and, where needed, sizes or spreads. It compresses well when groups are compact; a diffuse dataset may require many representatives or lose substantial detail.
-- Aggregation stores higher-level totals.
-- Sampling stores a representative subset.
-
-The objective is not exact reconstruction of every record. The objective is preservation of the information required for the intended mining result.
-
-### Sampling
-
-Sampling selects a representative subset when processing the complete dataset is expensive.
-
-| Method | Procedure | Suitability |
-|---|---|---|
-| Simple random sampling | Every record has equal selection probability | Uniform data; may miss rare classes |
-| Stratified sampling | Partition into groups, then sample each group separately | Skewed data or important minority classes |
-| Cluster sampling | Select some groups and retain their records, or sample within selected groups | Accessing complete groups is cheaper; differs from sampling every stratum |
-
-For example, a dataset with 900 regular and 100 fraudulent transactions produces approximately 90 regular and 10 fraudulent transactions in a proportional stratified sample of 100 records. Thus, the original class distribution is preserved.
-
-When a minority class is deliberately over-sampled, the changed class distribution must be considered while interpreting probabilities or support counts.
-
-### The Curse of Dimensionality
-
-- **Sparse neighborhoods.** A grid with ten intervals per dimension has $10^d$ cells for $d$ dimensions. Two dimensions give 100 cells and ten give ten billion. Keeping average occupancy fixed requires far more data.
-- **Larger searches.** The number of candidate attribute subsets grows exponentially. Distances may also become less informative as unrelated coordinates accumulate.
-
-Reduce irrelevant/redundant features, construct useful lower-dimensional representations, use domain-informed distances, or search for clusters in selected subspaces.
-
-More features can add useful signal, but collecting them without adequate examples or regularization can degrade results. This explains both KNN's distance problems and the later need for subspace clustering.
-
-### Principal Components and Other Reduced Representations
-
-**Principal component analysis (PCA)** constructs orthogonal directions that preserve maximum sample variance in successive components.
-
-1. Select numerical features and decide whether different units require scaling.
-2. Center the training matrix by subtracting each feature mean.
-3. Form its covariance matrix, or use a singular-value decomposition.
-4. Order directions by decreasing eigenvalue (explained variance).
-5. Keep a declared number of components and project observations onto those directions.
-6. Apply the fitted centering, scaling, and directions unchanged to new data.
-
-For $(1,1),(2,2),(3,3)$, the mean is $(2,2)$ and the sample covariance matrix is $[[1,1],[1,1]]$. Its eigenvalues are 2 and 0. Keeping direction $(1,1)/\sqrt2$ gives scores $-\sqrt2,0,\sqrt2$ and retains all sample variance in one dimension.
-
-Generally, discarded components lose information. High variance need not mean high predictive relevance, and PCA changes feature interpretation.
-
-**Why an eigenvector?** For centered data with covariance $S$, the variance of the projection $z=u^Tx$ is $u^TSu$. Require $u^Tu=1$ so increasing vector length cannot increase the objective artificially. A Lagrange multiplier gives
-
-$$
-\nabla_u\bigl(u^TSu-\lambda(u^Tu-1)\bigr)=0
-\quad\Longrightarrow\quad Su=\lambda u.
-$$
-
-The leading eigenvector maximizes projected variance; its eigenvalue is that variance. For $S=\begin{bmatrix}2&1\\1&2\end{bmatrix}$, eigenvalues are 3 and 1. Keeping $u=(1,1)/\sqrt2$ retains $3/(3+1)=75\%$ of total variance.
-
-Centered point $x=(2,0)$ projects to $z=\sqrt2$ and reconstructs as $uz=(1,1)$, giving squared reconstruction error 2. Changing $u$ to $-u$ flips scores but leaves the retained subspace unchanged.
-
-A simple Haar-style transform replaces pairs by their averages and half-differences. For $[2,4,6,8]$, pair averages are 3,7 and details are -1,-1; transforming the averages gives overall average 5 and detail -2.
-
-The four coefficients $[5,-2,-1,-1]$ reconstruct the original values exactly under this convention. Dropping small details gives compression with approximation error. Orthonormal wavelet conventions use different scaling; state the convention used.
-
-Numerosity reduction instead replaces observations by model parameters or summaries. A regression stores a fitted relation; a log-linear model approximates multidimensional categorical counts through selected interactions.
-
-Histograms, samples, and cluster representatives store less detailed information. Their suitability depends on preserving the analysis of interest, not merely reducing bytes.
-
-## 9. Discretization
-
-Discretization replaces a continuous attribute with a small number of intervals. This reduces the number of distinct values and supports algorithms that require categorical data.
-
-### Equal-width binning
-
-For $k$ bins,
-
-$$
-w=\frac{x_{\max}-x_{\min}}{k}.
-$$
-
-Every interval has the same width, but the number of observations in each interval may be very different.
-
-For example, when most values lie in a narrow range, equal-width binning may produce one crowded bin and several nearly empty bins. Equal-frequency binning avoids this imbalance but can produce intervals of very unequal widths.
-
-### Equal-frequency binning
-
-After sorting, place approximately the same number of observations in each bin. The bin widths may therefore differ.
-
-For
-
-$$
-0,4,12,16,16,18,24,26,28,
-$$
-
-equal-frequency bins of depth three are
-
-$$
-(0,4,12),\quad(16,16,18),\quad(24,26,28).
-$$
+| Method | How it forms groups |
+|---|---|
+| Equal-frequency | Sort observations and aim for the same number in each bin. State how you handle remainders or ties at a boundary. |
+| Equal-width | Divide the numeric range into intervals of the same width, even if some intervals contain few records. Use a consistent rule at boundaries. |
+| Clustering | Group nearby values. In one dimension, single linkage can cut at the largest gaps between consecutive sorted values. |
 
 ### Comparing three bins for sales prices
 
@@ -668,233 +278,130 @@ $$
 | Equal width | 5, 10, 11, 13, 15, 35, 50, 55, 72 | 92 | 204, 215 |
 | Single linkage | 5, 10, 11, 13, 15 | 35, 50, 55, 72, 92 | 204, 215 |
 
-### Concept hierarchies
-
-A hierarchy replaces detailed values with higher-level concepts:
-
-$$
-\text{street}<\text{city}<\text{state}<\text{country}.
-$$
-
-Likewise, exact ages may be replaced by `young`, `middle-aged`, and `senior`.
-
-Discretization forms intervals; a concept hierarchy gives those values or intervals progressively broader meaning.
-
-Concept hierarchies support analysis at different levels of abstraction. For example, a rule concerning a city can be generalized to a state or country when a broader pattern is required.
-
-### Building nominal and numeric hierarchies
-
-For a **nominal hierarchy**, try attributes with more distinct values at finer levels. Verify that each child value maps to a single parent before accepting the ordering. A city name shared by several states may need a composite key.
-
-For a **numeric hierarchy**, split the domain into equal-width intervals, then recursively subdivide those intervals. Give each child bin exactly one parent and keep endpoint conventions consistent.
-
 ### ChiMerge
 
-ChiMerge uses class labels to decide which neighboring intervals can be combined. Start with one interval per distinct sorted value. For each adjacent pair, build a two-row table of class counts. Compare observed counts $O$ with expected counts $E$ under the assumption that their class proportions match.
+ChiMerge uses the **class labels** to decide which adjacent intervals are similar enough to merge.
+
+1. **Initialize.** Sort the distinct values of one numeric feature and start with one interval per value. Record the class counts in each interval.
+2. **Score adjacent pairs.** Make a two-row table of class counts. Let $O$ be a cell's observed count and $E$ its expected count if the two intervals have the same class proportions.
+3. **Merge the smallest score.** A low chi-square score means the observed proportions are close to the common proportions. Merge that pair, combine its counts and recompute the scores against its new neighbors.
+4. **Stop and report.** For the assignment's Iris task, stop at six intervals or fewer. Repeat independently for each of the four numeric attributes. Put each split point between the highest value of one interval and the lowest value of the next.
 
 $$
-\chi^2=\sum_{E>0}\frac{(O-E)^2}{E},
-\qquad E=\frac{\text{row total}\times\text{column total}}{\text{table total}}.
+E=\frac{\text{row total}\times\text{column total}}{\text{table total}},
+\qquad
+\chi^2=\sum_{E>0}\frac{(O-E)^2}{E}.
 $$
 
-A small statistic means the two class distributions are similar. Merge the adjacent pair with the smallest statistic, recompute the affected comparisons, and repeat until the stopping rule is met.
+A program can use these same steps as a loop. Declare how you break equal-score ties, such as choosing the leftmost pair, so another run produces the same intervals.
 
-For a six-interval limit, stop once at most six remain. Apply the procedure independently to each numeric attribute, and place split points between adjacent final intervals. Declare a tie rule if several pairs obtain the same score.
+#### Worked example: ChiMerge on Iris petal lengths
 
-## 10. Entropy-based discretization
+**Question.** The table counts Iris flowers with petal lengths from **4.5 to 4.9 cm**. Start with one interval per distinct length. Apply ChiMerge until two intervals remain and report the split point.
 
-Equal-width and equal-frequency methods ignore the class label. Entropy-based discretization chooses a split that makes the resulting groups as class-pure as possible.
+| Petal length (cm) | Versicolor | Virginica |
+|---:|---:|---:|
+| 4.5 | 7 | 1 |
+| 4.6 | 3 | 0 |
+| 4.7 | 5 | 0 |
+| 4.8 | 2 | 2 |
+| 4.9 | 2 | 3 |
 
-### Entropy
+**Solution.**
 
-For a dataset $S$ with $c$ classes,
+**1. Score each adjacent pair.** Take 4.8 and 4.9 cm. Together they have **4 Versicolor and 5 Virginica**, so their combined class shares are $4/9$ and $5/9$.
 
-$$
-H(S)=-\sum_{i=1}^{c}p_i\log_2 p_i.
-$$
+**Expected count = row size × combined class share.** The 4.8 cm row has 4 flowers, so its expected Versicolor count is $4\times(4/9)=16/9$.
 
-- $H(S)=0$ when all records belong to one class.
-- Entropy increases as the class mixture becomes more even.
-- For two equally represented classes, $H(S)=1$.
+**Cell score = squared difference ÷ expected count.** For that same cell, $\frac{(2-16/9)^2}{16/9}=\frac{(2/9)^2}{16/9}=\frac{1}{36}$.
 
-### Evaluating a candidate split
+| Cell | Observed $O$ | Expected $E$ | Contribution $(O-E)^2/E$ |
+|---|---:|---:|---:|
+| 4.8 cm, Versicolor | 2 | $4\times(4/9)=16/9$ | $1/36$ |
+| 4.8 cm, Virginica | 2 | $4\times(5/9)=20/9$ | $1/45$ |
+| 4.9 cm, Versicolor | 2 | $5\times(4/9)=20/9$ | $1/45$ |
+| 4.9 cm, Virginica | 3 | $5\times(5/9)=25/9$ | $4/225$ |
 
-A threshold $v$ divides $S$ into
+**Pair score.** $\chi^2=1/36+1/45+1/45+4/225=0.090$. The smallest score in the next table determines the first merge.
 
-$$
-S_1=\{x:x\le v\},\qquad S_2=\{x:x>v\}.
-$$
+| Initial pair (cm) | $\chi^2$ |
+|---|---:|
+| 4.5 and 4.6 | 0.413 |
+| **4.6 and 4.7** | **0.000** |
+| 4.7 and 4.8 | 3.214 |
+| 4.8 and 4.9 | 0.090 |
 
-The weighted entropy after splitting is
+**2. Merge 4.6 and 4.7.** Both contain only Versicolor, so their score is zero. Their merged counts are $(3+5,0)=(8,0)$. Recompute the scores against the two neighbors. With 4.5, the observed rows are now $(7,1)$ and $(8,0)$. Both rows have size 8, so the pooled counts $(15,1)$ give expected counts $(7.5,0.5)$ per row. The new score is $2(0.5^2/7.5+0.5^2/0.5)\approx1.067$. With 4.8, the new score is **4.800**. The untouched pair 4.8 and 4.9 still scores **0.090**, now the smallest available score.
 
-$$
-I(S_1,S_2)=\frac{|S_1|}{|S|}H(S_1)+\frac{|S_2|}{|S|}H(S_2).
-$$
+**3. Merge 4.8 and 4.9.** Their counts become $(2+2,2+3)=(4,5)$. The two remaining scores are **1.067** for 4.5 with 4.6–4.7 and **6.296** for 4.6–4.7 with 4.8–4.9. Merge 4.5 with 4.6–4.7 and stop at two intervals.
 
-The information gain is
+**Result.** The first interval contains the observed lengths **4.5–4.7 cm** with counts $(15,1)$. The second contains **4.8–4.9 cm** with counts $(4,5)$. Put the split halfway between their nearest observed values, at **$(4.7+4.8)/2=4.75$ cm**.
 
-$$
-\operatorname{Gain}(v,S)=H(S)-I(S_1,S_2).
-$$
+This hand calculation uses one feature and a two-interval limit. The assignment program applies the same loop independently to all four features with a six-interval limit.
 
-Choose the split with **maximum information gain**, which is the same as choosing the minimum weighted child entropy.
+### Concept hierarchies
 
-The weighting is essential: a very pure child group containing only one record should not dominate the choice of split. Each child entropy is weighted by the fraction of records assigned to that child.
+A **concept hierarchy** links fine values to broader categories. For example, City rolls up to State, then to Country.
 
-### Worked example
+![Nominal hierarchy with street, city, state and country levels and their distinct-value counts](assets/nominal-hierarchy-lecture.png)
 
-Consider
+*Read from street up to country. The distinct counts suggest which levels are finer. Check that each child maps to one parent.*
 
-$$
-(0,P),(4,P),(12,P),(16,N),(16,N),(18,P),(24,N),(26,N),(28,N).
-$$
+- **Nominal.** Count distinct values in each candidate attribute and use attributes with more distinct values as candidates for finer levels. Then verify that each child value maps to exactly one parent. If a city name occurs in two states, use a key that distinguishes those cities before building the hierarchy.
+- **Numeric.** Split the whole range into equal-width intervals. Subdivide each parent interval when you need a finer level. Use consistent endpoints and keep each child interval inside one parent.
 
-There are four positive and five negative records, so
+For example, a numeric range of $[0,80)$ can have parent bins of width 40 and child bins of width 20. Value 58 belongs to child $[40,60)$ and rolls up to parent $[40,80)$.
 
-$$
-H(S)=-\frac{4}{9}\log_2\frac{4}{9}-\frac{5}{9}\log_2\frac{5}{9}
-\approx 0.991.
-$$
+## 5. Attribute Selection and Sampling
 
-Try the split $v=14$:
+### Attribute subset selection
 
-$$
-S_1=\{(0,P),(4,P),(12,P)\},
-$$
+**Attribute subset selection** keeps useful original variables and removes redundant or irrelevant ones. Compare candidate subsets with the same evaluation rule, such as performance on validation data.
 
-which is pure, so $H(S_1)=0$. The second group contains one positive and five negatives:
+| Search | Flow to draw |
+|---|---|
+| Forward | Start empty → try each possible addition → keep the best improving addition → repeat until no addition helps. |
+| Backward | Start with all attributes → try each possible removal → keep the best acceptable removal → repeat until the stopping rule is met. |
+| Combined | Add the best feature → check whether a previously selected feature can now be removed → repeat until the subset stops improving. |
 
-$$
-H(S_2)=-\frac{1}{6}\log_2\frac{1}{6}-\frac{5}{6}\log_2\frac{5}{6}
-\approx 0.650.
-$$
+#### Worked example: choose features by validation score
 
-Therefore,
+**Question.** Use forward, backward and combined selection on features A, B and C. Higher validation accuracy wins. Accept a change only if it improves the current score, and use 65% as the score for the empty set.
 
-$$
-I(S_1,S_2)=\frac{3}{9}(0)+\frac{6}{9}(0.650)\approx0.433,
-$$
+| Features | None | A | B | C | AB | AC | BC | ABC |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Validation accuracy | 65% | 78% | 70% | 68% | 81% | 76% | 88% | 85% |
 
-and
+**Solution.**
 
-$$
-\operatorname{Gain}(14,S)=0.991-0.433\approx0.558.
-$$
+- **Forward.** Add A at 78%, add B for 81%, then add C for 85%. At each step, choose the best available single addition.
+- **Backward.** Start at ABC with 85%. Dropping A gives BC at 88%. Dropping either remaining feature reduces the score.
+- **Combined.** Add A, B and C in the same order as forward selection. Once C is in, recheck removals. Dropping A from ABC raises the score to 88%.
 
-Repeat this calculation for candidate midpoints between consecutive **distinct** values. Do not place identical values on opposite sides of one threshold.
+**Result.** Forward selection keeps **ABC at 85%**. Backward and combined selection keep **BC at 88%**. Forward selection misses BC because it cannot undo the initial choice of A.
 
-### Complete Threshold Comparison and Termination
+### Histogram of the ages
 
-For the nine labeled values above, the candidate midpoints and gains are:
+Using the same 27 ages, draw adjacent bins of width 10. The intervals include the left endpoint and exclude the right endpoint. For example, 19 belongs in $[10,20)$, and both occurrences of 20 belong in $[20,30)$. The bar heights are **5, 9, 8, 3, 1, 0, 1**.
 
-| Threshold | Left counts (P,N) | Right counts (P,N) | Weighted entropy | Information gain |
-|---|---|---|---:|---:|
-| 2 | (1,0) | (3,5) | 0.848386 | 0.142690 |
-| 8 | (2,0) | (2,5) | 0.671316 | 0.319760 |
-| 14 | (3,0) | (1,5) | 0.433348 | 0.557728 |
-| 17 | (3,2) | (1,3) | 0.899985 | 0.091091 |
-| 21 | (4,2) | (0,3) | 0.612197 | 0.378879 |
-| 25 | (4,3) | (0,2) | 0.766289 | 0.224788 |
-| 27 | (4,4) | (0,1) | 0.888889 | 0.102187 |
+![Histogram of the 27 assignment ages using adjacent 10-year bins. The 60-to-under-70 bin is empty.](assets/assignment-ages-histogram.png)
 
-The best first split is 14. Recursive discretization repeats the search inside mixed intervals. Stop using a declared gain, minimum-bin-size, or statistical criterion; otherwise repeated splitting can encode noise.
+*The bars touch because the intervals are adjacent. The gap at 60–70 represents a frequency of zero.*
 
-Entropy-based binning uses the labels, so learn its thresholds from training data only. This same weighted-uncertainty calculation will later choose decision-tree branches.
+### Sampling
 
-For categorical hierarchies, domain/schema knowledge can specify street-city-state-country. Ordering attributes by their numbers of distinct values can suggest this hierarchy, but counts alone do not prove valid containment: cities can share names and postal regions need not nest cleanly in administrative regions.
+Here are four possible samples of size 5 from the same 27 ages. Use record IDs so equal ages on different records stay distinguishable. The cluster example assumes that records 1–5 were collected as one group. For the stratified example, youth is under 25, middle-aged is 25–44, and senior is 45 or over.
 
-## 11. Worked Questions
-
-These two problems combine the earlier methods for [bin-mean smoothing](#noise-and-smoothing) and [boxplot fences](#quartiles-and-boxplot-outliers).
-
-### 2026 Q2(b): Bin-Mean Smoothing
-
-**Question.** Use smoothing by bin means with a bin depth of 3 on these values.
-
-$$
-7,12,5,8,5,9,13,12,19,7,12,12,13,3,4,5,13,8,7,6,
-$$
-
-**Solution.** Sort the values first.
-
-$$
-3,4,5,5,5,6,7,7,7,8,8,9,12,12,12,12,13,13,13,19.
-$$
-
-A bin depth of 3 means three observations per bin. The final bin contains the remaining two observations.
-
-| Bin | Original values | Mean | Smoothed bin |
-|---|---|---:|---|
-| $B_1$ | $3,4,5$ | $4$ | $4,4,4$ |
-| $B_2$ | $5,5,6$ | $5.33$ | $5.33,5.33,5.33$ |
-| $B_3$ | $7,7,7$ | $7$ | $7,7,7$ |
-| $B_4$ | $8,8,9$ | $8.33$ | $8.33,8.33,8.33$ |
-| $B_5$ | $12,12,12$ | $12$ | $12,12,12$ |
-| $B_6$ | $12,13,13$ | $12.67$ | $12.67,12.67,12.67$ |
-| $B_7$ | $13,19$ | $16$ | $16,16$ |
-
-**Result.** The smoothed sequence, in sorted order, is
-
-$$
-4,4,4,5.33,5.33,5.33,7,7,7,8.33,8.33,8.33,
-12,12,12,12.67,12.67,12.67,16,16.
-$$
-
-Where integer output is required, the rounding rule should be stated explicitly.
-
-### 2026 Q2(c): Boxplot Outliers
-
-**Question.** Identify potential boxplot outliers from the following data, shown in sorted order.
-
-$$
-\begin{aligned}
-&0.11,0.18,0.23,0.51,1.19,1.30,1.32,1.73,2.06,2.16,2.37,\\
-&2.91,4.50,4.51,4.66,14.68,14.82,27.44,39.41,41.04,49.09,60.05.
-\end{aligned}
-$$
-
-**Solution.** Using the median-of-halves convention,
-
-$$
-\text{median}=\frac{2.37+2.91}{2}=2.64,
-$$
-
-$$
-Q_1=1.30,\qquad Q_3=14.82.
-$$
-
-Therefore,
-
-$$
-\operatorname{IQR}=Q_3-Q_1=14.82-1.30=13.52.
-$$
-
-The fences are
-
-$$
-Q_1-1.5\operatorname{IQR}
-=1.30-1.5(13.52)
-=-18.98,
-$$
-
-$$
-Q_3+1.5\operatorname{IQR}
-=14.82+1.5(13.52)
-=35.10.
-$$
-
-**Result.** The potential outliers are
-
-$$
-\boxed{39.41,\ 41.04,\ 49.09,\ 60.05}.
-$$
-
-A boxplot identifies unusual observations but does not establish that they are erroneous.
-
-## 12. Sources
-
-Primary sources: `sources/02_Data_Preprocessing.pdf` and the introduction lecture's quality/statistics material. Additional reduction, correlation, and hierarchy explanations use the shared textbook, Chapter 2. PCA and Haar examples extend the lecture overview. Bin means are kept exact before any stated rounding.
-
-[Assignment 26](../Assignment_26/Assignment_26.pdf) includes the age and normalization examples and ChiMerge. The age and body-fat pairs match Exercise 2.9 in the bundled textbook. The assignment’s exercise number differs.
-
-Worked class-test material uses [Class Test 1](../Past_Questions/sources/Class_Tests/01_Class_Test_1.png).
+| Method | How it selects | Example record IDs |
+|---|---|---|
+| Simple random without replacement | Draw from all records. Each record can appear at most once. | 1, 7, 12, 18, 27 |
+| Simple random with replacement | Return each drawn record before drawing again. | 1, 7, 7, 18, 27 |
+| Cluster | Randomly select a whole collection group and keep its members. | 1, 2, 3, 4, 5 |
+| Stratified | Draw separately from each age stratum. | 7 from youth, 12 and 18 from middle-aged, 24 and 27 from senior |
+
+## Sources
+
+- [Data Preprocessing lecture](sources/02_Data_Preprocessing.pdf)
+- [Assignment 26](../Assignment_26/Assignment_26.pdf)
+- The age and body-fat data match Exercise 2.9 in the [bundled textbook](../References/data-mining-concepts-and-techniques-2nd-edition-impressao.pdf). The assignment cites a different exercise number.
+- ChiMerge uses a subset of petal-length measurements from [Fisher’s Iris dataset, UCI Machine Learning Repository](https://archive.ics.uci.edu/dataset/53/iris) (CC BY 4.0).

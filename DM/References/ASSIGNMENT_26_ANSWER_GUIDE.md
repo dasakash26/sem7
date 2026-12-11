@@ -4,19 +4,19 @@ This answer guide uses the labels printed in the [original assignment](../Assign
 
 ## Foundations and data quality
 
-- **1. What is mining?.** Databases support access, statistics quantifies evidence, and ML and pattern recognition supply methods. Mining combines these with a search for useful patterns at scale. [Definition](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-definition-and-scope)
+- **1. What is mining?.** Databases support access, statistics quantifies evidence, and ML and pattern recognition supply methods. Mining combines these with a search for useful patterns at scale. [Definition](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-what-data-mining-does)
 
-- **2. Knowledge discovery.** Select relevant records, clean and integrate, transform, mine, evaluate, and present the useful patterns. Explain how evaluation can send you back to an earlier step. [KDD](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#2-data-mining-and-kdd-are-not-identical)
+- **2. Knowledge discovery.** Select relevant records, clean and integrate, transform, mine, evaluate, and present the useful patterns. Explain how evaluation can send you back to an earlier step. [KDD](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#2-knowledge-discovery-in-databases)
 
 - **3. Warehouse and database.** Both manage data and answer queries. Compare an operational database's current transactions with the warehouse's integrated historical analysis, write pattern, workload, and level of detail. [Warehouse concepts](../03_Data_Warehousing/Data_Warehousing.md#1-data-warehouse-concepts)
 
-- **4–6. Mining tasks, business use, and comparisons.** Name the input and output of each task. Use the retailer to distinguish known facts from patterns discovered by searching or learning. Compare discrimination with classification, characterization with clustering, and classification with regression. [Mining tasks](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-choosing-the-correct-mining-task) · [Business example](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#from-a-query-to-a-business-decision)
+- **4–6. Mining tasks, business use, and comparisons.** Name the input and output of each task. Use the retailer to distinguish known facts from patterns discovered by searching or learning. Compare discrimination with classification, characterization with clustering, and classification with regression. [Mining tasks](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#3-mining-tasks-and-how-they-differ) · [Business example](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-from-a-query-to-a-business-decision)
 
 - **7. Valuable outliers.** A sudden surge in transactions from an account can signal fraud. Score how unusual it is compared with its normal behavior, then verify the flagged records. [Outlier detection](../06_Clustering_and_Outlier_Analysis/Clustering_and_Outlier_Analysis.md#9-outlier-detection)
 
-- **8. Mining billions of records.** Discuss disk reads and repeated scans, memory, candidate growth, and communication in parallel processing. Explain one response such as pruning, partitioning, or sampling and its tradeoff. [Scalability](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#efficiency-and-scalability)
+- **8. Mining billions of records.** Discuss disk reads and repeated scans, memory, candidate growth, and communication in parallel processing. Explain one response such as pruning, partitioning, or sampling and its tradeoff. [Scalability](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#5-mining-at-scale)
 
-- **9. Fit-for-use quality.** Age rounded to years can be accurate enough for a survey but poor for a neonatal study. Missing postcode matters for delivery and may be irrelevant to basket counts. Consistent currencies matter when totaling revenue. Two more dimensions are timeliness and believability. [Data quality](../02_Data_Preprocessing/Data_Preprocessing.md#3-data-quality)
+- **9. Fit-for-use quality.** Age rounded to years can be accurate enough for a survey but poor for a neonatal study. Missing postcode matters for delivery and may be irrelevant to basket counts. Consistent currencies matter when totaling revenue. Two more dimensions are timeliness and believability. [Data quality](../02_Data_Preprocessing/Data_Preprocessing.md#is-the-data-fit-for-the-task)
 
 ## Preprocessing
 
@@ -24,7 +24,7 @@ This answer guide uses the labels printed in the [original assignment](../Assign
 
 - **3.3 Smoothing and outliers.** Form nine bins of depth 3 and replace entries by their bin mean. The last mean is 56. The boxplot flags age 70 on the original data. Alternatives include bin medians and bin boundaries. [Worked solution](../02_Data_Preprocessing/Data_Preprocessing.md#bin-means-and-boxplot-fences-for-ages)
 
-- **3.4 Integration.** Resolve entity identity, schema and unit conflicts, duplication, and redundant attributes. [Data integration](../02_Data_Preprocessing/Data_Preprocessing.md#6-data-integration)
+- **3.4 Integration.** Resolve entity identity, schema and unit conflicts, duplication, and redundant attributes. [Data integration](../02_Data_Preprocessing/Data_Preprocessing.md#2-data-integration)
 
 - **3.5–3.6 Scaling ranges and numbers.** Explain the range guarantee for fitted min–max and decimal scaling and the lack of a universal bound for centered scaling. Compute all four transformations on 200, 300, 400, 600, 1000. [Worked solution](../02_Data_Preprocessing/Data_Preprocessing.md#four-ways-to-normalize-the-same-values)
 
@@ -34,13 +34,13 @@ This answer guide uses the labels printed in the [original assignment](../Assign
 
 - **3.9 Price bins.** Compare four observations per bin, three intervals of width 70, and single-linkage groups. [Worked solution](../02_Data_Preprocessing/Data_Preprocessing.md#comparing-three-bins-for-sales-prices)
 
-- **3.10 Attribute subsets.** Draw the start, candidate changes, scoring, keep/reject decision, and stop. [Forward, backward and combined search](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation)
+- **3.10 Attribute subsets.** Draw the start, candidate changes, scoring, keep/reject decision, and stop. [Forward, backward and combined search](../02_Data_Preprocessing/Data_Preprocessing.md#attribute-subset-selection)
 
 - **3.11 Histogram and sampling.** Use left-closed bins starting at 10 with width 10. Counts through the 70s are **5, 9, 8, 3, 1, 0, 1**. For a five-record sample, with-replacement draws may repeat a record ID, and without-replacement draws cannot. Stratified sampling draws from each age stratum, for example 1 youth, 2 middle-aged and 2 seniors. Cluster sampling selects whole groups, such as a five-record clinic block. State your stratum boundaries and use IDs because equal ages can occur on different records. [Sampling](../02_Data_Preprocessing/Data_Preprocessing.md#sampling)
 
 - **3.12 ChiMerge.** Sort unique values, compute adjacent-pair class-count statistics, merge the least dissimilar adjacent pair, and stop at the declared limit. For Iris repeat independently for the four features with a maximum of six intervals. [Method and stopping rule](../02_Data_Preprocessing/Data_Preprocessing.md#chimerge)
 
-- **3.13 Concept hierarchies.** Propose nominal levels from distinct counts and validate parent mappings. For numeric levels, recursively split ranges into equal-width child intervals. [Algorithms](../02_Data_Preprocessing/Data_Preprocessing.md#building-nominal-and-numeric-hierarchies)
+- **3.13 Concept hierarchies.** Propose nominal levels from distinct counts and validate parent mappings. For numeric levels, recursively split ranges into equal-width child intervals. [Algorithms](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies)
 
 ## Data warehousing
 

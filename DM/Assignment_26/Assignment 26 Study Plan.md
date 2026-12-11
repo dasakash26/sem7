@@ -23,37 +23,37 @@ Read one row at a time, then try the questions beside it. Give **Assignment 26 a
 
 | Read this concept | Then try |
 |---|---|
-| [Data mining and its purpose](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-definition-and-scope) · [Links to databases, statistics and ML](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#10-data-mining-machine-learning-and-statistics) | [Q8](QUESTIONS.md#mining-fundamentals) |
-| [Data-rich systems and data mining versus machine learning](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#data-rich-information-poor-systems) | [CT1 Q1(a)](QUESTIONS.md#ct1-q1--foundations-and-boxplots), [CT1 Q1(b)](QUESTIONS.md#ct1-q1--foundations-and-boxplots) |
-| [Knowledge discovery and its stages](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#2-data-mining-and-kdd-are-not-identical) | [Q9](QUESTIONS.md#mining-fundamentals) |
-| [Mining tasks and when to use them](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-choosing-the-correct-mining-task) | [Q10](QUESTIONS.md#mining-fundamentals), [Q11](QUESTIONS.md#mining-fundamentals) |
-| [Characterization and discrimination](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#5-descriptive-and-predictive-mining) · [Task comparisons](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#three-pairs-that-sound-similar) | [Q10](QUESTIONS.md#mining-fundamentals), [Q12](QUESTIONS.md#mining-fundamentals) |
-| [Business example: querying, statistics and mining](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#from-a-query-to-a-business-decision) | [Q11](QUESTIONS.md#mining-fundamentals) |
-| [Mining at scale: disk scans, memory and search cost](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#efficiency-and-scalability) | [Q13](QUESTIONS.md#mining-fundamentals) |
+| [Data mining and its purpose](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-what-data-mining-does) · [Links to databases, statistics and ML](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#how-other-fields-contribute) | [Q8](QUESTIONS.md#mining-fundamentals) |
+| [Data-rich systems](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-from-a-query-to-a-business-decision) · [Data mining versus ML](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#how-other-fields-contribute) | [CT1 Q1(a)](QUESTIONS.md#ct1-q1--foundations-and-boxplots), [CT1 Q1(b)](QUESTIONS.md#ct1-q1--foundations-and-boxplots) |
+| [Knowledge discovery and its stages](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#2-knowledge-discovery-in-databases) | [Q9](QUESTIONS.md#mining-fundamentals) |
+| [Mining tasks and when to use them](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#3-mining-tasks-and-how-they-differ) | [Q10](QUESTIONS.md#mining-fundamentals), [Q11](QUESTIONS.md#mining-fundamentals) |
+| [Characterization and discrimination](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#3-mining-tasks-and-how-they-differ) · [Task comparisons](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#compare-the-three-pairs) | [Q10](QUESTIONS.md#mining-fundamentals), [Q12](QUESTIONS.md#mining-fundamentals) |
+| [Business example: querying, statistics and mining](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#4-from-a-query-to-a-business-decision) | [Q11](QUESTIONS.md#mining-fundamentals) |
+| [Mining at scale: disk scans, memory and search cost](../01_Data_Mining_Foundations/Data_Mining_Foundations.md#5-mining-at-scale) | [Q13](QUESTIONS.md#mining-fundamentals) |
 
 ### Preprocessing
 
 | Read this concept | Then try |
 |---|---|
 | [Binning and smoothing](../02_Data_Preprocessing/Data_Preprocessing.md#noise-and-smoothing) · [Worked age example](../02_Data_Preprocessing/Data_Preprocessing.md#bin-means-and-boxplot-fences-for-ages) | [Q16(a)](QUESTIONS.md#data-quality-and-cleaning), [Q16(c)](QUESTIONS.md#data-quality-and-cleaning) |
-| [Worked cricket-score smoothing](../02_Data_Preprocessing/Data_Preprocessing.md#smoothing-cricket-scores-by-bin-means) | [CT1 Q2(d)](QUESTIONS.md#ct1-q2--preprocessing) |
+| [Worked cricket-score smoothing](../02_Data_Preprocessing/Data_Preprocessing.md#ct1-q2d-smoothing-cricket-scores-by-bin-means) | [CT1 Q2(d)](QUESTIONS.md#ct1-q2--preprocessing) |
 | [Quartiles, IQR and outliers](../02_Data_Preprocessing/Data_Preprocessing.md#quartiles-and-boxplot-outliers) | [Q16(b)](QUESTIONS.md#data-quality-and-cleaning) |
-| [Worked boxplot of class marks](../02_Data_Preprocessing/Data_Preprocessing.md#boxplot-of-ten-class-test-marks) | [CT1 Q1(c)](QUESTIONS.md#ct1-q1--foundations-and-boxplots) |
+| [Worked boxplot of class marks](../Past_Questions/Preprocessing_Worked_Questions.md#boxplot-of-ten-class-test-marks) | [CT1 Q1(c)](QUESTIONS.md#ct1-q1--foundations-and-boxplots) |
 | [Min–max, z-score, mean absolute deviation and decimal scaling](../02_Data_Preprocessing/Data_Preprocessing.md#four-ways-to-normalize-the-same-values) · [Standard deviation](../02_Data_Preprocessing/Data_Preprocessing.md#variance-and-standard-deviation) | [Q18](QUESTIONS.md#scaling-and-correlation), [Q19](QUESTIONS.md#scaling-and-correlation), [Q20](QUESTIONS.md#scaling-and-correlation), [Q21(a)](QUESTIONS.md#scaling-and-correlation) |
 | [Pearson correlation and covariance](../02_Data_Preprocessing/Data_Preprocessing.md#correlation-and-covariance) · [Worked paired-data exercise](../02_Data_Preprocessing/Data_Preprocessing.md#worked-example-standardizing-paired-measurements) | [Q21(b)](QUESTIONS.md#scaling-and-correlation) |
-| [Equal-frequency bins](../02_Data_Preprocessing/Data_Preprocessing.md#equal-frequency-binning) | [Q22(a)](QUESTIONS.md#discretization-and-data-reduction) |
-| [Equal-width bins and histogram intervals](../02_Data_Preprocessing/Data_Preprocessing.md#equal-width-binning) | [Q22(b)](QUESTIONS.md#discretization-and-data-reduction), [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Equal-frequency bins](../02_Data_Preprocessing/Data_Preprocessing.md#4-discretization-and-concept-hierarchies) | [Q22(a)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Equal-width bins and histogram intervals](../02_Data_Preprocessing/Data_Preprocessing.md#4-discretization-and-concept-hierarchies) | [Q22(b)](QUESTIONS.md#discretization-and-data-reduction), [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
 | [Binning by clustering: worked price example](../02_Data_Preprocessing/Data_Preprocessing.md#comparing-three-bins-for-sales-prices) | [Q22(c)](QUESTIONS.md#discretization-and-data-reduction) |
-| [Data quality and fitness for use](../02_Data_Preprocessing/Data_Preprocessing.md#3-data-quality) | [Q14](QUESTIONS.md#data-quality-and-cleaning) |
+| [Data quality and fitness for use](../02_Data_Preprocessing/Data_Preprocessing.md#is-the-data-fit-for-the-task) | [Q14](QUESTIONS.md#data-quality-and-cleaning) |
 | [Missing values and imputation](../02_Data_Preprocessing/Data_Preprocessing.md#missing-values) | [Q15](QUESTIONS.md#data-quality-and-cleaning) |
-| [Schema matching, entity matching and redundancy](../02_Data_Preprocessing/Data_Preprocessing.md#6-data-integration) | [Q17](QUESTIONS.md#data-quality-and-cleaning), [CT1 Q2(c)](QUESTIONS.md#ct1-q2--preprocessing) |
-| [Forward, backward and combined feature selection](../02_Data_Preprocessing/Data_Preprocessing.md#feature-selection-and-hierarchy-generation) | [Q23](QUESTIONS.md#discretization-and-data-reduction) |
-| [Dimensionality reduction](../02_Data_Preprocessing/Data_Preprocessing.md#8-data-reduction) | [CT1 Q2(a)](QUESTIONS.md#ct1-q2--preprocessing) |
-| [Purpose of discretization](../02_Data_Preprocessing/Data_Preprocessing.md#9-discretization) | [CT1 Q2(b)](QUESTIONS.md#ct1-q2--preprocessing) |
-| [Drawing and reading a histogram](../02_Data_Preprocessing/Data_Preprocessing.md#choosing-a-plot) | [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
+| [Schema matching, entity matching and redundancy](../02_Data_Preprocessing/Data_Preprocessing.md#2-data-integration) | [Q17](QUESTIONS.md#data-quality-and-cleaning), [CT1 Q2(c)](QUESTIONS.md#ct1-q2--preprocessing) |
+| [Forward, backward and combined feature selection](../02_Data_Preprocessing/Data_Preprocessing.md#attribute-subset-selection) | [Q23](QUESTIONS.md#discretization-and-data-reduction) |
+| [Dimensionality reduction](../Past_Questions/Preprocessing_Worked_Questions.md#dimensionality-reduction) | [CT1 Q2(a)](QUESTIONS.md#ct1-q2--preprocessing) |
+| [Purpose of discretization](../02_Data_Preprocessing/Data_Preprocessing.md#4-discretization-and-concept-hierarchies) | [CT1 Q2(b)](QUESTIONS.md#ct1-q2--preprocessing) |
+| [Drawing and reading a histogram](../02_Data_Preprocessing/Data_Preprocessing.md#histogram-of-the-ages) | [Q24(a)](QUESTIONS.md#discretization-and-data-reduction) |
 | [Sampling with and without replacement, cluster sampling and stratified sampling](../02_Data_Preprocessing/Data_Preprocessing.md#sampling) | [Q24(b)](QUESTIONS.md#discretization-and-data-reduction) |
 | [ChiMerge: chi-square tables, interval merges and stopping rule](../02_Data_Preprocessing/Data_Preprocessing.md#chimerge) | [Q25](QUESTIONS.md#discretization-and-data-reduction) |
-| [Concept hierarchies](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) · [Nominal and numeric hierarchy procedures](../02_Data_Preprocessing/Data_Preprocessing.md#building-nominal-and-numeric-hierarchies) | [Q26](QUESTIONS.md#discretization-and-data-reduction) |
+| [Concept hierarchies](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) · [Nominal and numeric hierarchy procedures](../02_Data_Preprocessing/Data_Preprocessing.md#concept-hierarchies) | [Q26](QUESTIONS.md#discretization-and-data-reduction) |
 
 The PDF references Exercise 2.4 for Q21 and does not include the data table. The linked worked example uses the matching age and body-fat exercise from the bundled textbook, where it is numbered 2.9.
 

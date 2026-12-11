@@ -12,7 +12,7 @@ Warehouse characteristics and components; ETL; marts and metadata; dimensional m
 
 ### 2. Foundations and Preprocessing
 
-[Chapter 1](01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-definition-and-scope) and [Chapter 2](02_Data_Preprocessing/Data_Preprocessing.md#1-begin-with-the-data-model)
+[Chapter 1 assignment notes](01_Data_Mining_Foundations/Data_Mining_Foundations.md#1-what-data-mining-does), [full Foundations lecture](01_Data_Mining_Foundations/sources/01_Data_Mining_Introduction.pdf), and [Chapter 2 assignment notes](02_Data_Preprocessing/Data_Preprocessing.md#1-data-quality-and-cleaning) and the [full Preprocessing lecture](02_Data_Preprocessing/sources/02_Data_Preprocessing.pdf)
 
 Mining history, KDD, tasks, issues, characterization/discrimination, evolution; attribute types, statistical summaries, quality, cleaning, integration, transformation, reduction, discretization, and hierarchies.
 
